@@ -2,7 +2,7 @@
 // body: { action: "approve" | "reject", grade?: 0-100, feedback?: string }
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { verifyErpRequest } from '@/lib/services/erpAuth';
+import { erpForbiddenUnless, verifyErpRequest } from '@/lib/services/erpAuth';
 import { awardPoints, logErpAction } from '@/lib/services/points';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,8 @@ function gradeLabel(grade: number): string {
 export async function POST(req: NextRequest, { params }: { params: { type: string; id: string } }) {
   const erp = await verifyErpRequest(req);
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const forbidden = erpForbiddenUnless(erp, 'REVIEWER');
+  if (forbidden) return forbidden;
 
   const body = await req.json().catch(() => ({}));
   const action = body.action;

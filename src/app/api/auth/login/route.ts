@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       email: user.email,
       role: user.role,
+      tv: user.tokenVersion,
     });
 
     const userSafe = { ...user };

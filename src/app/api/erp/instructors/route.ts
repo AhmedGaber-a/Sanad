@@ -2,7 +2,7 @@
 // Only Elite Synergy staff can grant or remove instructor access. Nobody can pick it at registration.
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { verifyErpRequest } from '@/lib/services/erpAuth';
+import { erpForbiddenUnless, verifyErpRequest } from '@/lib/services/erpAuth';
 import { logErpAction } from '@/lib/services/points';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const erp = await verifyErpRequest(req);
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const forbidden = erpForbiddenUnless(erp, 'ADMIN');
+  if (forbidden) return forbidden;
 
   const body = await req.json().catch(() => ({}));
   const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : '';

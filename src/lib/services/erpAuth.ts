@@ -2,12 +2,23 @@
 // Two ways into the ERP API:
 //  1. Staff session: Authorization: Bearer <token> issued by /api/erp/auth/login (used by the Flutter app).
 //  2. Server key: x-erp-key header (only for trusted server-to-server jobs, never shipped in an app).
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
 import prisma from '@/lib/prisma';
 
 export const ERP_TOKEN_TTL = '8h';
+
+// What each ERP role may do. STAFF reads; REVIEWER also reviews, moderates and adjusts points;
+// ADMIN also grants instructor access and manages staff. The server key counts as ADMIN.
+export type ErpRole = 'STAFF' | 'REVIEWER' | 'ADMIN';
+const ROLE_RANK: Record<string, number> = { STAFF: 1, REVIEWER: 2, ADMIN: 3 };
+
+/** Returns a 403 response when the caller's role is below `minRole`, or null when allowed. */
+export function erpForbiddenUnless(erp: { role: string }, minRole: ErpRole): NextResponse | null {
+  if ((ROLE_RANK[erp.role] ?? 0) >= ROLE_RANK[minRole]) return null;
+  return NextResponse.json({ error: `يتطلب صلاحية ${minRole}` }, { status: 403 });
+}
 
 export function getErpJwtSecret(): string | null {
   const secret = process.env.ERP_JWT_SECRET;

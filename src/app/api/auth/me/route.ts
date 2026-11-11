@@ -1,7 +1,7 @@
 // src/app/api/auth/me/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getAuthUserId } from '@/lib/services/authService';
+import { getAuthUser } from '@/lib/services/authService';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,15 +9,15 @@ const YEAR_REMINDER_TITLE = 'سجّل سنتك الدراسية';
 
 export async function GET(req: NextRequest) {
   try {
-    // One database round trip: verify the token, then load the user with relations.
-    const userId = getAuthUserId(req);
+    // Verifies the token AND that it was not revoked by a password reset.
+    const viewer = await getAuthUser(req);
 
-    if (!userId) {
+    if (!viewer) {
       return NextResponse.json({ user: null }, { status: 401 });
     }
 
     const fullUser = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { id: viewer.id },
       include: {
         priorProjects: true,
         platformProjects: true,

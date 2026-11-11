@@ -64,6 +64,7 @@ model User {
   isVerified  Boolean    @default(false) // تمت إضافته للتحقق من الإيميل
   failedLoginAttempts Int    @default(0)
   lockedUntil         DateTime?
+  tokenVersion        Int       @default(0) // bumped on password reset; older session tokens stop working
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -104,6 +105,8 @@ model User {
   pointTransactions PointTransaction[] @relation("PointTransactions")
   endorsementsGiven    SkillEndorsement[] @relation("EndorsementsGiven")
   endorsementsReceived SkillEndorsement[] @relation("EndorsementsReceived")
+  courseworkTasks      CourseworkTask[]  @relation("TaskInstructor")
+  courseworkGrades     CourseworkGrade[] @relation("GradeStudent")
 
   @@index([email])
   @@index([college])
@@ -197,6 +200,7 @@ model Project {
 
   teams           Team[]
   soloSubmissions SoloSubmission[]
+  courseworkTasks CourseworkTask[]
 
   // ── Phase 1 performance indexes ───────────────────────────
   @@index([type, domain])
@@ -705,4 +709,49 @@ model LoginAttempt {
   createdAt DateTime @default(now())
 
   @@index([email, ip, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// 6. Instructor coursework (doctors' view, separate from the company ERP)
+// ─────────────────────────────────────────────────────────────
+
+enum CourseworkKind {
+  PROJECT        // team project from the platform
+  CASE           // solo practical case
+  SKILL_EXCHANGE // skill exchange work for the coursework grade
+}
+
+// A task an instructor opens for students (optionally tied to a platform project).
+model CourseworkTask {
+  id           String          @id @default(cuid())
+  instructorId String
+  instructor   User            @relation("TaskInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?         @db.Text
+  kind         CourseworkKind
+  projectId    String?
+  project      Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  college      String? // null = every college
+  dueDate      DateTime?
+  createdAt    DateTime        @default(now())
+  grades       CourseworkGrade[]
+
+  @@index([instructorId])
+  @@index([projectId])
+}
+
+// One grade per student per task. Only the instructor who owns the task writes it.
+model CourseworkGrade {
+  id        String         @id @default(cuid())
+  taskId    String
+  task      CourseworkTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User           @relation("GradeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  grade     Int?
+  feedback  String?        @db.Text
+  gradedAt  DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([taskId, studentId])
+  @@index([studentId])
 }

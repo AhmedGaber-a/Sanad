@@ -7,6 +7,7 @@ import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { canUseCommunity, departmentOf, GENERAL_COMMUNITY, isCommunityKey } from '@/lib/departments';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
 import { validateTextContent } from '@/lib/utils/sanitize';
+import { classifyCommunityPost } from '@/lib/services/aiModeration';
 
 // Only the fields the feed shows. Never load password hashes or private columns into list responses.
 const AUTHOR_FIELDS = {
@@ -387,11 +388,20 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // AI screening. Only clearly non-academic text is held for ERP review (PENDING).
+    // UNCERTAIN (AI missing, timed out or unsure) publishes, so a broken AI never blocks students.
+    const screening = contentValidation.sanitized
+      ? await classifyCommunityPost(contentValidation.sanitized)
+      : { verdict: 'UNCERTAIN' as const, reason: '' };
+    const heldForReview = screening.verdict === 'NOT_SCIENTIFIC';
+
     const newPost = await prisma.post.create({
       data: {
         authorId: authUser.id,
         community,
         academicYear: postYear,
+        moderationStatus: heldForReview ? 'PENDING' : 'APPROVED',
+        moderationNote: heldForReview ? (screening.reason || 'AI: not academic').slice(0, 500) : null,
         content: contentValidation.sanitized,
         contentAr: sanitizedContentAr,
         mediaType: mediaType || null,

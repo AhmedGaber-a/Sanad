@@ -2,7 +2,7 @@
 // Used by Elite Synergy staff to adjust points after review. Instructors cannot change points.
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { verifyErpRequest } from '@/lib/services/erpAuth';
+import { erpForbiddenUnless, verifyErpRequest } from '@/lib/services/erpAuth';
 import { awardPoints, logErpAction } from '@/lib/services/points';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const erp = await verifyErpRequest(req);
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const forbidden = erpForbiddenUnless(erp, 'REVIEWER');
+  if (forbidden) return forbidden;
 
   const body = await req.json().catch(() => ({}));
   const amount = Number(body.amount);

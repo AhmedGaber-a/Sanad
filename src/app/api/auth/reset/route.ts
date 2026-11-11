@@ -57,11 +57,12 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Reset is one step: new password, codes gone, and the login lock for this email cleared.
+    // Reset is one step: new password, codes gone, the login lock cleared,
+    // and every session issued before this moment revoked (tokenVersion bump).
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: passwordHash, failedLoginAttempts: 0 },
+        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 } },
       }),
       prisma.verificationToken.deleteMany({ where: { identifier } }),
       prisma.loginAttempt.deleteMany({ where: { email } }),

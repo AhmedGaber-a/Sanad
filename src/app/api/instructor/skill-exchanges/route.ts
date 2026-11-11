@@ -1,11 +1,12 @@
 // GET /api/instructor/skill-exchanges?college=...
-// Skill exchanges between students (teacher -> learner, with the AI exam result).
-// Instructors see who exchanged which skill and the score, so they can grade it as coursework.
+// Accepted skill swaps between verified students, with the grade (out of 10) each student already has.
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
 
 export const dynamic = 'force-dynamic';
+
+const STUDENT_FIELDS = { id: true, name: true, fullName: true, college: true, academicYear: true } as const;
 
 export async function GET(req: NextRequest) {
   const guard = await requireInstructor(req);
@@ -13,23 +14,25 @@ export async function GET(req: NextRequest) {
 
   const college = new URL(req.url).searchParams.get('college') || '';
 
-  const exchanges = await prisma.skillEndorsement.findMany({
+  const swaps = await prisma.skillSwap.findMany({
     where: {
-      learner: { ...STUDENT_WHERE, ...(college ? { college } : {}) },
+      status: 'ACCEPTED',
+      from: STUDENT_WHERE,
+      to: STUDENT_WHERE,
+      ...(college ? { OR: [{ from: { college } }, { to: { college } }] } : {}),
     },
     select: {
       id: true,
-      skill: true,
-      status: true,
-      score: true,
-      attempts: true,
-      updatedAt: true,
-      teacher: { select: { id: true, name: true, college: true } },
-      learner: { select: { id: true, name: true, college: true } },
+      giveSkill: true,
+      takeSkill: true,
+      createdAt: true,
+      from: { select: STUDENT_FIELDS },
+      to: { select: STUDENT_FIELDS },
+      skillGrades: { select: { studentId: true, grade: true, feedback: true } },
     },
-    orderBy: { updatedAt: 'desc' },
-    take: 300,
+    orderBy: { createdAt: 'desc' },
+    take: 500,
   });
 
-  return NextResponse.json({ exchanges });
+  return NextResponse.json({ swaps });
 }

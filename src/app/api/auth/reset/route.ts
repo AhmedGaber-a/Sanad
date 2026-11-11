@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
-import { isStudentEmail, normalizeEmail } from '@/lib/services/studentEmail';
+import { isUniversityEmail, normalizeEmail } from '@/lib/services/studentEmail';
 import { RESET_MAX_WRONG, hashCode, ipOverLimit, resetIdentifier } from '@/lib/services/resetCodes';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'محاولات كتير من جهازك، حاول بعد ساعة' }, { status: 429 });
     }
 
-    if (!email || !isStudentEmail(email) || !/^\d{6}$/.test(code)) {
+    if (!email || !isUniversityEmail(email) || !/^\d{6}$/.test(code)) {
       return NextResponse.json({ error: BAD_CODE }, { status: 400 });
     }
     if (password.length < 8) {

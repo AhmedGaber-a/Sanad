@@ -49,7 +49,7 @@ export default function InstructorPage() {
       .finally(() => setLoading(false));
   }, [department, isAuthenticated]);
 
-  const isInstructor = user?.userRole === 'INSTRUCTOR' || user?.userRole === 'ADMIN';
+  const isInstructor = user?.userRole === 'INSTRUCTOR';
 
   return (
     <AppLayout>

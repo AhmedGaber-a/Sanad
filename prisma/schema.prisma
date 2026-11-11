@@ -23,8 +23,7 @@ enum AvatarType {
 
 enum UserRole {
   STUDENT
-  INSTRUCTOR
-  ADMIN
+  INSTRUCTOR // doctor: assigned by the email rule (digits = student, letters = doctor)
 }
 
 enum RequestStatus {
@@ -105,8 +104,10 @@ model User {
   pointTransactions PointTransaction[] @relation("PointTransactions")
   endorsementsGiven    SkillEndorsement[] @relation("EndorsementsGiven")
   endorsementsReceived SkillEndorsement[] @relation("EndorsementsReceived")
-  courseworkTasks      CourseworkTask[]  @relation("TaskInstructor")
-  courseworkGrades     CourseworkGrade[] @relation("GradeStudent")
+  projectGrades        ProjectGrade[]       @relation("ProjectGradeStudent")
+  projectGradesGiven   ProjectGrade[]       @relation("ProjectGradeDoctor")
+  skillGrades          SkillExchangeGrade[] @relation("SkillGradeStudent")
+  skillGradesGiven     SkillExchangeGrade[] @relation("SkillGradeDoctor")
 
   @@index([email])
   @@index([college])
@@ -200,7 +201,7 @@ model Project {
 
   teams           Team[]
   soloSubmissions SoloSubmission[]
-  courseworkTasks CourseworkTask[]
+  projectGrades   ProjectGrade[]
 
   // ── Phase 1 performance indexes ───────────────────────────
   @@index([type, domain])
@@ -697,6 +698,8 @@ model SkillSwap {
   takeSkill String
   status    String   @default("PENDING") // PENDING | ACCEPTED | DECLINED
   createdAt DateTime @default(now())
+  skillGrades SkillExchangeGrade[]
+
   @@index([toId])
   @@index([fromId])
 }
@@ -712,46 +715,46 @@ model LoginAttempt {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 6. Instructor coursework (doctors' view, separate from the company ERP)
+// 6. Doctors' grading (academic-year work, separate from the company ERP)
 // ─────────────────────────────────────────────────────────────
 
-enum CourseworkKind {
-  PROJECT        // team project from the platform
-  CASE           // solo practical case
-  SKILL_EXCHANGE // skill exchange work for the coursework grade
-}
-
-// A task an instructor opens for students (optionally tied to a platform project).
-model CourseworkTask {
-  id           String          @id @default(cuid())
-  instructorId String
-  instructor   User            @relation("TaskInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
-  title        String
-  description  String?         @db.Text
-  kind         CourseworkKind
-  projectId    String?
-  project      Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  college      String? // null = every college
-  dueDate      DateTime?
-  createdAt    DateTime        @default(now())
-  grades       CourseworkGrade[]
-
-  @@index([instructorId])
-  @@index([projectId])
-}
-
-// One grade per student per task. Only the instructor who owns the task writes it.
-model CourseworkGrade {
-  id        String         @id @default(cuid())
-  taskId    String
-  task      CourseworkTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+// Practical project grade, out of 20. One per student per project.
+// mode SOLO: the student has a SoloSubmission on the project.
+// mode TEAM: the student is a TeamMember of a team on the project.
+model ProjectGrade {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   studentId String
-  student   User           @relation("GradeStudent", fields: [studentId], references: [id], onDelete: Cascade)
-  grade     Int?
-  feedback  String?        @db.Text
-  gradedAt  DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  student   User        @relation("ProjectGradeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    User        @relation("ProjectGradeDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  mode      ProjectType
+  grade     Int // 0..20, enforced in the API
+  feedback  String?     @db.Text
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 
-  @@unique([taskId, studentId])
+  @@unique([projectId, studentId])
   @@index([studentId])
+  @@index([doctorId])
+}
+
+// Skill exchange grade, out of 10. One per student per accepted swap (each swap has two students).
+model SkillExchangeGrade {
+  id        String    @id @default(cuid())
+  swapId    String
+  swap      SkillSwap @relation(fields: [swapId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User      @relation("SkillGradeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    User      @relation("SkillGradeDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  grade     Int // 0..10, enforced in the API
+  feedback  String?   @db.Text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([swapId, studentId])
+  @@index([studentId])
+  @@index([doctorId])
 }

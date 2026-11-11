@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     if (!viewer) {
       return NextResponse.json({ error: 'سجّل دخولك أولاً' }, { status: 401 });
     }
-    if (viewer.userRole !== 'INSTRUCTOR' && viewer.userRole !== 'ADMIN') {
+    if (viewer.userRole !== 'INSTRUCTOR') {
       return NextResponse.json({ error: 'هذه الصفحة للدكاترة فقط' }, { status: 403 });
     }
 

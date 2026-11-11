@@ -23,8 +23,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'التعليق غير موجود' }, { status: 404 });
     }
 
-    // Only comment author or ADMIN can delete
-    if (comment.authorId !== authUser.id && authUser.userRole !== 'ADMIN') {
+    // Only the comment author can delete
+    if (comment.authorId !== authUser.id) {
       return NextResponse.json({ error: 'غير مصرح لك بحذف هذا التعليق' }, { status: 403 });
     }
 

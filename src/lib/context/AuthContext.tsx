@@ -14,7 +14,7 @@ export interface User {
   avatarType?: 'male' | 'female' | string;
   specialty?: string;
   role?: string;
-  userRole?: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
+  userRole?: 'STUDENT' | 'INSTRUCTOR';
   academicYear?: number | null;
   college?: string;
   discipline?: string | null;

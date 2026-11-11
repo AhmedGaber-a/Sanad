@@ -1,19 +1,27 @@
 // src/lib/services/studentEmail.ts
-// Only students with an address on this exact domain can register, log in, or get codes.
+// Only addresses on this exact university domain can register, log in, or get codes.
 // The domain is intentionally not mentioned in any error message.
-export const STUDENT_EMAIL_DOMAIN = 'fa-hists.edu.eg';
+export const UNIVERSITY_EMAIL_DOMAIN = 'fa-hists.edu.eg';
 
 export function normalizeEmail(email: unknown): string {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
 
-export function isStudentEmail(email: string): boolean {
+export function isUniversityEmail(email: string): boolean {
   const e = normalizeEmail(email);
   const at = e.lastIndexOf('@');
   if (at < 1) return false;
   const local = e.slice(0, at);
   const domain = e.slice(at + 1);
-  return domain === STUDENT_EMAIL_DOMAIN && /^[a-z0-9._%+-]{1,64}$/.test(local);
+  return domain === UNIVERSITY_EMAIL_DOMAIN && /^[a-z0-9._%+-]{1,64}$/.test(local);
+}
+
+// Role comes from the part before @:
+//   digits only (e.g. 20230145@...) -> STUDENT
+//   anything with letters (e.g. ahmed.gaber@...) -> INSTRUCTOR (doctor)
+export function roleForUniversityEmail(email: string): 'STUDENT' | 'INSTRUCTOR' {
+  const local = normalizeEmail(email).split('@')[0] ?? '';
+  return /^\d+$/.test(local) ? 'STUDENT' : 'INSTRUCTOR';
 }
 
 export const GENERIC_AUTH_ERROR = 'البريد أو كلمة المرور غير صحيحة';

@@ -600,16 +600,6 @@ model ErpAuditLog {
 }
 
 // ERP staff accounts (company employees). Separate from student accounts.
-model ErpStaff {
-  id             String    @id @default(cuid())
-  email          String    @unique
-  passwordHash   String
-  role           String    @default("STAFF") // STAFF | REVIEWER | ADMIN
-  active         Boolean   @default(true)
-  failedAttempts Int       @default(0)
-  lockedUntil    DateTime?
-  createdAt      DateTime  @default(now())
-}
 
 // Private collaboration room between two connected students:
 // shared learning content (notes, skills, files) and a video call.

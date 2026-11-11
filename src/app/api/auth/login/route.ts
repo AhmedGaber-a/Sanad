@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Unknown account, wrong domain and wrong password all get the same answer.
-    if (!user || !isUniversityEmail(trimmedEmail)) {
+    if (!user || !isLoginAllowed(trimmedEmail)) {
       await prisma.loginAttempt.create({ data: { email: trimmedEmail, ip } });
       return NextResponse.json({ error: GENERIC_AUTH_ERROR }, { status: 401 });
     }

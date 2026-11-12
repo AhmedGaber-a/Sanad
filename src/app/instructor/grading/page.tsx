@@ -4,7 +4,7 @@
 // - المشاريع العملية: تبويب فردي وتبويب جماعي، الدرجة من 20 لكل طالب.
 // - تبادل المهارات: الطلبة اللي تبادلوا مهارات، الدرجة من 10 لكل طالب.
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppLayout } from '@/components/layout/AppLayout';
+import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { useAuth } from '@/lib/context/AuthContext';
 
 type Student = {
@@ -258,7 +258,7 @@ export default function DoctorGradingPage() {
   ) : null;
 
   return (
-    <AppLayout>
+    <DoctorShell>
       <div dir="rtl" className="min-h-screen bg-bg-cream pb-12">
         <div className="section-container py-8">
           <h1 className="mb-1 text-2xl font-extrabold">لوحة الدكتور: تقييم أعمال السنة</h1>
@@ -418,6 +418,6 @@ export default function DoctorGradingPage() {
           )}
         </div>
       </div>
-    </AppLayout>
+    </DoctorShell>
   );
 }

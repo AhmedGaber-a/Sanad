@@ -202,11 +202,6 @@ export function Navbar() {
                           </div>
                         </div>
                         <div className="p-1.5">
-                          {user?.userRole === 'INSTRUCTOR' && (
-                            <Link href="/instructor" className="block px-3 py-2 text-sm text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors font-semibold">
-                              {lang === 'ar' ? 'لوحة الدكتور والتقييم' : 'Doctor Portal & Grading'}
-                            </Link>
-                          )}
                           <Link href="/profile" className="block px-3 py-2 text-sm text-text-body hover:bg-orange-50 hover:text-brand-orange rounded-xl transition-colors font-medium">
                             {t('nav.myProfile')}
                           </Link>
@@ -316,16 +311,6 @@ export function Navbar() {
                       <p className="text-xs text-text-muted truncate">{user?.college || 'Student'}</p>
                     </div>
                   </div>
-                  {user?.userRole === 'INSTRUCTOR' && (
-                    <Link
-                      href="/instructor"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-between text-sm font-semibold py-3 px-4 rounded-xl hover:bg-indigo-50 text-indigo-600 transition-colors"
-                    >
-                      <span>{lang === 'ar' ? 'لوحة الدكتور والتقييم' : 'Doctor Portal & Grading'}</span>
-                      <span className="rtl:rotate-180">→</span>
-                    </Link>
-                  )}
                   <Link
                     href="/profile"
                     onClick={() => setMobileOpen(false)}

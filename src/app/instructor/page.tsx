@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/lib/context/LanguageContext';
-import { AppLayout } from '@/components/layout/AppLayout';
+import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { useAuth } from '@/lib/context/AuthContext';
 import { DEPARTMENTS } from '@/lib/departments';
 
@@ -52,7 +52,7 @@ export default function InstructorPage() {
   const isInstructor = user?.userRole === 'INSTRUCTOR';
 
   return (
-    <AppLayout>
+    <DoctorShell>
       <div className="bg-bg-cream min-h-screen pb-12">
         <div className="section-container py-8">
           <h1 className="text-2xl font-black text-text-primary mb-1">{t('instr.title')}</h1>
@@ -140,6 +140,6 @@ export default function InstructorPage() {
           )}
         </div>
       </div>
-    </AppLayout>
+    </DoctorShell>
   );
 }

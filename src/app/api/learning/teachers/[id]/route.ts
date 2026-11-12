@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     if (!me) return NextResponse.json({ error: 'سجّل دخولك الأول' }, { status: 401 });
 
     const teacher = await prisma.user.findFirst({
-      where: { id: params.id, isVerified: true },
+      where: { id: params.id, isVerified: true, userRole: 'STUDENT' },
       select: { id: true, name: true, fullName: true, skills: true },
     });
     if (!teacher) return NextResponse.json({ error: 'الزميل مش موجود' }, { status: 404 });

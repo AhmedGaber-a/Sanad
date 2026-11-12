@@ -14,7 +14,7 @@ export interface User {
   avatarType?: 'male' | 'female' | string;
   specialty?: string;
   role?: string;
-  userRole?: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
+  userRole?: 'STUDENT' | 'INSTRUCTOR';
   academicYear?: number | null;
   college?: string;
   discipline?: string | null;
@@ -78,7 +78,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password?: string) => Promise<{ success: boolean; error?: string; unverified?: boolean; notRegistered?: boolean }>;
+  login: (email: string, password?: string) => Promise<{ success: boolean; error?: string; unverified?: boolean; notRegistered?: boolean; role?: 'STUDENT' | 'INSTRUCTOR' }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (updatedData: Partial<User>) => void;
@@ -132,7 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         if (data.user) {
-          setUser(data.user);
+          setUser(data.user || null);
           if (typeof window !== 'undefined') {
             localStorage.setItem('elite_user', JSON.stringify(data.user));
           }
@@ -210,14 +210,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      setUser(data.user);
+      setUser(data.user || null);
       if (typeof window !== 'undefined') {
         localStorage.setItem('elite_user', JSON.stringify(data.user));
         if (data.token) {
           localStorage.setItem('token', data.token);
         }
       }
-      return { success: true };
+      return { success: true, role: data.user?.userRole };
     } catch (err) {
       console.error('Login error:', err);
       return { success: false, error: 'حدث خطأ في الاتصال بالخادم' };

@@ -23,8 +23,7 @@ enum AvatarType {
 
 enum UserRole {
   STUDENT
-  INSTRUCTOR
-  ADMIN
+  INSTRUCTOR // doctor: assigned by the email rule (digits = student, letters = doctor)
 }
 
 enum RequestStatus {
@@ -64,6 +63,7 @@ model User {
   isVerified  Boolean    @default(false) // تمت إضافته للتحقق من الإيميل
   failedLoginAttempts Int    @default(0)
   lockedUntil         DateTime?
+  tokenVersion        Int       @default(0) // bumped on password reset; older session tokens stop working
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -104,6 +104,10 @@ model User {
   pointTransactions PointTransaction[] @relation("PointTransactions")
   endorsementsGiven    SkillEndorsement[] @relation("EndorsementsGiven")
   endorsementsReceived SkillEndorsement[] @relation("EndorsementsReceived")
+  projectGrades        ProjectGrade[]       @relation("ProjectGradeStudent")
+  projectGradesGiven   ProjectGrade[]       @relation("ProjectGradeDoctor")
+  skillGrades          SkillExchangeGrade[] @relation("SkillGradeStudent")
+  skillGradesGiven     SkillExchangeGrade[] @relation("SkillGradeDoctor")
 
   @@index([email])
   @@index([college])
@@ -197,6 +201,7 @@ model Project {
 
   teams           Team[]
   soloSubmissions SoloSubmission[]
+  projectGrades   ProjectGrade[]
 
   // ── Phase 1 performance indexes ───────────────────────────
   @@index([type, domain])
@@ -447,6 +452,7 @@ model Message {
   @@index([conversationId])
   @@index([senderId])
   @@index([sharedPostId])
+  @@index([conversationId, isRead])
 }
 
 model Notification {
@@ -465,6 +471,7 @@ model Notification {
 
   @@index([userId])
   @@index([createdAt])
+  @@index([userId, unread])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -595,16 +602,6 @@ model ErpAuditLog {
 }
 
 // ERP staff accounts (company employees). Separate from student accounts.
-model ErpStaff {
-  id             String    @id @default(cuid())
-  email          String    @unique
-  passwordHash   String
-  role           String    @default("STAFF") // STAFF | REVIEWER | ADMIN
-  active         Boolean   @default(true)
-  failedAttempts Int       @default(0)
-  lockedUntil    DateTime?
-  createdAt      DateTime  @default(now())
-}
 
 // Private collaboration room between two connected students:
 // shared learning content (notes, skills, files) and a video call.
@@ -693,6 +690,8 @@ model SkillSwap {
   takeSkill String
   status    String   @default("PENDING") // PENDING | ACCEPTED | DECLINED
   createdAt DateTime @default(now())
+  skillGrades SkillExchangeGrade[]
+
   @@index([toId])
   @@index([fromId])
 }
@@ -705,4 +704,49 @@ model LoginAttempt {
   createdAt DateTime @default(now())
 
   @@index([email, ip, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// 6. Doctors' grading (academic-year work, separate from the company ERP)
+// ─────────────────────────────────────────────────────────────
+
+// Practical project grade, out of 20. One per student per project.
+// mode SOLO: the student has a SoloSubmission on the project.
+// mode TEAM: the student is a TeamMember of a team on the project.
+model ProjectGrade {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User        @relation("ProjectGradeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    User        @relation("ProjectGradeDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  mode      ProjectType
+  grade     Int // 0..20, enforced in the API
+  feedback  String?     @db.Text
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([projectId, studentId])
+  @@index([studentId])
+  @@index([doctorId])
+}
+
+// Skill exchange grade, out of 10. One per student per accepted swap (each swap has two students).
+model SkillExchangeGrade {
+  id        String    @id @default(cuid())
+  swapId    String
+  swap      SkillSwap @relation(fields: [swapId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User      @relation("SkillGradeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    User      @relation("SkillGradeDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  grade     Int // 0..10, enforced in the API
+  feedback  String?   @db.Text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([swapId, studentId])
+  @@index([studentId])
+  @@index([doctorId])
 }

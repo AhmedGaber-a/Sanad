@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { signToken } from '@/lib/services/authService';
-import { isStudentEmail, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
+import { isLoginAllowed, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
 
 const MAX_LOGIN_ATTEMPTS = 3;
 const LOCK_MINUTES = 15;
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Unknown account, wrong domain and wrong password all get the same answer.
-    if (!user || !isStudentEmail(trimmedEmail)) {
+    if (!user || !isLoginAllowed(trimmedEmail)) {
       await prisma.loginAttempt.create({ data: { email: trimmedEmail, ip } });
       return NextResponse.json({ error: GENERIC_AUTH_ERROR }, { status: 401 });
     }
@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       email: user.email,
       role: user.role,
+      tv: user.tokenVersion,
     });
 
     const userSafe = { ...user };

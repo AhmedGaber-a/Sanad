@@ -4,8 +4,8 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
-import { AvatarType, UserRole } from '@prisma/client';
-import { isStudentEmail, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
+import { AvatarType } from '@prisma/client';
+import { isUniversityEmail, normalizeEmail, roleForUniversityEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
 
 
 export async function POST(request: Request) {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const trimmedEmail = normalizeEmail(email);
 
     // 1. Only student addresses. Same generic error as any other bad input, so the rule is not revealed.
-    if (!isStudentEmail(trimmedEmail)) {
+    if (!isUniversityEmail(trimmedEmail)) {
       return NextResponse.json({ error: 'تعذر إتمام التسجيل. راجع البيانات وحاول تاني.' }, { status: 400 });
     }
 
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
         avatarType: (avatarType === 'female' || avatarType === 'hijab' || avatarType === 'niqab')
           ? AvatarType.female
           : AvatarType.male,
-        userRole: UserRole.STUDENT,
+        userRole: roleForUniversityEmail(trimmedEmail),
         isVerified: false,
         priorProjects: {
           create: (priorProjects || []).map((p: {

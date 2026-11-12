@@ -176,8 +176,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'المنشور غير موجود' }, { status: 404 });
     }
 
-    // Only post author or ADMIN can delete
-    if (post.authorId !== authUser.id && authUser.userRole !== 'ADMIN') {
+    // Only the post author can delete
+    if (post.authorId !== authUser.id) {
       return NextResponse.json({ error: 'غير مصرح لك بحذف هذا المنشور' }, { status: 403 });
     }
 

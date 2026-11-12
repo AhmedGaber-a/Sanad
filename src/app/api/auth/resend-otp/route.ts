@@ -3,7 +3,7 @@ import { randomInt } from 'crypto';
 import { NextResponse } from 'next/server';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
-import { isStudentEmail, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
+import { isUniversityEmail, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
 
 
 export async function POST(request: Request) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const genericOk = () => NextResponse.json({ success: true, message: GENERIC_CODE_MESSAGE });
 
     // Non-student addresses and unknown/verified accounts get the same answer and no email.
-    if (!isStudentEmail(trimmedEmail)) return genericOk();
+    if (!isUniversityEmail(trimmedEmail)) return genericOk();
 
     const user = await prisma.user.findUnique({
       where: { email: trimmedEmail },

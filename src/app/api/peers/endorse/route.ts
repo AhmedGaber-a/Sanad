@@ -41,8 +41,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'You can only teach skills that are on your own profile' }, { status: 403 });
   }
 
-  const learner = await prisma.user.findUnique({ where: { id: learnerId }, select: { id: true, isVerified: true } });
-  if (!learner || !learner.isVerified) return NextResponse.json({ error: 'Student not found' }, { status: 404 });
+  const learner = await prisma.user.findUnique({ where: { id: learnerId }, select: { id: true, isVerified: true, userRole: true } });
+  if (!learner || !learner.isVerified || learner.userRole !== 'STUDENT') return NextResponse.json({ error: 'Student not found' }, { status: 404 });
 
   // Teaching only happens between students who accepted each other's connection request.
   const connection = await prisma.collaborationRequest.findFirst({

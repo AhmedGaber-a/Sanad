@@ -61,8 +61,8 @@ const nextConfig = {
     // Allow common remote image hosts if needed later via remotePatterns.
     remotePatterns: [],
   },
-  eslint: { ignoreDuringBuilds: true },
-  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: false },
+  typescript: { ignoreBuildErrors: false },
   async headers() {
     return [
       {

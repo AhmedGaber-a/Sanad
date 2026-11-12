@@ -143,8 +143,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً' }, { status: 401 });
     }
 
-    // STRICT RULE: Students CANNOT create standalone projects on the platform. Only professors/admins can upload projects.
-    if (authUser.userRole !== 'INSTRUCTOR' && authUser.userRole !== 'ADMIN') {
+    // STRICT RULE: Only doctors (INSTRUCTOR) can create practical projects.
+    if (authUser.userRole !== 'INSTRUCTOR') {
       return NextResponse.json(
         { error: 'عذراً، صلاحية إضافة المشاريع العملية مخصصة للأساتذة والمشرفين الأكاديميين فقط.' },
         { status: 403 }

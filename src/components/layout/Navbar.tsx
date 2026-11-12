@@ -23,6 +23,7 @@ export function Navbar() {
     { href: '/', label: t('nav.home') },
     { href: '/practical', label: t('nav.practical') },
     { href: '/peers', label: t('nav.peers') },
+    { href: '/resources', label: t('nav.resources') },
     { href: '/community', label: t('nav.community') },
   ]
 
@@ -165,6 +166,14 @@ export function Navbar() {
                           </div>
                         </div>
                         <div className="p-1.5">
+                          {(user?.userRole === 'INSTRUCTOR' || user?.userRole === 'ADMIN') && (
+                            <Link
+                              href="/doctor"
+                              className="block px-3 py-2 text-xs text-brand-orange bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors font-bold mb-1 border border-orange-100"
+                            >
+                              {lang === 'ar' ? 'بوابة هيئة التدريس 🎓' : 'Doctor Portal 🎓'}
+                            </Link>
+                          )}
                           <Link href="/profile" className="block px-3 py-2 text-sm text-text-body hover:bg-orange-50 hover:text-brand-orange rounded-xl transition-colors font-medium">
                             {t('nav.myProfile')}
                           </Link>
@@ -266,6 +275,16 @@ export function Navbar() {
                       <p className="text-xs text-text-muted truncate">{user?.college || 'Student'}</p>
                     </div>
                   </div>
+                  {(user?.userRole === 'INSTRUCTOR' || user?.userRole === 'ADMIN') && (
+                    <Link
+                      href="/doctor"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between text-sm font-bold py-3 px-4 rounded-xl bg-orange-50 text-brand-orange border border-orange-100 transition-colors"
+                    >
+                      <span>{lang === 'ar' ? 'بوابة أعضاء هيئة التدريس 🎓' : 'Doctor Portal 🎓'}</span>
+                      <span className="text-brand-orange rtl:rotate-180">→</span>
+                    </Link>
+                  )}
                   <Link
                     href="/profile"
                     onClick={() => setMobileOpen(false)}

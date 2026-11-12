@@ -20,6 +20,7 @@ export async function GET(
       where: {
         id: peerId,
         isVerified: true,
+        userRole: 'STUDENT',
       },
       include: {
         priorProjects: true,

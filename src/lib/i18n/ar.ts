@@ -6,6 +6,7 @@ export const ar: Record<TranslationKey, string> = {
   'nav.home': 'الرئيسية',
   'nav.practical': 'العملي والتطبيق',
   'nav.peers': 'الزملاء',
+  'nav.resources': 'المذكرات والموارد',
   'nav.community': 'المجتمع والكلية',
   'nav.signIn': 'ادخل',
   'nav.joinFree': 'سجل ببلاش',

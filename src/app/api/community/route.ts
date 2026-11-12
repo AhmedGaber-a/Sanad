@@ -10,26 +10,25 @@ export const dynamic = 'force-dynamic';
 
 function saveBase64File(dataUrl: string, prefix = 'community'): { url: string; fileName: string } | null {
   try {
-    const matches = dataUrl.match(/^data:([^;,]+)(?:;[^,]*)*;base64,([\s\S]+)$/);
-    if (!matches || matches.length < 3) {
-      return null;
-    }
-    const mimeType = matches[1].toLowerCase();
-    const base64Data = matches[2];
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx === -1) return null;
+
+    const meta = dataUrl.substring(0, commaIdx).toLowerCase();
+    const base64Data = dataUrl.substring(commaIdx + 1);
     const buffer = Buffer.from(base64Data, 'base64');
 
     let ext = 'bin';
-    if (mimeType.includes('jpeg') || mimeType.includes('jpg')) ext = 'jpg';
-    else if (mimeType.includes('png')) ext = 'png';
-    else if (mimeType.includes('gif')) ext = 'gif';
-    else if (mimeType.includes('webp')) ext = 'webp';
-    else if (mimeType.includes('mp4')) ext = 'mp4';
-    else if (mimeType.includes('webm')) ext = 'webm';
-    else if (mimeType.includes('quicktime') || mimeType.includes('mov')) ext = 'mov';
-    else if (mimeType.includes('pdf')) ext = 'pdf';
-    else if (mimeType.includes('word') || mimeType.includes('doc')) ext = 'docx';
-    else if (mimeType.includes('presentation') || mimeType.includes('powerpoint') || mimeType.includes('ppt')) ext = 'pptx';
-    else if (mimeType.includes('zip') || mimeType.includes('compressed')) ext = 'zip';
+    if (meta.includes('jpeg') || meta.includes('jpg')) ext = 'jpg';
+    else if (meta.includes('png')) ext = 'png';
+    else if (meta.includes('gif')) ext = 'gif';
+    else if (meta.includes('webp')) ext = 'webp';
+    else if (meta.includes('mp4')) ext = 'mp4';
+    else if (meta.includes('webm')) ext = 'webm';
+    else if (meta.includes('quicktime') || meta.includes('mov')) ext = 'mov';
+    else if (meta.includes('pdf')) ext = 'pdf';
+    else if (meta.includes('word') || meta.includes('doc')) ext = 'docx';
+    else if (meta.includes('presentation') || meta.includes('powerpoint') || meta.includes('ppt')) ext = 'pptx';
+    else if (meta.includes('zip') || meta.includes('compressed')) ext = 'zip';
 
     const filename = `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
     const uploadDir = path.join(process.cwd(), 'public', 'uploads');

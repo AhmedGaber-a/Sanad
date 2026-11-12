@@ -32,7 +32,8 @@ export function getErpCorsHeaders(req: NextRequest): Record<string, string> {
  * Checks `x-erp-api-key` header first, then `x-api-key`, then `Authorization: Bearer`, then `?apiKey=` query param.
  */
 export function validateErpApiKey(req: NextRequest): boolean {
-  const configuredKey = process.env.ERP_API_KEY || 'elite-erp-secure-api-key-2026';
+  const configuredKey = process.env.ERP_API_KEY || (process.env.NODE_ENV === 'production' ? '' : 'elite-erp-dev-key-2026');
+  if (!configuredKey) return false;
 
   const xErpKey = req.headers.get('x-erp-api-key');
   if (xErpKey) return xErpKey === configuredKey;

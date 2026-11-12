@@ -11,6 +11,7 @@ import {
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { CommunityUploadBox, UploadResult } from '@/components/community/CommunityUploadBox';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
@@ -116,30 +117,9 @@ function CreatePostModal({
   const [activeTab, setActiveTab] = useState<'text' | 'photo' | 'video' | 'file'>('text');
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('');
+  const [uploadedFileType, setUploadedFileType] = useState<'image' | 'video' | 'file' | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-
-    // Strict 4MB payload limit to prevent Vercel 413 / timeout
-    if (f.size > 4 * 1024 * 1024) {
-      setError('حجم الملف يتجاوز الحد الأقصى 4 ميجابايت لتجنب بطء الرفع (File exceeds 4MB limit)');
-      if (fileRef.current) fileRef.current.value = '';
-      return;
-    }
-
-    setError('');
-    setFileName(f.name);
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setFilePreview(reader.result as string);
-    };
-    reader.readAsDataURL(f);
-  };
 
   const submit = async () => {
     if (!text.trim() && !filePreview) return;
@@ -151,16 +131,20 @@ function CreatePostModal({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
+      const effectiveMediaType =
+        uploadedFileType ||
+        (activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : activeTab === 'file' ? 'file' : null);
+
       const res = await fetch('/api/community', {
         method: 'POST',
         headers,
         credentials: 'include',
         body: JSON.stringify({
           content: text.trim(),
-          mediaType: activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : activeTab === 'file' ? 'file' : null,
-          mediaUrl: filePreview,
+          mediaType: effectiveMediaType,
+          mediaUrl: effectiveMediaType === 'file' ? null : filePreview,
           fileName: fileName || null,
-          fileUrl: activeTab === 'file' ? filePreview : null,
+          fileUrl: effectiveMediaType === 'file' ? filePreview : null,
         }),
       });
 
@@ -173,10 +157,8 @@ function CreatePostModal({
       setText('');
       setFilePreview(null);
       setFileName('');
+      setUploadedFileType(null);
       setActiveTab('text');
-      if (fileRef.current) {
-        fileRef.current.value = '';
-      }
 
       onPostCreated(data);
       onClose();
@@ -236,61 +218,24 @@ function CreatePostModal({
             onChange={(e) => setText(e.target.value)}
           />
 
-          {/* File upload area */}
-          {activeTab !== 'text' && (
-            <div
-              className="border-2 border-dashed border-gray-200 rounded-2xl p-4 text-center cursor-pointer hover:border-brand-orange hover:bg-orange-50/30 transition-all mb-3 relative group"
-              onClick={() => fileRef.current?.click()}
-            >
-              {filePreview ? (
-                <div className="relative">
-                  {activeTab === 'photo' && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={filePreview} alt="Preview" className="max-h-[240px] w-full object-contain mx-auto rounded-xl" />
-                  )}
-                  {activeTab === 'video' && (
-                    <video controls src={filePreview} className="max-h-[240px] w-full object-contain mx-auto rounded-xl bg-black" />
-                  )}
-                  {activeTab === 'file' && (
-                    <div className="flex items-center justify-center gap-3 py-4 text-brand-navy">
-                      <FileText size={32} className="text-brand-orange" />
-                      <div className="text-start">
-                        <p className="text-xs font-bold truncate max-w-xs">{fileName || 'Attached Document'}</p>
-                        <span className="text-[10px] text-gray-500">جاهز للمشاركة</span>
-                      </div>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setFilePreview(null);
-                      setFileName('');
-                      if (fileRef.current) fileRef.current.value = '';
-                    }}
-                    className="absolute -top-2 -end-2 bg-red-500 hover:bg-red-600 text-white p-1 rounded-full shadow-md transition-all"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-gray-400">
-                  <Upload size={28} />
-                  <p className="text-sm font-medium">
-                    {activeTab === 'photo' ? 'اضغط لرفع صورة من جهازك' : activeTab === 'video' ? 'اضغط لرفع مقطع فيديو' : 'اضغط لاختيار ملف (PDF, Word, Code)'}
-                  </p>
-                  <p className="text-xs text-text-muted">الحد الأقصى المسموح 4 ميجابايت</p>
-                </div>
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept={activeTab === 'photo' ? 'image/*' : activeTab === 'video' ? 'video/*' : '.pdf,.doc,.docx,.pptx,.xlsx,.zip'}
-                onChange={handleFile}
-                className="hidden"
-              />
-            </div>
-          )}
+          {/* File upload area with real progress */}
+          <CommunityUploadBox
+            activeTab={activeTab}
+            currentPreview={filePreview}
+            currentFileName={fileName}
+            onUploadComplete={(res: UploadResult) => {
+              setFilePreview(res.url);
+              setFileName(res.fileName);
+              setUploadedFileType(res.fileType);
+              setError('');
+            }}
+            onClear={() => {
+              setFilePreview(null);
+              setFileName('');
+              setUploadedFileType(null);
+            }}
+            onError={(err) => setError(err)}
+          />
 
           {/* Tab buttons */}
           <div className="flex gap-1 mb-2 border border-gray-100 rounded-2xl p-1 bg-gray-50">
@@ -348,27 +293,11 @@ function EditPostModal({
   );
   const [filePreview, setFilePreview] = useState<string | null>(post.mediaUrl || post.fileUrl || null);
   const [fileName, setFileName] = useState<string>(post.fileName || '');
+  const [uploadedFileType, setUploadedFileType] = useState<'image' | 'video' | 'file' | null>(
+    post.mediaType === 'image' ? 'image' : post.mediaType === 'video' ? 'video' : post.mediaType === 'file' ? 'file' : null
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    if (f.size > 4 * 1024 * 1024) {
-      setError('حجم الملف يتجاوز الحد الأقصى 4 ميجابايت لتجنب بطء الرفع (File exceeds 4MB limit)');
-      if (fileRef.current) fileRef.current.value = '';
-      return;
-    }
-    setError('');
-    setFileName(f.name);
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setFilePreview(reader.result as string);
-    };
-    reader.readAsDataURL(f);
-  };
 
   const submitEdit = async () => {
     if (!text.trim() && !filePreview) return;
@@ -380,16 +309,20 @@ function EditPostModal({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
+      const effectiveMediaType =
+        uploadedFileType ||
+        (activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : activeTab === 'file' ? 'file' : null);
+
       const res = await fetch(`/api/community/${post.id}`, {
         method: 'PATCH',
         headers,
         credentials: 'include',
         body: JSON.stringify({
           content: text.trim(),
-          mediaType: activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : activeTab === 'file' ? 'file' : null,
-          mediaUrl: filePreview,
+          mediaType: effectiveMediaType,
+          mediaUrl: effectiveMediaType === 'file' ? null : filePreview,
           fileName: fileName || null,
-          fileUrl: activeTab === 'file' ? filePreview : null,
+          fileUrl: effectiveMediaType === 'file' ? filePreview : null,
         }),
       });
 
@@ -443,58 +376,24 @@ function EditPostModal({
             onChange={(e) => setText(e.target.value)}
           />
 
-          {activeTab !== 'text' && (
-            <div
-              className="border-2 border-dashed border-gray-200 rounded-2xl p-4 text-center cursor-pointer hover:border-brand-orange hover:bg-orange-50/30 transition-all mb-3 relative group"
-              onClick={() => fileRef.current?.click()}
-            >
-              {filePreview ? (
-                <div className="relative">
-                  {activeTab === 'photo' && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={filePreview} alt="Preview" className="max-h-[240px] w-full object-contain mx-auto rounded-xl" />
-                  )}
-                  {activeTab === 'video' && (
-                    <video controls src={filePreview} className="max-h-[240px] w-full object-contain mx-auto rounded-xl bg-black" />
-                  )}
-                  {activeTab === 'file' && (
-                    <div className="flex items-center justify-center gap-3 py-4 text-brand-navy">
-                      <FileText size={32} className="text-brand-orange" />
-                      <div className="text-start">
-                        <p className="text-xs font-bold truncate max-w-xs">{fileName || 'Attached Document'}</p>
-                        <span className="text-[10px] text-gray-500">جاهز للتعديل</span>
-                      </div>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setFilePreview(null);
-                      setFileName('');
-                      if (fileRef.current) fileRef.current.value = '';
-                    }}
-                    className="absolute -top-2 -end-2 bg-red-500 hover:bg-red-600 text-white p-1 rounded-full shadow-md transition-all"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-gray-400">
-                  <Upload size={28} />
-                  <p className="text-sm font-medium">اضغط لتغيير أو رفع مرفق جديد</p>
-                  <p className="text-xs text-text-muted">الحد الأقصى المسموح 4 ميجابايت</p>
-                </div>
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept={activeTab === 'photo' ? 'image/*' : activeTab === 'video' ? 'video/*' : '.pdf,.doc,.docx,.pptx,.xlsx,.zip'}
-                onChange={handleFile}
-                className="hidden"
-              />
-            </div>
-          )}
+          {/* File upload area with real progress */}
+          <CommunityUploadBox
+            activeTab={activeTab}
+            currentPreview={filePreview}
+            currentFileName={fileName}
+            onUploadComplete={(res: UploadResult) => {
+              setFilePreview(res.url);
+              setFileName(res.fileName);
+              setUploadedFileType(res.fileType);
+              setError('');
+            }}
+            onClear={() => {
+              setFilePreview(null);
+              setFileName('');
+              setUploadedFileType(null);
+            }}
+            onError={(err) => setError(err)}
+          />
 
           <div className="flex gap-1 mb-2 border border-gray-100 rounded-2xl p-1 bg-gray-50">
             {tabs.map((tab) => (
@@ -1716,9 +1615,27 @@ export default function CommunityPage() {
 
               {/* Feed Content */}
               {loading ? (
-                <div className="py-20 text-center">
-                  <div className="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                  <p className="text-xs font-bold text-text-muted">Loading community discussions...</p>
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 animate-pulse">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-12 h-12 rounded-full bg-gray-200" />
+                        <div className="space-y-2 flex-1">
+                          <div className="h-4 bg-gray-200 rounded w-1/3" />
+                          <div className="h-3 bg-gray-100 rounded w-1/4" />
+                        </div>
+                      </div>
+                      <div className="space-y-2 mb-4">
+                        <div className="h-4 bg-gray-100 rounded w-full" />
+                        <div className="h-4 bg-gray-100 rounded w-4/5" />
+                      </div>
+                      <div className="h-36 bg-gray-100 rounded-2xl w-full mb-4" />
+                      <div className="flex gap-4 pt-3 border-t border-gray-100">
+                        <div className="h-8 bg-gray-100 rounded-xl w-20" />
+                        <div className="h-8 bg-gray-100 rounded-xl w-24" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : !isAuthenticated ? (
                 /* Unauthenticated View */

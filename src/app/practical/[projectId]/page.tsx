@@ -7,12 +7,13 @@ import {
   ChevronRight, Users, User, Clock, BookOpen, Shield,
   CheckCircle2, FileText, Send, Upload, Plus, Download,
   MessageCircle, Paperclip, AlertCircle, X, ChevronDown, ChevronUp,
-  FolderGit2, Sparkles, Check
+  FolderGit2, Sparkles, Check, CheckSquare
 } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
+import { TeamTaskTracker } from '@/components/practical/TeamTaskTracker';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
@@ -284,7 +285,7 @@ export default function ProjectWorkspacePage() {
   const [loading, setLoading] = useState(true);
 
   // Tabs for Team Workspace
-  const [teamTab, setTeamTab] = useState<'overview' | 'chat' | 'files' | 'members'>('overview');
+  const [teamTab, setTeamTab] = useState<'overview' | 'tasks' | 'chat' | 'files' | 'members'>('overview');
 
   // Modals & form state
   const [createTeamModalOpen, setCreateTeamModalOpen] = useState(false);
@@ -403,6 +404,32 @@ export default function ProjectWorkspacePage() {
     const ext = f.name.split('.').pop() || 'doc';
 
     try {
+      let uploadedFileUrl: string | null = null;
+
+      // 1. Upload physical file to server/storage
+      try {
+        const formData = new FormData();
+        formData.append('file', f);
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const headers: Record<string, string> = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const uploadRes = await fetch('/api/community/upload', {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: formData,
+        });
+
+        if (uploadRes.ok) {
+          const uploadData = await uploadRes.json();
+          uploadedFileUrl = uploadData.url || null;
+        }
+      } catch (uploadErr) {
+        console.warn('Physical deliverable upload fallback:', uploadErr);
+      }
+
+      // 2. Register deliverable metadata in team workspace
       const res = await fetch(`/api/teams/${myTeam.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -411,6 +438,7 @@ export default function ProjectWorkspacePage() {
           fileName: f.name,
           fileSize: sizeStr,
           fileType: ext,
+          fileUrl: uploadedFileUrl,
         }),
       });
 
@@ -427,6 +455,7 @@ export default function ProjectWorkspacePage() {
       console.error('Failed to upload deliverable file:', err);
     } finally {
       setUploadingTeamFile(false);
+      if (teamFileInputRef.current) teamFileInputRef.current.value = '';
     }
   };
 
@@ -440,6 +469,32 @@ export default function ProjectWorkspacePage() {
     const ext = f.name.split('.').pop() || 'pdf';
 
     try {
+      let uploadedFileUrl: string | null = null;
+
+      // 1. Upload physical file to server/storage
+      try {
+        const formData = new FormData();
+        formData.append('file', f);
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const headers: Record<string, string> = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const uploadRes = await fetch('/api/community/upload', {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: formData,
+        });
+
+        if (uploadRes.ok) {
+          const uploadData = await uploadRes.json();
+          uploadedFileUrl = uploadData.url || null;
+        }
+      } catch (uploadErr) {
+        console.warn('Solo submission file upload fallback:', uploadErr);
+      }
+
+      // 2. Submit solution metadata to project
       const res = await fetch(`/api/projects/${project.id}/submissions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -447,6 +502,7 @@ export default function ProjectWorkspacePage() {
           fileName: f.name,
           fileSize: sizeStr,
           fileType: ext,
+          fileUrl: uploadedFileUrl,
           notes: soloNote,
         }),
       });
@@ -463,6 +519,7 @@ export default function ProjectWorkspacePage() {
       setStatusMessage('حدث خطأ أثناء تسليم الملف');
     } finally {
       setSubmittingSolo(false);
+      if (soloFileInputRef.current) soloFileInputRef.current.value = '';
     }
   };
 
@@ -632,6 +689,7 @@ export default function ProjectWorkspacePage() {
               <div className="flex gap-2 mt-8 overflow-x-auto pb-1">
                 {[
                   { id: 'overview', label: 'تفاصيل ومتطلبات المشروع', icon: <FileText size={16} /> },
+                  { id: 'tasks', label: 'خطة المهام والمراحل', icon: <CheckSquare size={16} /> },
                   { id: 'chat', label: `محادثة الفريق (${myTeam.messages.length})`, icon: <MessageCircle size={16} /> },
                   { id: 'files', label: `مخرجات وملفات المشروع (${myTeam.files.length})`, icon: <Upload size={16} /> },
                   { id: 'members', label: `أعضاء الفريق (${myTeam.members.length}/${myTeam.maxSlots})`, icon: <Users size={16} /> },
@@ -1478,6 +1536,17 @@ export default function ProjectWorkspacePage() {
                         </div>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {/* 5. TASKS & MILESTONES TAB */}
+                {teamTab === 'tasks' && (
+                  <div className="p-6 md:p-8">
+                    <TeamTaskTracker
+                      teamName={myTeam.name}
+                      members={myTeam.members}
+                      phases={project.phases && project.phases.length > 0 ? project.phases : ['Planning', 'Architecture', 'Execution', 'Defense']}
+                    />
                   </div>
                 )}
               </div>

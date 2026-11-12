@@ -560,10 +560,36 @@ export default function ProfilePage() {
     }
   };
 
-  const handleDirectAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDirectAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) return;
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch('/api/community/upload', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.url) {
+          await handleUpdateProfile({ avatar: data.url });
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Direct avatar upload via upload endpoint failed, falling back:', err);
+    }
+
     const reader = new FileReader();
     reader.onloadend = async () => {
       const base64 = reader.result as string;

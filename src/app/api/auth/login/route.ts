@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       email: user.email,
       role: user.role,
+      userRole: user.userRole,
     });
 
     const userSafe = { ...user };

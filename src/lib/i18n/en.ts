@@ -5,6 +5,7 @@ export const en = {
   'nav.home': 'Home',
   'nav.practical': 'Practical',
   'nav.peers': 'Peers',
+  'nav.resources': 'Study Hub',
   'nav.community': 'Community',
   'nav.signIn': 'Sign In',
   'nav.joinFree': 'Join Free',

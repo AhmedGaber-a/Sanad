@@ -452,6 +452,7 @@ model Message {
   @@index([conversationId])
   @@index([senderId])
   @@index([sharedPostId])
+  @@index([conversationId, isRead])
 }
 
 model Notification {
@@ -470,6 +471,7 @@ model Notification {
 
   @@index([userId])
   @@index([createdAt])
+  @@index([userId, unread])
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -127,7 +127,10 @@ export default function DoctorGradingPage() {
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
   const setDraft = (key: string, patch: Partial<Draft>) =>
-    setDrafts((prev) => ({ ...prev, [key]: { grade: '', feedback: '', ...prev[key], ...patch } }));
+    setDrafts((prev) => {
+      const existing = prev[key] || { grade: '', feedback: '' };
+      return { ...prev, [key]: { ...existing, ...patch } };
+    });
 
   const loadProjects = useCallback(async (mode: 'SOLO' | 'TEAM') => {
     setLoading(true);

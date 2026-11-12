@@ -132,7 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         if (data.user) {
-          setUser(data.user);
+          setUser(data.user || null);
           if (typeof window !== 'undefined') {
             localStorage.setItem('elite_user', JSON.stringify(data.user));
           }
@@ -210,7 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      setUser(data.user);
+      setUser(data.user || null);
       if (typeof window !== 'undefined') {
         localStorage.setItem('elite_user', JSON.stringify(data.user));
         if (data.token) {

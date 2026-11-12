@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       const k = `${s.project.id}:${s.user.id}`;
       if (!latest.has(k)) latest.set(k, s);
     }
-    const items = [...latest.entries()];
+    const items = Array.from(latest.entries());
     const grades = items.length
       ? await prisma.projectGrade.findMany({
           where: { mode: 'SOLO', OR: items.map(([, s]) => ({ projectId: s.project.id, studentId: s.user.id })) },
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
     const k = `${m.team.project.id}:${m.user.id}`;
     if (!latest.has(k)) latest.set(k, m);
   }
-  const items = [...latest.entries()];
+  const items = Array.from(latest.entries());
   const grades = items.length
     ? await prisma.projectGrade.findMany({
         where: { mode: 'TEAM', OR: items.map(([, m]) => ({ projectId: m.team.project!.id, studentId: m.user.id })) },

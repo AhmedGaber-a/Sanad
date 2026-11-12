@@ -39,36 +39,47 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const attempts = endorsement.attempts + 1;
   const nextStatus = passed ? 'PASSED' : attempts >= MAX_ATTEMPTS ? 'FAILED' : 'EXAM_PENDING';
 
-  // Claim the attempt so two parallel submits cannot both award points.
-  const claimed = await prisma.skillEndorsement.updateMany({
-    where: { id: endorsement.id, status: 'EXAM_PENDING', attempts: endorsement.attempts },
-    data: { attempts, score, status: nextStatus },
-  });
-  if (claimed.count === 0) return NextResponse.json({ error: 'Please try again' }, { status: 409 });
+  // Atomically claim the attempt and award points + skills if passed
+  const claimResult = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.skillEndorsement.updateMany({
+      where: { id: endorsement.id, status: 'EXAM_PENDING', attempts: endorsement.attempts },
+      data: { attempts, score, status: nextStatus },
+    });
+    if (claimed.count === 0) return false;
 
-  if (passed) {
-    const me = await prisma.user.findUnique({ where: { id: learner.id }, select: { extraSkills: true } });
-    if (!(me?.extraSkills || []).some((s) => s.toLowerCase() === endorsement.skill.toLowerCase())) {
-      await prisma.user.update({
-        where: { id: learner.id },
-        data: { extraSkills: { push: endorsement.skill } },
-      });
+    if (passed) {
+      const me = await tx.user.findUnique({ where: { id: learner.id }, select: { extraSkills: true } });
+      if (!(me?.extraSkills || []).some((s) => s.toLowerCase() === endorsement.skill.toLowerCase())) {
+        await tx.user.update({
+          where: { id: learner.id },
+          data: { extraSkills: { push: endorsement.skill } },
+        });
+      }
+      await awardPoints(
+        {
+          userId: endorsement.teacherId,
+          amount: POINTS_PER_SIDE,
+          reason: `Taught ${endorsement.skill}`,
+          source: 'PEER',
+          referenceId: `endorse:${endorsement.id}`,
+        },
+        tx
+      );
+      await awardPoints(
+        {
+          userId: endorsement.learnerId,
+          amount: POINTS_PER_SIDE,
+          reason: `Learned ${endorsement.skill}`,
+          source: 'PEER',
+          referenceId: `endorse:${endorsement.id}`,
+        },
+        tx
+      );
     }
-    await awardPoints({
-      userId: endorsement.teacherId,
-      amount: POINTS_PER_SIDE,
-      reason: `Taught ${endorsement.skill}`,
-      source: 'PEER',
-      referenceId: `endorse:${endorsement.id}`,
-    });
-    await awardPoints({
-      userId: endorsement.learnerId,
-      amount: POINTS_PER_SIDE,
-      reason: `Learned ${endorsement.skill}`,
-      source: 'PEER',
-      referenceId: `endorse:${endorsement.id}`,
-    });
-  }
+    return true;
+  });
+
+  if (!claimResult) return NextResponse.json({ error: 'Please try again' }, { status: 409 });
 
   return NextResponse.json({
     success: true,

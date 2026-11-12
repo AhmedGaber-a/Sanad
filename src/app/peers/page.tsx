@@ -41,6 +41,8 @@ import { DEPARTMENTS, departmentOf, getDepartment } from '@/lib/departments';
 
 const DISCIPLINES = DEPARTMENTS.map((d) => d.label);
 
+type SuggestedPeer = PeerItem & { calculatedScore: number; matchingCount: number };
+
 function SuggestTeammatesModal({
   peers,
   onClose,
@@ -54,7 +56,7 @@ function SuggestTeammatesModal({
   const [skillInput, setSkillInput] = useState('');
   const [customSkills, setCustomSkills] = useState<string[]>([]);
   const [selectedDept, setSelectedDept] = useState('');
-  const [results, setResults] = useState<PeerItem[] | null>(null);
+  const [results, setResults] = useState<SuggestedPeer[] | null>(null);
 
   const addSkill = () => {
     const trimmed = skillInput.trim();

@@ -51,7 +51,7 @@ function RegisterContent() {
     if (queryError === 'must_onboard') {
       setWarning(t('reg.warnNewAccount'));
     }
-  }, [queryError]);
+  }, [queryError, t]);
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

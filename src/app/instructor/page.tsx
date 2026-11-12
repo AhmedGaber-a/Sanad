@@ -47,7 +47,7 @@ export default function InstructorPage() {
       })
       .catch(() => setError(t('instr.serverErr')))
       .finally(() => setLoading(false));
-  }, [department, isAuthenticated]);
+  }, [department, isAuthenticated, t]);
 
   const isInstructor = user?.userRole === 'INSTRUCTOR';
 

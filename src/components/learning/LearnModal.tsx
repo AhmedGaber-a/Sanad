@@ -35,7 +35,7 @@ export function LearnModal({ teacherId, teacherName, onClose }: { teacherId: str
         setLoading(false);
       }
     })();
-  }, [teacherId]);
+  }, [teacherId, t]);
 
   const seatInfo = (day: number, hour: number) => data?.groups.find((g) => g.skill === skill && g.dayOfWeek === day && g.hour === hour);
 

@@ -750,3 +750,15 @@ model SkillExchangeGrade {
   @@index([studentId])
   @@index([doctorId])
 }
+
+// Company ERP staff accounts (separate from college users). Kept for the ERP login.
+model ErpStaff {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  passwordHash   String
+  role           String    @default("STAFF") // STAFF | REVIEWER | ADMIN
+  active         Boolean   @default(true)
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+}

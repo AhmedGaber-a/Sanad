@@ -99,10 +99,13 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (id) {
-      await prisma.notification.update({
-        where: { id },
+      const result = await prisma.notification.updateMany({
+        where: { id, userId: authUser.id },
         data: { unread: false },
       });
+      if (result.count === 0) {
+        return NextResponse.json({ error: 'Notification not found' }, { status: 404 });
+      }
       return NextResponse.json({ success: true, message: 'Notification marked as read' });
     }
 
@@ -132,9 +135,12 @@ export async function DELETE(req: NextRequest) {
     }
 
     if (id) {
-      await prisma.notification.delete({
+      const result = await prisma.notification.deleteMany({
         where: { id, userId: authUser.id },
       });
+      if (result.count === 0) {
+        return NextResponse.json({ error: 'Notification not found' }, { status: 404 });
+      }
       return NextResponse.json({ success: true, message: 'Notification dismissed' });
     }
 

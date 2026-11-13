@@ -17,7 +17,7 @@ export function AvailabilityCard() {
       .then((r) => r.json())
       .then((d) => { if (d.swaps !== undefined) setStatus(d); })
       .catch(() => setError(t('avail.loadFail')));
-  }, []);
+  }, [t]);
 
   const update = async (patch: Partial<{ availableForSwaps: boolean; availableForProjects: boolean }>) => {
     setSaving(true);

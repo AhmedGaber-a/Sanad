@@ -42,7 +42,10 @@ function LoginForm() {
     const result = await login(email, password);
 
     if (result.success) {
-      router.push(redirectTo);
+      // Doctors land on their dashboard unless the page was opened with an explicit ?redirect=.
+      const hasExplicitRedirect = !!searchParams.get('redirect');
+      const destination = result.role === 'INSTRUCTOR' && !hasExplicitRedirect ? '/instructor/grading' : redirectTo;
+      router.push(destination);
     } else {
       setError(result.error || t('login.failed'));
       setNotRegistered(!!result.notRegistered);

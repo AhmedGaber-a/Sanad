@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
-import { isStudentEmail, normalizeEmail } from '@/lib/services/studentEmail';
+import { isLoginAllowed, normalizeEmail } from '@/lib/services/studentEmail';
 import { RESET_MAX_WRONG, hashCode, ipOverLimit, resetIdentifier } from '@/lib/services/resetCodes';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'محاولات كتير من جهازك، حاول بعد ساعة' }, { status: 429 });
     }
 
-    if (!email || !isStudentEmail(email) || !/^\d{6}$/.test(code)) {
+    if (!email || !isLoginAllowed(email) || !/^\d{6}$/.test(code)) {
       return NextResponse.json({ error: BAD_CODE }, { status: 400 });
     }
     if (password.length < 8) {
@@ -57,11 +57,12 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Reset is one step: new password, codes gone, and the login lock for this email cleared.
+    // Reset is one step: new password, codes gone, the login lock cleared,
+    // and every session issued before this moment revoked (tokenVersion bump).
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: passwordHash, failedLoginAttempts: 0 },
+        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 } },
       }),
       prisma.verificationToken.deleteMany({ where: { identifier } }),
       prisma.loginAttempt.deleteMany({ where: { email } }),

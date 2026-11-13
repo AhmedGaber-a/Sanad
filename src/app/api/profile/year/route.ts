@@ -42,10 +42,10 @@ export async function PUT(req: NextRequest) {
     const viewer = await getAuthUser(req);
     if (!viewer) return NextResponse.json({ error: 'سجّل دخولك الأول' }, { status: 401 });
 
-    // Admin path: an admin can change another user's year.
+    // Doctor path: a doctor can change another user's year.
     const targetId = typeof body.userId === 'string' && body.userId !== viewer.id ? body.userId : null;
     if (targetId) {
-      if (viewer.userRole !== 'ADMIN') return NextResponse.json({ error: 'مسموح للإدارة بس' }, { status: 403 });
+      if (viewer.userRole !== 'INSTRUCTOR') return NextResponse.json({ error: 'مسموح للدكاترة بس' }, { status: 403 });
       const target = await prisma.user.findUnique({ where: { id: targetId } });
       if (!target) return NextResponse.json({ error: 'الطالب مش موجود' }, { status: 404 });
       const updated = await prisma.user.update({ where: { id: target.id }, data: { academicYear: year } });

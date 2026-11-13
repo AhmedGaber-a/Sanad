@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const teacher = await prisma.user.findFirst({
-      where: { id: teacherId, isVerified: true },
+      where: { id: teacherId, isVerified: true, userRole: 'STUDENT' },
       select: { id: true, skills: true, name: true, fullName: true },
     });
     if (!teacher || !teacher.skills.includes(skill)) {

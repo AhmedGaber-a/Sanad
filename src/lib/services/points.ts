@@ -1,19 +1,28 @@
 // src/lib/services/points.ts
 import prisma from '@/lib/prisma';
-import { PointSource } from '@prisma/client';
+import { PointSource, Prisma } from '@prisma/client';
 
-/** Adds points and writes the ledger row in one transaction. */
-export async function awardPoints(params: {
-  userId: string;
-  amount: number;
-  reason: string;
-  source: PointSource;
-  referenceId?: string | null;
-  createdBy?: string | null;
-}) {
+type Db = Prisma.TransactionClient;
+
+/**
+ * Adds points and writes the ledger row.
+ * Pass `db` (a transaction client) to run inside an outer transaction; otherwise it runs its own.
+ */
+export async function awardPoints(
+  params: {
+    userId: string;
+    amount: number;
+    reason: string;
+    source: PointSource;
+    referenceId?: string | null;
+    createdBy?: string | null;
+  },
+  db?: Db
+) {
   if (!Number.isInteger(params.amount) || params.amount === 0) return null;
-  const [tx] = await prisma.$transaction([
-    prisma.pointTransaction.create({
+
+  const write = async (c: Db) => {
+    const row = await c.pointTransaction.create({
       data: {
         userId: params.userId,
         amount: params.amount,
@@ -22,13 +31,16 @@ export async function awardPoints(params: {
         referenceId: params.referenceId || null,
         createdBy: params.createdBy || 'system',
       },
-    }),
-    prisma.user.update({
+    });
+    await c.user.update({
       where: { id: params.userId },
       data: { points: { increment: params.amount } },
-    }),
-  ]);
-  return tx;
+    });
+    return row;
+  };
+
+  if (db) return write(db);
+  return prisma.$transaction((tx) => write(tx));
 }
 
 export async function logErpAction(actor: string, action: string, target: string | null, payload?: unknown) {

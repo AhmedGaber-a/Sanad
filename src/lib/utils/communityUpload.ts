@@ -1,19 +1,28 @@
 // src/lib/utils/communityUpload.ts
 import { upload } from '@vercel/blob/client';
 import { compressImageFile } from '@/lib/utils/compressImage';
+import { compressVideoFile } from '@/lib/utils/compressVideo';
 
 export type UploadKind = 'image' | 'video' | 'file';
 
+// Final size after compression. Everything uploaded to the community is at most 40 MB.
 export const UPLOAD_LIMIT_MB: Record<UploadKind, number> = {
-  image: 10,
-  video: 100,
-  file: 25,
+  image: 40,
+  video: 40,
+  file: 40,
 };
 
-// Returns an Arabic error message if the file is too large, otherwise null.
+// Size a user may pick. Videos can be bigger than 40 MB because they get compressed before upload.
+const INPUT_LIMIT_MB: Record<UploadKind, number> = {
+  image: 40,
+  video: 1024,
+  file: 40,
+};
+
+// Returns an Arabic error message if the picked file is too large, otherwise null.
 export function checkUploadSize(file: File, kind: UploadKind): string | null {
-  if (file.size > UPLOAD_LIMIT_MB[kind] * 1024 * 1024) {
-    return `حجم الملف يتجاوز الحد الأقصى ${UPLOAD_LIMIT_MB[kind]} ميجابايت`;
+  if (file.size > INPUT_LIMIT_MB[kind] * 1024 * 1024) {
+    return `حجم الملف يتجاوز الحد المسموح (${INPUT_LIMIT_MB[kind]} ميجابايت)`;
   }
   return null;
 }
@@ -35,8 +44,10 @@ const EXT_TYPES: Record<string, string> = {
 
 // Uploads the file to Vercel Blob and resolves with its public URL.
 export async function uploadCommunityFile(file: File, kind: UploadKind): Promise<string> {
-  // Photos are shrunk first; videos and documents go up as they are.
-  const toSend = kind === 'image' ? await compressImageFile(file) : file;
+  // Photos are shrunk first, long videos are re-encoded to fit 40 MB, documents go up as they are.
+  let toSend = file;
+  if (kind === 'image') toSend = await compressImageFile(file);
+  if (kind === 'video') toSend = await compressVideoFile(file);
   const safeName = toSend.name.replace(/[^\w.-]+/g, '_');
   try {
     const ext = (toSend.name.split('.').pop() || '').toLowerCase();
@@ -50,6 +61,6 @@ export async function uploadCommunityFile(file: File, kind: UploadKind): Promise
     return blob.url;
   } catch (err) {
     const reason = err instanceof Error ? err.message : '';
-    throw new Error(`تعذر رفع الملف${reason ? `: ${reason}` : ''}`);
+    throw new Error(reason.startsWith('الفيديو') || reason.startsWith('المتصفح') ? reason : `تعذر رفع الملف${reason ? `: ${reason}` : ''}`);
   }
 }

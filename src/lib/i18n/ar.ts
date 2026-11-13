@@ -681,7 +681,7 @@ export const ar: Record<TranslationKey, string> = {
   'community.pickImage': "اضغط لرفع صورة من جهازك",
   'community.pickVideo': "اضغط لرفع مقطع فيديو",
   'community.pickFile': "اضغط لاختيار ملف (PDF، Word، ملفات برمجة)",
-  'community.maxSize': "الحد الأقصى المسموح 4 ميجابايت",
+  'community.maxSize': "الحد الأقصى المسموح 40 ميجابايت",
   'community.changeAttach': "اضغط لتغيير أو رفع مرفق جديد",
   'community.editPost': "تعديل المنشور",
   'community.edit': "تعديل",

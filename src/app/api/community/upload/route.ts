@@ -12,11 +12,11 @@ const MB = 1024 * 1024;
 const RULES = {
   image: {
     contentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-    maxBytes: 10 * MB,
+    maxBytes: 40 * MB,
   },
   video: {
     contentTypes: ['video/mp4', 'video/webm', 'video/quicktime'],
-    maxBytes: 100 * MB,
+    maxBytes: 40 * MB,
   },
   file: {
     contentTypes: [
@@ -25,7 +25,7 @@ const RULES = {
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'application/zip',
     ],
-    maxBytes: 25 * MB,
+    maxBytes: 40 * MB,
   },
 } as const;
 

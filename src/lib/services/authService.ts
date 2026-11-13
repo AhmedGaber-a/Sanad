@@ -20,6 +20,8 @@ export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
+  /** User.tokenVersion at sign-in. Tokens issued before a password reset carry an older value. */
+  tv?: number;
 }
 
 /**
@@ -40,36 +42,52 @@ export function verifyToken(token: string): TokenPayload | null {
   }
 }
 
+function readToken(req: NextRequest): string | null {
+  const authHeader = req.headers.get('authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.substring(7);
+  }
+  return req.cookies.get('token')?.value || null;
+}
+
 /**
- * Extracts and verifies the authenticated user from an incoming Next.js API Request
- * Supports 'Authorization: Bearer <token>' header or HTTP-only 'token' cookie.
- * Returns null if not authenticated.
+ * Returns the user id from a valid token WITHOUT checking the database.
+ * Prefer getAuthUser for anything that reads or writes user data: it also
+ * rejects tokens revoked by a password reset.
  */
 export function getAuthUserId(req: NextRequest): string | null {
-  const authHeader = req.headers.get('authorization');
-  let token: string | null = null;
-
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    token = authHeader.substring(7);
-  } else {
-    token = req.cookies.get('token')?.value || null;
-  }
-
+  const token = readToken(req);
   if (!token) {
     return null;
   }
-
   const payload = verifyToken(token);
   return payload?.userId || null;
 }
 
+/**
+ * Extracts and verifies the authenticated user from an incoming Next.js API Request
+ * Supports 'Authorization: Bearer <token>' header or HTTP-only 'token' cookie.
+ * Returns null if not authenticated or if the token was revoked.
+ */
 export async function getAuthUser(req: NextRequest) {
-  const userId = getAuthUserId(req);
-  if (!userId) {
+  const token = readToken(req);
+  if (!token) {
+    return null;
+  }
+  const payload = verifyToken(token);
+  if (!payload?.userId) {
     return null;
   }
 
-  return await prisma.user.findUnique({
-    where: { id: userId },
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
   });
+  if (!user) {
+    return null;
+  }
+  // Tokens issued before tokenVersion existed have no `tv`, which counts as 0.
+  if ((payload.tv ?? 0) !== user.tokenVersion) {
+    return null;
+  }
+  return user;
 }

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendMail } from '@/lib/services/mailer';
 import { clientIp } from '@/lib/services/ipRisk';
-import { isStudentEmail, normalizeEmail } from '@/lib/services/studentEmail';
+import { isLoginAllowed, normalizeEmail } from '@/lib/services/studentEmail';
 import {
   RESET_COOLDOWN_MS, RESET_CODE_TTL_MS, hashCode, ipOverLimit, newResetCode, resetIdentifier,
 } from '@/lib/services/resetCodes';
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     // Per-IP limit: 10 requests an hour. Over the limit, the same generic answer and nothing is sent.
     if (await ipOverLimit('forgot-ip', clientIp(req.headers), 10)) return generic();
 
-    if (!email || !isStudentEmail(email)) return generic();
+    if (!email || !isLoginAllowed(email)) return generic();
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.isVerified) return generic();

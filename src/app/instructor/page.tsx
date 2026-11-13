@@ -2,8 +2,9 @@
 // src/app/instructor/page.tsx
 // Instructor view: students' completed projects and approved cases, split by department.
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/lib/context/LanguageContext';
-import { AppLayout } from '@/components/layout/AppLayout';
+import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { useAuth } from '@/lib/context/AuthContext';
 import { DEPARTMENTS } from '@/lib/departments';
 
@@ -46,16 +47,21 @@ export default function InstructorPage() {
       })
       .catch(() => setError(t('instr.serverErr')))
       .finally(() => setLoading(false));
-  }, [department, isAuthenticated]);
+  }, [department, isAuthenticated, t]);
 
-  const isInstructor = user?.userRole === 'INSTRUCTOR' || user?.userRole === 'ADMIN';
+  const isInstructor = user?.userRole === 'INSTRUCTOR';
 
   return (
-    <AppLayout>
+    <DoctorShell>
       <div className="bg-bg-cream min-h-screen pb-12">
         <div className="section-container py-8">
           <h1 className="text-2xl font-black text-text-primary mb-1">{t('instr.title')}</h1>
-          <p className="text-sm text-text-muted mb-6">{t('instr.sub')}</p>
+          <p className="text-sm text-text-muted mb-4">{t('instr.sub')}</p>
+          {isInstructor && (
+            <Link href="/instructor/grading" className="inline-block mb-6 rounded-xl bg-brand-orange text-white px-4 py-2 text-xs font-bold">
+              تقييم اعمال السنة
+            </Link>
+          )}
 
           {!isInstructor && !loading ? (
             <div className="bg-white rounded-3xl p-10 text-center border border-gray-100">
@@ -134,6 +140,6 @@ export default function InstructorPage() {
           )}
         </div>
       </div>
-    </AppLayout>
+    </DoctorShell>
   );
 }

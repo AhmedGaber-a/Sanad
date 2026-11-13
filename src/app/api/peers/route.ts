@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
     const users = await prisma.user.findMany({
       where: {
         isVerified: true,
+        userRole: 'STUDENT',
         // CRITICAL RULE: Exclude the currently logged-in user from the response
         ...(currentUserId ? { id: { not: currentUserId } } : {}),
         ...(department ? { college: department.label } : {}),
@@ -112,6 +113,7 @@ export async function GET(req: NextRequest) {
       by: ['college'],
       where: {
         isVerified: true,
+        userRole: 'STUDENT',
         ...(currentUserId ? { id: { not: currentUserId } } : {}),
       },
       _count: { _all: true },

@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
     // Peers who have a skill I want.
     const candidates = await prisma.user.findMany({
-      where: { id: { not: me.id }, isVerified: true, skills: { hasSome: myWants } },
+      where: { id: { not: me.id }, isVerified: true, userRole: 'STUDENT', skills: { hasSome: myWants } },
       select: {
         id: true, name: true, fullName: true, skills: true,
         skillWants: { select: { skill: true } },
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'بيانات الطلب ناقصة' }, { status: 400 });
     }
 
-    const other = await prisma.user.findFirst({ where: { id: toId, isVerified: true }, select: { id: true, skills: true } });
+    const other = await prisma.user.findFirst({ where: { id: toId, isVerified: true, userRole: 'STUDENT' }, select: { id: true, skills: true } });
     if (!other || !other.skills.includes(takeSkill) || !(me.skills || []).includes(giveSkill)) {
       return NextResponse.json({ error: 'المهارات دي مش متاحة للتبادل' }, { status: 400 });
     }

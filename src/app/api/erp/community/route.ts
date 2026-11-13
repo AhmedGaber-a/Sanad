@@ -6,7 +6,8 @@ import { verifyErpRequest } from '@/lib/services/erpAuth';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  if (!await verifyErpRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const erp = await verifyErpRequest(req);
+  if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
   const status = (searchParams.get('status') || 'PENDING').toUpperCase();
@@ -22,7 +23,8 @@ export async function GET(req: NextRequest) {
       mediaType: true,
       moderationNote: true,
       createdAt: true,
-      author: { select: { id: true, name: true, email: true, college: true } },
+      // No email here: moderation needs the post and the student's name, not personal contact details.
+      author: { select: { id: true, name: true, college: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: 100,

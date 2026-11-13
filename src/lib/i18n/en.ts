@@ -678,7 +678,7 @@ export const en = {
   'community.pickImage': "Click to upload an image from your device",
   'community.pickVideo': "Click to upload a video",
   'community.pickFile': "Click to choose a file (PDF, Word, code)",
-  'community.maxSize': "Maximum allowed size: 4 MB",
+  'community.maxSize': "Maximum allowed size: 40 MB",
   'community.changeAttach': "Click to change or upload a new attachment",
   'community.editPost': "Edit post",
   'community.edit': "Edit",

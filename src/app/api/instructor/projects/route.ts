@@ -70,11 +70,6 @@ export async function GET(req: NextRequest) {
           id: true,
           name: true,
           project: { select: { id: true, title: true } },
-          submissions: {
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-            select: { url: true, status: true, createdAt: true },
-          },
         },
       },
     },
@@ -88,6 +83,24 @@ export async function GET(req: NextRequest) {
     if (!latest.has(k)) latest.set(k, m);
   }
   const items = Array.from(latest.entries());
+
+  // Batch-fetch the latest submission for every unique team in a single query
+  const uniqueTeamIds = Array.from(new Set(items.map(([, m]) => m.team.id)));
+  const teamSubmissions = uniqueTeamIds.length
+    ? await prisma.teamSubmission.findMany({
+        where: { teamId: { in: uniqueTeamIds } },
+        orderBy: { createdAt: 'desc' },
+        select: { teamId: true, url: true, status: true, createdAt: true },
+      })
+    : [];
+
+  const submissionMap = new Map<string, (typeof teamSubmissions)[number]>();
+  for (const sub of teamSubmissions) {
+    if (!submissionMap.has(sub.teamId)) {
+      submissionMap.set(sub.teamId, sub);
+    }
+  }
+
   const grades = items.length
     ? await prisma.projectGrade.findMany({
         where: { mode: 'TEAM', OR: items.map(([, m]) => ({ projectId: m.team.project!.id, studentId: m.user.id })) },
@@ -98,7 +111,7 @@ export async function GET(req: NextRequest) {
 
   const rows = items.map(([key, m]) => {
     const g = gradeMap.get(key);
-    const sub = m.team.submissions[0] ?? null;
+    const sub = submissionMap.get(m.team.id) ?? null;
     return {
       key,
       mode: 'TEAM' as const,

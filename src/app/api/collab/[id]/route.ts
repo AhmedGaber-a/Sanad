@@ -34,15 +34,18 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     if (!room || !allowed) return NextResponse.json({ error: 'الغرفة مش متاحة' }, { status: 404 });
 
     const peer = room.userAId === me.id ? room.userB : room.userA;
-    return NextResponse.json({
-      room: {
-        id: room.id,
-        callToken: room.callToken,
-        peer,
-        items: room.items,
+    return NextResponse.json(
+      {
+        room: {
+          id: room.id,
+          callToken: room.callToken,
+          peer,
+          items: room.items,
+        },
+        meId: me.id,
       },
-      meId: me.id,
-    });
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Get collab room error:', error);
     return NextResponse.json({ error: 'تعذر تحميل الغرفة' }, { status: 500 });

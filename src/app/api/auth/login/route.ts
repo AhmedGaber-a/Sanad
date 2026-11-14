@@ -34,19 +34,6 @@ export async function POST(req: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { email: trimmedEmail },
-      include: {
-        priorProjects: true,
-        platformProjects: true,
-        teamMemberships: {
-          include: {
-            team: {
-              include: {
-                project: true,
-              },
-            },
-          },
-        },
-      },
     });
 
     // Unknown account, wrong domain and wrong password all get the same answer.
@@ -95,6 +82,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Defer eager relation loading until authentication succeeds
+    const userWithRelations = (await prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        priorProjects: true,
+        platformProjects: true,
+        teamMemberships: {
+          include: {
+            team: {
+              include: {
+                project: true,
+              },
+            },
+          },
+        },
+      },
+    })) || user;
+
     const token = signToken({
       userId: user.id,
       email: user.email,
@@ -102,7 +107,7 @@ export async function POST(req: NextRequest) {
       tv: user.tokenVersion,
     });
 
-    const userSafe = { ...user };
+    const userSafe = { ...userWithRelations };
     delete (userSafe as { password?: string | null }).password;
 
     const fullUserSafe = {

@@ -5,8 +5,15 @@ import { withTimeout } from '@/lib/services/limits';
 import { GoogleGenAI } from '@google/genai';
 import { GEMINI_MODEL } from './aiService';
 
-const apiKey = process.env.GEMINI_API_KEY;
-const ai = new GoogleGenAI(apiKey ? { apiKey } : undefined);
+let _ai: GoogleGenAI | null = null;
+function getAi(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  if (!_ai) {
+    _ai = new GoogleGenAI({ apiKey });
+  }
+  return _ai;
+}
 
 function extractJson(text: string): string {
   const start = text.indexOf('{');
@@ -21,7 +28,8 @@ export type PostVerdict = 'SCIENTIFIC' | 'NOT_SCIENTIFIC' | 'UNCERTAIN';
  * UNCERTAIN means "could not decide" and the post is published, so a broken AI never blocks students.
  */
 export async function classifyCommunityPost(text: string): Promise<{ verdict: PostVerdict; reason: string }> {
-  if (!apiKey || !text.trim()) {
+  const client = getAi();
+  if (!client || !text.trim()) {
     return { verdict: 'UNCERTAIN', reason: 'AI moderation unavailable' };
   }
 
@@ -38,7 +46,7 @@ Respond ONLY with JSON: {"verdict": "SCIENTIFIC" | "NOT_SCIENTIFIC" | "UNCERTAIN
 `;
 
   try {
-    const response = await withTimeout(ai.models.generateContent({
+    const response = await withTimeout(client.models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: { responseMimeType: 'application/json' },
@@ -60,7 +68,8 @@ export interface ExamQuestion {
 
 /** Generates a short multiple-choice exam for a skill. Throws if AI is unavailable. */
 export async function generateSkillExam(skill: string, count = 5): Promise<ExamQuestion[]> {
-  if (!apiKey) {
+  const client = getAi();
+  if (!client) {
     throw new Error('AI exam generation is not configured');
   }
 
@@ -76,7 +85,7 @@ Respond ONLY with JSON: {"questions": [{"question": "...", "options": ["...","..
 where "answer" is the 0-based index of the correct option.
 `;
 
-  const response = await withTimeout(ai.models.generateContent({
+  const response = await withTimeout(client.models.generateContent({
     model: GEMINI_MODEL,
     contents: prompt,
     config: { responseMimeType: 'application/json' },

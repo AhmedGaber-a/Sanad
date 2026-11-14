@@ -113,7 +113,10 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ conversations: formatted });
+    return NextResponse.json(
+      { conversations: formatted },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Fetch conversations error:', error);
     return NextResponse.json({ error: 'Failed to fetch conversations' }, { status: 500 });

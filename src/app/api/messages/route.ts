@@ -111,7 +111,10 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ messages: formatted });
+    return NextResponse.json(
+      { messages: formatted },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Fetch messages error:', error);
     return NextResponse.json({ error: 'Failed to fetch messages' }, { status: 500 });

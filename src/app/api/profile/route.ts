@@ -99,7 +99,9 @@ export async function GET(req: NextRequest) {
       })),
     };
 
-    return NextResponse.json(responseData);
+    return NextResponse.json(responseData, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch (error) {
     console.error('Fetch profile error:', error);
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });

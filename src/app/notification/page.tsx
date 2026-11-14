@@ -122,7 +122,7 @@ export default function NotificationPage() {
               <p className="text-xs text-text-muted mt-1">
                 {lang === 'ar'
                   ? 'تابع كل جديد في شغلك العملي، زمايلك، ومجتمع الكلية'
-                  : 'Stay up to date with your practical work, peers, and college community'}
+                  : 'Stay up to date with your project work, peers, and college community'}
               </p>
             </div>
             {notifications.length > 0 && (

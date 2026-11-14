@@ -869,7 +869,7 @@ export default function ProfilePage() {
                         </div>
                         <h4 className="font-bold text-text-primary mb-1">No Graded Platform Projects Yet</h4>
                         <p className="text-xs text-text-muted max-w-sm mx-auto mb-4">
-                          Join a practical project team, upload your deliverables, and receive verified evaluations and academic points!
+                          Join a project team, upload your deliverables, and receive verified evaluations and academic points!
                         </p>
                         <Link href="/practical/team">
                           <Button variant="primary" size="sm" className="rounded-xl">Browse Teams & Projects</Button>

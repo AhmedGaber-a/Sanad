@@ -18,6 +18,7 @@ import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { resizeImageToDataUrl } from '@/lib/utils/resizeImage';
 import { checkUploadSize, communityFileSrc, type UploadKind } from '@/lib/utils/communityUpload';
 import { ProtectedVideo } from '@/components/community/ProtectedVideo';
+import { RetryImage } from '@/components/ui/RetryImage';
 import { COMMUNITY_CHANGED_EVENT, useUploadQueue } from '@/lib/context/UploadQueueContext';
 import { formatCairoDateTime, YEAR_NAMES_AR } from '@/lib/utils/cairoDate';
 
@@ -785,7 +786,7 @@ function SharePostModal({
             <p className="text-text-body line-clamp-3 leading-relaxed mb-2">{post.content}</p>
             {post.mediaUrl && post.mediaType === 'image' && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={communityFileSrc(post.mediaUrl)} alt={t('community.thumbAlt')} className="w-full h-24 object-cover rounded-xl" />
+              <RetryImage src={communityFileSrc(post.mediaUrl)} alt={t('community.thumbAlt')} className="w-full h-24 object-cover rounded-xl" />
             )}
           </div>
 
@@ -1113,7 +1114,7 @@ function PostCard({
           {post.sharedPost.mediaType === 'image' && post.sharedPost.mediaUrl && (
             <div className="w-full max-h-72 bg-gray-50 rounded-xl overflow-hidden relative border border-gray-100 flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={communityFileSrc(post.sharedPost.mediaUrl)} alt={t('community.sharedAttachAlt')} className="w-full h-auto max-h-72 object-contain rounded-xl" />
+              <RetryImage src={communityFileSrc(post.sharedPost.mediaUrl)} alt={t('community.sharedAttachAlt')} className="w-full h-auto max-h-72 object-contain rounded-xl" />
             </div>
           )}
 
@@ -1129,7 +1130,7 @@ function PostCard({
       {post.mediaType === 'image' && post.mediaUrl && (
         <div className="w-full max-h-96 bg-gray-50 rounded-2xl mb-4 overflow-hidden relative border border-gray-100 flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={communityFileSrc(post.mediaUrl)} alt={t('community.postAttachAlt')} className="w-full h-auto max-h-96 object-contain rounded-2xl" />
+          <RetryImage src={communityFileSrc(post.mediaUrl)} alt={t('community.postAttachAlt')} className="w-full h-auto max-h-96 object-contain rounded-2xl" />
         </div>
       )}
 

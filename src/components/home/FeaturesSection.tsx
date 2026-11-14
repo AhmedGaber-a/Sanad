@@ -19,7 +19,7 @@ export function FeaturesSection() {
       description: t('home.practicalDesc'),
       image: '/assets/practical_student.jpg',
       alt: 'Female student in a niqab working on a laptop solving practical case',
-      badge: lang === 'ar' ? 'تطبيق وعملي' : 'Practical Work',
+      badge: lang === 'ar' ? 'تطبيق وعملي' : 'Projects',
       icon: <BookOpen size={16} className="text-brand-orange" />,
       authHref: '/practical',
     },

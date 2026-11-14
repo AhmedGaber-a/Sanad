@@ -85,6 +85,9 @@ export function validateTextContent(
 export function isSafeHttpUrl(url: unknown): boolean {
   if (typeof url !== 'string' || !url.trim()) return false;
   const trimmed = url.trim();
+  // Reject protocol-relative URLs that start with '//'
+  if (trimmed.startsWith('//')) return false;
+  // Reject dangerous execution schemes
   if (/^(javascript|data|vbscript|file):/i.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed, 'https://elite-synergy.local');

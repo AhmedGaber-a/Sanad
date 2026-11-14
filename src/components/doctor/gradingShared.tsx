@@ -20,7 +20,7 @@ export function studentName(s: Student) {
   return s.fullName || s.name;
 }
 
-async function postJson(url: string, body: unknown) {
+export async function postJson(url: string, body: unknown) {
   const res = await fetch(url, {
     method: 'POST',
     credentials: 'include',

@@ -192,8 +192,9 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error('Create team error:', error);
-    return NextResponse.json({ error: 'Failed to create team' }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'فشل إنشاء الفريق';
+    console.error('Create team error:', message);
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

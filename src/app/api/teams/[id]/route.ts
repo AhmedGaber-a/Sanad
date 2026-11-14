@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
+import { validateTextContent } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -142,11 +143,21 @@ export async function POST(
 
     // Action 1: Post a message in the team chat
     if (action === 'message' || text) {
+      const textValidation = validateTextContent(text, {
+        maxLength: 2000,
+        required: true,
+        fieldName: 'نص الرسالة',
+      });
+
+      if (!textValidation.valid) {
+        return NextResponse.json({ error: textValidation.error }, { status: 400 });
+      }
+
       const message = await prisma.teamMessage.create({
         data: {
           teamId: team.id,
           userId: authUser.id,
-          text: (text || '').trim(),
+          text: textValidation.sanitized,
         },
         include: {
           user: { select: PUBLIC_USER_SELECT },

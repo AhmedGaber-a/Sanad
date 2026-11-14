@@ -2,13 +2,21 @@
 // Separate shell for doctors. Doctors never see the student navbar or footer.
 // Only INSTRUCTOR accounts can render it; everyone else is sent away.
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { useAuth } from '@/lib/context/AuthContext'
+
+const NAV = [
+  { href: '/instructor/grading', label: 'تقييم أعمال السنة', exact: true },
+  { href: '/instructor/grading/projects', label: 'المشاريع العملية', exact: false },
+  { href: '/instructor/grading/skills', label: 'تبادل المهارات', exact: false },
+  { href: '/instructor', label: 'الطلبة', exact: true },
+]
 
 export function DoctorShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading, logout } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
   const isDoctor = user?.userRole === 'INSTRUCTOR'
 
   useEffect(() => {
@@ -27,12 +35,19 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-6">
           <span className="font-bold text-gray-900">لوحة الدكتور</span>
           <nav className="flex gap-4 text-sm">
-            <Link href="/instructor/grading" className="text-gray-700 hover:text-gray-900">
-              تقييم أعمال السنة
-            </Link>
-            <Link href="/instructor" className="text-gray-700 hover:text-gray-900">
-              الطلبة
-            </Link>
+            {NAV.map((item) => {
+              const active = item.exact ? pathname === item.href : pathname?.startsWith(item.href)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={active ? 'font-bold text-indigo-700' : 'text-gray-700 hover:text-gray-900'}
+                >
+                  {item.label}
+                </Link>
+              )
+            })}
           </nav>
         </div>
         <div className="flex items-center gap-4 text-sm">

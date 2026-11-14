@@ -19,7 +19,7 @@ const STEPS = [
   },
   {
     icon: Trophy,
-    en: { title: 'Ship real projects', desc: 'Work on practical cases, get reviewed and earn points toward your Elite badge.' },
+    en: { title: 'Ship real projects', desc: 'Work on real cases, get reviewed and earn points toward your Elite badge.' },
     ar: { title: 'نفّذ مشاريع حقيقية', desc: 'اشتغل على حالات عملية، واتقيّم، واكسب نقاط توصلك لشارة Elite.' },
     accent: 'text-blue-600 bg-blue-100',
   },

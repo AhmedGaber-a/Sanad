@@ -14,6 +14,9 @@ export async function POST(
     if (!authUser) {
       return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً لرفع الحل' }, { status: 401 });
     }
+    if (authUser.userRole !== 'STUDENT') {
+      return NextResponse.json({ error: 'رفع حلول المشاريع مخصص للطلاب فقط' }, { status: 403 });
+    }
 
     const project = await prisma.project.findFirst({
       where: {

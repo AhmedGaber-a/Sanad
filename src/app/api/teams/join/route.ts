@@ -10,6 +10,9 @@ export async function POST(req: NextRequest) {
     if (!authUser) {
       return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً للانضمام إلى الفريق' }, { status: 401 });
     }
+    if (authUser.userRole !== 'STUDENT') {
+      return NextResponse.json({ error: 'الانضمام لفرق العمل مخصص للطلاب فقط' }, { status: 403 });
+    }
 
     const body = await req.json();
     const { teamId, teamSlug, role = 'Software Engineer', domain = 'Engineering' } = body;

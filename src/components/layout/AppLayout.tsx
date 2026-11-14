@@ -53,6 +53,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (isLoading && !isPublic) return null
   if (!isAuthenticated && !user && !isPublic) return null
 
+  // Instructor routes render DoctorShell directly without student Navbar and Footer
+  if (pathname.startsWith('/instructor')) {
+    return <main className="min-h-screen">{children}</main>
+  }
+
   return (
     <>
       <Navbar />

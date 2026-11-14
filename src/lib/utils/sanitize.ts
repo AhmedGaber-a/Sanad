@@ -77,3 +77,24 @@ export function validateTextContent(
 
   return { valid: true, sanitized };
 }
+
+/**
+ * Ensures a URL strictly uses http: or https: schemes (or relative safe paths),
+ * mitigating stored and reflected XSS execution via javascript:, data:, or vbscript: links.
+ */
+export function isSafeHttpUrl(url: unknown): boolean {
+  if (typeof url !== 'string' || !url.trim()) return false;
+  const trimmed = url.trim();
+  if (/^(javascript|data|vbscript|file):/i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed, 'https://elite-synergy.local');
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeSafeUrl(url: unknown): string | null {
+  if (!isSafeHttpUrl(url)) return null;
+  return (url as string).trim();
+}

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { sanitizeSafeUrl } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 150) : null;
     const text = typeof body.body === 'string' ? body.body.trim().slice(0, 5000) : null;
-    const url = typeof body.url === 'string' ? body.url : null;
+    const rawUrl = typeof body.url === 'string' ? body.url : null;
+    const url = rawUrl ? sanitizeSafeUrl(rawUrl) : null;
+
+    if (rawUrl && !url) {
+      return NextResponse.json({ error: 'الرابط غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+    }
 
     if (kind === 'FILE' && (!url || !url.startsWith('https://'))) {
       return NextResponse.json({ error: 'ارفع الملف الأول' }, { status: 400 });

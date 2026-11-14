@@ -778,7 +778,7 @@ export default function ProfilePage() {
 
                 {/* Actions */}
                 <div className="space-y-2">
-                  {profile.resumeUrl ? (
+                  {profile.resumeUrl && (profile.resumeUrl.startsWith('https://') || profile.resumeUrl.startsWith('http://') || profile.resumeUrl.startsWith('/')) ? (
                     <a
                       href={profile.resumeUrl}
                       target="_blank"
@@ -938,7 +938,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="flex justify-between items-center pt-2 border-t border-gray-100 text-[11px]">
                               <span className="text-text-muted">📅 {p.uploadDate}</span>
-                              {p.fileUrl && (
+                              {p.fileUrl && (p.fileUrl.startsWith('https://') || p.fileUrl.startsWith('http://') || p.fileUrl.startsWith('/')) && (
                                 <a
                                   href={p.fileUrl}
                                   target="_blank"

@@ -1,6 +1,6 @@
 // src/app/auth/login/page.tsx
 'use client';
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useLanguage } from '@/lib/context/LanguageContext';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/context/AuthContext';
 
 function LoginForm() {
-  const { login } = useAuth();
+  const { login, user, isLoading: authLoading } = useAuth();
   const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -27,6 +27,15 @@ function LoginForm() {
   const [error, setError] = useState('');
   const [notRegistered, setNotRegistered] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+
+  // A user who is already signed in should not see the login form again.
+  // replace() (not push) keeps this page out of the browser history, so Back does not return here.
+  useEffect(() => {
+    if (authLoading || !user || isVerifiedParam || isResetParam) return;
+    const explicit = !!searchParams.get('redirect');
+    const dest = user.userRole === 'INSTRUCTOR' && !explicit ? '/instructor/grading' : redirectTo;
+    router.replace(dest);
+  }, [authLoading, user, isVerifiedParam, isResetParam, redirectTo, router, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +54,7 @@ function LoginForm() {
       // Doctors land on their dashboard unless the page was opened with an explicit ?redirect=.
       const hasExplicitRedirect = !!searchParams.get('redirect');
       const destination = result.role === 'INSTRUCTOR' && !hasExplicitRedirect ? '/instructor/grading' : redirectTo;
-      router.push(destination);
+      router.replace(destination);
     } else {
       setError(result.error || t('login.failed'));
       setNotRegistered(!!result.notRegistered);

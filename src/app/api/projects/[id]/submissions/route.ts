@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { sanitizeSafeUrl } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,11 @@ export async function POST(
       return NextResponse.json({ error: 'اسم الملف مطلوب' }, { status: 400 });
     }
 
+    const safeUrl = sanitizeSafeUrl(fileUrl);
+    if (fileUrl && !safeUrl) {
+      return NextResponse.json({ error: 'رابط الملف غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+    }
+
     const submission = await prisma.soloSubmission.create({
       data: {
         projectId: project.id,
@@ -46,7 +52,7 @@ export async function POST(
         name: fileName.trim(),
         size: fileSize || '1.2 MB',
         type: fileType || 'pdf',
-        url: fileUrl || null,
+        url: safeUrl,
         notes: notes ? notes.trim() : null,
       },
       include: {

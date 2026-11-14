@@ -220,7 +220,7 @@ export default function CollabRoomPage({ params }: { params: { id: string } }) {
                       <span className="text-[10px] font-bold uppercase tracking-wider text-brand-orange">{KIND_LABEL[item.kind]}</span>
                       {item.title && <p className="font-bold text-text-primary">{item.title}</p>}
                       {item.body && <p className="text-sm text-text-body whitespace-pre-line mt-1">{item.body}</p>}
-                      {item.url && (
+                      {item.url && (item.url.startsWith('https://') || item.url.startsWith('http://') || item.url.startsWith('/')) && (
                         <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-brand-navy underline">
                           {t('collab.openFile')}
                         </a>

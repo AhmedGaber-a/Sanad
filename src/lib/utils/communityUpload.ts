@@ -49,7 +49,19 @@ export function communityFileSrc(url: string | null | undefined): string | undef
   if (url.includes('.blob.vercel-storage.com/')) {
     return `/api/community/file?url=${encodeURIComponent(url)}`;
   }
-  return url;
+  // Allow local preview object URLs created with URL.createObjectURL()
+  if (url.startsWith('blob:')) {
+    return url;
+  }
+  // Reject protocol-relative URLs (e.g. '//evil.com')
+  if (url.startsWith('//')) {
+    return undefined;
+  }
+  // Only permit safe web protocols or relative asset paths; reject javascript:, data:, vbscript:, file:
+  if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('/')) {
+    return url;
+  }
+  return undefined;
 }
 
 // Uploads the file to Vercel Blob (private) and resolves with its blob URL.

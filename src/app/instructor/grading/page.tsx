@@ -344,7 +344,7 @@ export default function DoctorGradingPage() {
                         </div>
 
                         <div className="mb-3 text-sm">
-                          {row.work.url ? (
+                          {row.work.url && (row.work.url.startsWith('https://') || row.work.url.startsWith('http://') || row.work.url.startsWith('/')) ? (
                             <a href={row.work.url} target="_blank" rel="noreferrer" className="text-indigo-600 underline">
                               فتح التسليم
                             </a>

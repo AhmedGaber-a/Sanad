@@ -36,10 +36,13 @@ export async function POST(req: NextRequest) {
     const json = await handleUpload({
       body,
       request: req,
-      onBeforeGenerateToken: async (_pathname, clientPayload) => {
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
         const user = await getAuthUser(req);
         if (!user) {
           throw new Error('UNAUTHORIZED');
+        }
+        if (!pathname || !pathname.startsWith('community/')) {
+          throw new Error('BAD_PATHNAME');
         }
         const kind = clientPayload as keyof typeof RULES;
         const rule = RULES[kind];

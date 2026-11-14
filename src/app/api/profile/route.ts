@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { sanitizeSafeUrl } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,7 +128,7 @@ export async function PATCH(req: NextRequest) {
           skill: proj.skill || 'General',
           emoji: proj.emoji || '💼',
           uploadDate: proj.uploadDate || new Date().toISOString().split('T')[0],
-          fileUrl: proj.fileUrl || null,
+          fileUrl: sanitizeSafeUrl(proj.fileUrl),
           source: 'profile_upload',
         },
       });
@@ -152,10 +153,11 @@ export async function PATCH(req: NextRequest) {
 
     // Sub-action: Upload / Update CV
     if (action === 'update_cv' || body.resumeUrl !== undefined) {
+      const safeResumeUrl = sanitizeSafeUrl(body.resumeUrl || body.cvUrl);
       const updated = await prisma.user.update({
         where: { id: authUser.id },
         data: {
-          resumeUrl: body.resumeUrl || body.cvUrl || null,
+          resumeUrl: safeResumeUrl,
         },
       });
       return NextResponse.json({ success: true, resumeUrl: updated.resumeUrl });
@@ -220,7 +222,7 @@ export async function PATCH(req: NextRequest) {
         toolSkills: body.toolSkills !== undefined ? body.toolSkills : undefined,
         extraSkills: body.extraSkills !== undefined ? body.extraSkills : undefined,
         socialLinks: body.socialLinks !== undefined ? body.socialLinks : undefined,
-        resumeUrl: body.resumeUrl !== undefined ? body.resumeUrl : undefined,
+        resumeUrl: body.resumeUrl !== undefined ? sanitizeSafeUrl(body.resumeUrl) : undefined,
       },
       include: {
         priorProjects: true,

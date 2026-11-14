@@ -7,6 +7,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { useAuth } from '@/lib/context/AuthContext';
 import { BONUS_TIERS, bonusForExam, type BonusColor, type ExamResult } from '@/lib/skillBonus';
+import { StudentFilters } from '@/components/doctor/StudentFilters';
+import { ALL_STUDENTS, matchesFilter, type StudentFilter } from '@/lib/doctorFilters';
+import { EVIDENCE_LABEL, type EvidenceLevel } from '@/lib/swapEvidence';
 
 type Student = {
   id: string;
@@ -35,6 +38,13 @@ type SkillSwap = {
   skillGrades: { studentId: string; grade: number; feedback: string | null }[];
   // per student: the skill they learned and their AI exam result (null = no exam yet)
   exams: Record<string, { skill: string; exam: ExamResult }>;
+  // proof that the swap happened: exams attempted, and what each student wrote in the shared room
+  evidence: {
+    level: EvidenceLevel;
+    examsTaken: number;
+    activeSides: number;
+    roomItems: Record<string, number>;
+  };
 };
 
 type Draft = { grade: string; feedback: string };
@@ -94,6 +104,25 @@ function ExamBonus({
         البونص: {info.bonus > 0 ? `+${info.bonus}` : '0'}
         {grade !== null && <span className="mr-2 font-bold">· الإجمالي: {grade + info.bonus} (درجتك {grade} + بونص {info.bonus})</span>}
       </p>
+    </div>
+  );
+}
+
+const EVIDENCE_COLOR: Record<EvidenceLevel, BonusColor> = { VERIFIED: 'green', PARTIAL: 'amber', NONE: 'red' };
+
+function EvidenceBadge({ swap }: { swap: SkillSwap }) {
+  const ev = swap.evidence;
+  if (!ev) return null;
+  const meta = EVIDENCE_LABEL[ev.level];
+  const items = (id: string) => ev.roomItems?.[id] ?? 0;
+  return (
+    <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${COLOR_CLASS[EVIDENCE_COLOR[ev.level]]}`}>
+      <p className="font-semibold">فحص المسار: {meta.label}</p>
+      <p className="text-xs">
+        الامتحانات اللي اتحلّت: {ev.examsTaken} من 2 · نشاط الغرفة: {items(swap.from.id)} عنصر من {studentName(swap.from)} و
+        {items(swap.to.id)} من {studentName(swap.to)}
+      </p>
+      {ev.level === 'NONE' && <p className="text-xs">{meta.hint}. اتأكدي إن التبادل حصل قبل التقييم.</p>}
     </div>
   );
 }
@@ -161,6 +190,18 @@ export default function DoctorGradingPage() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [filter, setFilter] = useState<StudentFilter>(ALL_STUDENTS);
+  const [evidenceFilter, setEvidenceFilter] = useState<'ALL' | EvidenceLevel>('ALL');
+
+  // Split by department and year. A swap stays in the list if at least one of its students matches,
+  // and only the matching students are shown inside it.
+  const visibleRows = rows.filter((r) => matchesFilter(r.student, filter));
+  const visibleSwaps = swaps.filter(
+    (s) =>
+      (matchesFilter(s.from, filter) || matchesFilter(s.to, filter)) &&
+      (evidenceFilter === 'ALL' || s.evidence?.level === evidenceFilter)
+  );
+  const filterStudents: Student[] = [...rows.map((r) => r.student), ...swaps.flatMap((s) => [s.from, s.to])];
 
   const setDraft = (key: string, patch: Partial<Draft>) =>
     setDrafts((prev) => {
@@ -324,6 +365,8 @@ export default function DoctorGradingPage() {
                 ))}
               </div>
 
+              <StudentFilters students={filterStudents} value={filter} onChange={setFilter} />
+
               {notice && (
                 <div
                   role="status"
@@ -358,14 +401,16 @@ export default function DoctorGradingPage() {
                   </div>
 
                   {loading && <p className="text-sm text-gray-500">بيتحمل...</p>}
-                  {!loading && rows.length === 0 && (
+                  {!loading && visibleRows.length === 0 && (
                     <p className="rounded-2xl bg-white p-6 text-center text-gray-600">
-                      مفيش طلبة سلّموا مشاريع {projectMode === 'SOLO' ? 'فردية' : 'جماعية'} لسه.
+                      {rows.length === 0
+                        ? `مفيش طلبة سلّموا مشاريع ${projectMode === 'SOLO' ? 'فردية' : 'جماعية'} لسه.`
+                        : 'مفيش طلبة في القسم والفرقة المختارين.'}
                     </p>
                   )}
 
                   <div className="flex flex-col gap-3">
-                    {rows.map((row) => (
+                    {visibleRows.map((row) => (
                       <div key={row.key} className="rounded-2xl border border-gray-200 bg-white p-4">
                         <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -423,14 +468,42 @@ export default function DoctorGradingPage() {
                   </div>
 
                   {loading && <p className="text-sm text-gray-500">بيتحمل...</p>}
-                  {!loading && swaps.length === 0 && (
+                  <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-bold text-gray-600">فحص المسار:</span>
+                    {(
+                      [
+                        ['ALL', 'الكل'],
+                        ['VERIFIED', 'متحقق'],
+                        ['PARTIAL', 'جزئي'],
+                        ['NONE', 'مفيش دليل'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={evidenceFilter === id}
+                        onClick={() => setEvidenceFilter(id)}
+                        className={`rounded-full border px-3 py-1 font-semibold ${
+                          evidenceFilter === id
+                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                            : 'border-gray-300 bg-white text-gray-700'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {!loading && visibleSwaps.length === 0 && (
                     <p className="rounded-2xl bg-white p-6 text-center text-gray-600">
-                      مفيش تبادلات مهارات مقبولة لسه.
+                      {swaps.length === 0
+                        ? 'مفيش تبادلات مهارات مقبولة لسه.'
+                        : 'مفيش تبادلات مطابقة للقسم والفرقة والفحص المختارين.'}
                     </p>
                   )}
 
                   <div className="flex flex-col gap-3">
-                    {swaps.map((swap) => (
+                    {visibleSwaps.map((swap) => (
                       <div key={swap.id} className="rounded-2xl border border-gray-200 bg-white p-4">
                         <p className="mb-3 font-bold">
                           {studentName(swap.from)} ⇄ {studentName(swap.to)}
@@ -438,8 +511,9 @@ export default function DoctorGradingPage() {
                         <p className="mb-3 text-sm text-gray-600">
                           المهارات: {swap.giveSkill} ⇄ {swap.takeSkill}
                         </p>
+                        <EvidenceBadge swap={swap} />
                         <div className="flex flex-col gap-3">
-                          {[swap.from, swap.to].map((st) => {
+                          {[swap.from, swap.to].filter((st) => matchesFilter(st, filter)).map((st) => {
                             const key = `${swap.id}:${st.id}`;
                             const saved = swap.skillGrades.find((g) => g.studentId === st.id);
                             const learned = swap.exams?.[st.id];

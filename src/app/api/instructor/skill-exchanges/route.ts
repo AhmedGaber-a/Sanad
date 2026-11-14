@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
+import { swapEvidence } from '@/lib/swapEvidence';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,13 +53,44 @@ export async function GET(req: NextRequest) {
     return e ? { status: e.status, score: e.score, attempts: e.attempts } : null;
   };
 
-  const result = swaps.map((s) => ({
-    ...s,
-    exams: {
-      [s.from.id]: { skill: s.takeSkill, exam: findExam(s.to.id, s.from.id, s.takeSkill) },
-      [s.to.id]: { skill: s.giveSkill, exam: findExam(s.from.id, s.to.id, s.giveSkill) },
-    },
-  }));
+  // Shared-room activity: how many items each student wrote (counts only, never the content).
+  const rooms = userIds.length
+    ? await prisma.collabRoom.findMany({
+        where: { userAId: { in: userIds }, userBId: { in: userIds } },
+        select: { id: true, userAId: true, userBId: true },
+      })
+    : [];
+  const itemCounts = rooms.length
+    ? await prisma.collabItem.groupBy({
+        by: ['roomId', 'authorId'],
+        where: { roomId: { in: rooms.map((r) => r.id) } },
+        _count: { _all: true },
+      })
+    : [];
+  const roomFor = (a: string, b: string) => {
+    const [x, y] = [a, b].sort();
+    return rooms.find((r) => r.userAId === x && r.userBId === y) ?? null;
+  };
+  const itemsBy = (roomId: string | undefined, authorId: string) =>
+    roomId ? itemCounts.find((c) => c.roomId === roomId && c.authorId === authorId)?._count._all ?? 0 : 0;
+
+  const result = swaps.map((s) => {
+    const examFrom = findExam(s.to.id, s.from.id, s.takeSkill); // `from` learned takeSkill
+    const examTo = findExam(s.from.id, s.to.id, s.giveSkill); // `to` learned giveSkill
+    const room = roomFor(s.from.id, s.to.id);
+    const roomItems: [number, number] = [itemsBy(room?.id, s.from.id), itemsBy(room?.id, s.to.id)];
+    return {
+      ...s,
+      exams: {
+        [s.from.id]: { skill: s.takeSkill, exam: examFrom },
+        [s.to.id]: { skill: s.giveSkill, exam: examTo },
+      },
+      evidence: {
+        ...swapEvidence({ examAttempts: [examFrom?.attempts ?? 0, examTo?.attempts ?? 0], roomItems }),
+        roomItems: { [s.from.id]: roomItems[0], [s.to.id]: roomItems[1] },
+      },
+    };
+  });
 
   return NextResponse.json({ swaps: result });
 }

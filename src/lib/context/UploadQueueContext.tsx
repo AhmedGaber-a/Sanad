@@ -3,7 +3,8 @@
 // When a job finishes, the post is saved and a "community:changed" event tells open pages to refresh.
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '@/lib/context/AuthContext';
 import { uploadCommunityFile, type UploadKind } from '@/lib/utils/communityUpload';
 
 export type UploadJobStatus = 'uploading' | 'posting' | 'done' | 'failed';
@@ -45,6 +46,13 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   // The file and submit function are kept outside React state; they are not plain data.
   const payloads = useRef(new Map<string, EnqueueOptions>());
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  // Logout or switching accounts must not leave a spinner from the previous user's uploads.
+  useEffect(() => {
+    payloads.current.clear();
+    setJobs([]);
+  }, [userId]);
 
   const patch = useCallback((id: string, change: Partial<UploadJob>) => {
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...change } : j)));

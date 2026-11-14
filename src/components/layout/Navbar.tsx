@@ -115,6 +115,17 @@ export function Navbar() {
                 </Link>
               )
             })}
+            {user?.userRole === 'INSTRUCTOR' && (
+              <Link
+                href="/instructor/grading"
+                className={cn(
+                  'text-sm font-semibold whitespace-nowrap transition-all duration-200 py-2 px-3 rounded-xl border border-brand-orange/40 text-brand-orange bg-orange-50/80 hover:bg-brand-orange hover:text-white',
+                  pathname.startsWith('/instructor') && 'bg-brand-orange text-white'
+                )}
+              >
+                {t('nav.doctorDashboard')}
+              </Link>
+            )}
           </div>
 
           {/* Right Side */}
@@ -202,6 +213,14 @@ export function Navbar() {
                           </div>
                         </div>
                         <div className="p-1.5">
+                          {user?.userRole === 'INSTRUCTOR' && (
+                            <Link
+                              href="/instructor/grading"
+                              className="block px-3 py-2 text-sm text-brand-orange hover:bg-orange-50 rounded-xl transition-colors font-semibold"
+                            >
+                              {t('nav.doctorDashboard')}
+                            </Link>
+                          )}
                           <Link href="/profile" className="block px-3 py-2 text-sm text-text-body hover:bg-orange-50 hover:text-brand-orange rounded-xl transition-colors font-medium">
                             {t('nav.myProfile')}
                           </Link>
@@ -311,6 +330,16 @@ export function Navbar() {
                       <p className="text-xs text-text-muted truncate">{user?.college || 'Student'}</p>
                     </div>
                   </div>
+                  {user?.userRole === 'INSTRUCTOR' && (
+                    <Link
+                      href="/instructor/grading"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between text-sm font-semibold py-3 px-4 rounded-xl bg-orange-50 text-brand-orange hover:bg-orange-100 transition-colors"
+                    >
+                      <span>{t('nav.doctorDashboard')}</span>
+                      <span className="rtl:rotate-180">→</span>
+                    </Link>
+                  )}
                   <Link
                     href="/profile"
                     onClick={() => setMobileOpen(false)}

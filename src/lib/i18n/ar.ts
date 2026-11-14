@@ -18,6 +18,7 @@ export const ar: Record<TranslationKey, string> = {
   'nav.languageToggle': 'العربية',
   'nav.languageSwitchLabel': 'التبديل إلى الإنجليزية',
   'nav.points': 'النقاط والمهارات',
+  'nav.doctorDashboard': 'لوحة الدكتور',
 
   // Footer
   'footer.tagline': 'ابنِ مستقبلك خطوة بخطوة مع زملائك.',

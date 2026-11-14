@@ -90,6 +90,9 @@ export async function POST(req: NextRequest) {
     if (!authUser) {
       return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً لإنشاء فريق' }, { status: 401 });
     }
+    if (authUser.userRole !== 'STUDENT') {
+      return NextResponse.json({ error: 'إنشاء فرق العمل مخصص للطلاب فقط' }, { status: 403 });
+    }
 
     const body = await req.json();
     const { name, emoji = '🚀', goal, projectId, level = 'All Levels' } = body;

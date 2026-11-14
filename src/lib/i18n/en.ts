@@ -15,6 +15,7 @@ export const en = {
   'nav.languageToggle': 'English',
   'nav.languageSwitchLabel': 'Switch to Arabic',
   'nav.points': 'Points & Skills',
+  'nav.doctorDashboard': 'Doctor Dashboard',
 
   // Footer
   'footer.tagline': 'Build your future together.',

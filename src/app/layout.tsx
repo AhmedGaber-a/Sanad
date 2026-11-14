@@ -43,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="ar" dir="rtl">
       <body className={`${poppins.variable} ${cairo.variable} font-sans bg-bg-cream`}>
         <AuthProvider>
           <OnboardingProvider>

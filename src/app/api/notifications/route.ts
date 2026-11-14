@@ -67,10 +67,13 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({
-      notifications: formatted,
-      unreadCount,
-    });
+    return NextResponse.json(
+      {
+        notifications: formatted,
+        unreadCount,
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Fetch notifications error:', error);
     return NextResponse.json({ error: 'Failed to fetch notifications' }, { status: 500 });

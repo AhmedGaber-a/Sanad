@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { matchStudentToTeams, StudentProfileInput, AvailableTeamInput } from '@/lib/services/aiService';
+import { checkRateLimit, tooMany } from '@/lib/services/limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,11 @@ export async function POST(req: NextRequest) {
     const authUser = await getAuthUser(req);
     if (!authUser) {
       return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً' }, { status: 401 });
+    }
+
+    const allowed = await checkRateLimit(`ai-match:${authUser.id}`, 15);
+    if (!allowed) {
+      return tooMany('تجاوزت الحد المسموح من استفسارات التوافق مع الفرق (15 في الساعة). يرجى المحاولة لاحقاً');
     }
 
     const body = await req.json().catch(() => ({}));

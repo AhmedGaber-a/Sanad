@@ -34,11 +34,14 @@ export async function GET(req: NextRequest) {
     }),
   ]);
 
-  return NextResponse.json({
-    points: user.points,
-    transactions,
-    skillsLearned: received,
-    skillsTaught: given,
-    pendingExams,
-  });
+  return NextResponse.json(
+    {
+      points: user.points,
+      transactions,
+      skillsLearned: received,
+      skillsTaught: given,
+      pendingExams,
+    },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  );
 }

@@ -1,9 +1,16 @@
 // src/lib/services/aiService.ts
 import { GoogleGenAI } from '@google/genai';
 
-// Initialize the Google Gen AI client with GEMINI_API_KEY
-const apiKey = process.env.GEMINI_API_KEY;
-const ai = new GoogleGenAI(apiKey ? { apiKey } : undefined);
+// Lazy-initialize the Google Gen AI client with GEMINI_API_KEY
+let _ai: GoogleGenAI | null = null;
+function getAi(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  if (!_ai) {
+    _ai = new GoogleGenAI({ apiKey });
+  }
+  return _ai;
+}
 
 // Default model as specified: gemini-2.5-flash
 export const GEMINI_MODEL = 'gemini-2.5-flash';
@@ -181,8 +188,13 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
 }
 `;
 
+  const client = getAi();
+  if (!client) {
+    return generateFallbackTeamMatch(student, teams);
+  }
+
   try {
-    const response = await ai.models.generateContent({
+    const response = await client.models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: {
@@ -272,8 +284,13 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
 }
 `;
 
+  const client = getAi();
+  if (!client) {
+    return generateFallbackProjectBreakdown(projectData);
+  }
+
   try {
-    const response = await ai.models.generateContent({
+    const response = await client.models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: {

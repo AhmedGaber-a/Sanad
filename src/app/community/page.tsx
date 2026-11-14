@@ -1032,8 +1032,8 @@ function PostCard({
   return (
     <div id={`post-${post.id}`} className="bg-white rounded-3xl p-5 md:p-6 shadow-sm border border-gray-100 mb-6 transition-all hover:border-gray-200">
       {/* Post Header */}
-      <div className="flex items-start justify-between gap-4 mb-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <Avatar
             src={post.authorAvatar}
             avatarType={post.authorAvatarType}
@@ -1042,8 +1042,8 @@ function PostCard({
             className="flex-shrink-0"
           />
           <div className="min-w-0">
-            <p className="font-bold text-base text-text-primary truncate">{post.author}</p>
-            <div className="flex items-center gap-2 text-xs text-text-muted flex-wrap">
+            <p className="font-bold text-base text-text-primary break-words">{post.author}</p>
+            <div className="flex items-center gap-x-2 gap-y-1 text-xs text-text-muted flex-wrap mt-0.5">
               <span>{post.role || t('community.defaultRole')}</span>
               <span>·</span>
               <span title={postTimes.exact} className="text-brand-orange font-medium">
@@ -1061,10 +1061,10 @@ function PostCard({
         </div>
 
         {isAuthor && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 self-end sm:self-auto flex-shrink-0">
             <button
               onClick={() => onEdit(post)}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-text-muted hover:text-brand-orange hover:bg-orange-50 rounded-xl transition-all border border-transparent hover:border-orange-200"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-text-muted hover:text-brand-orange hover:bg-orange-50 rounded-xl transition-all border border-transparent hover:border-orange-200"
               title={t('community.editPost')}
             >
               <Pencil size={13} />
@@ -1072,7 +1072,7 @@ function PostCard({
             </button>
             <button
               onClick={handleDelete}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-xl transition-all border border-transparent hover:border-red-200"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-xl transition-all border border-transparent hover:border-red-200"
               title={t('community.deletePost')}
             >
               <Trash2 size={13} />

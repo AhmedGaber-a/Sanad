@@ -20,6 +20,7 @@ export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
+  userRole?: 'STUDENT' | 'INSTRUCTOR';
   /** User.tokenVersion at sign-in. Tokens issued before a password reset carry an older value. */
   tv?: number;
 }

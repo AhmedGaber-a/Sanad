@@ -3,6 +3,8 @@ import { randomInt } from 'crypto';
 import { NextResponse } from 'next/server';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
+import { clientIp } from '@/lib/services/ipRisk';
+import { ipOverLimit } from '@/lib/services/resetCodes';
 import { isUniversityEmail, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
 
 
@@ -16,6 +18,11 @@ export async function POST(request: Request) {
 
     const trimmedEmail = normalizeEmail(email);
     const genericOk = () => NextResponse.json({ success: true, message: GENERIC_CODE_MESSAGE });
+
+    // Per-IP limit: at most 10 OTP resends per hour to prevent email bombing.
+    if (await ipOverLimit('resend-otp', clientIp(request.headers), 10)) {
+      return genericOk();
+    }
 
     // Non-student addresses and unknown/verified accounts get the same answer and no email.
     if (!isUniversityEmail(trimmedEmail)) return genericOk();

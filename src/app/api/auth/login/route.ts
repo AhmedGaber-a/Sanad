@@ -98,7 +98,8 @@ export async function POST(req: NextRequest) {
     const token = signToken({
       userId: user.id,
       email: user.email,
-      role: user.role,
+      role: user.userRole,
+      userRole: user.userRole,
       tv: user.tokenVersion,
     });
 

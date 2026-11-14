@@ -4,6 +4,8 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
+import { clientIp } from '@/lib/services/ipRisk';
+import { ipOverLimit } from '@/lib/services/resetCodes';
 import { AvatarType } from '@prisma/client';
 import { isUniversityEmail, normalizeEmail, roleForUniversityEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
 
@@ -32,6 +34,14 @@ export async function POST(request: Request) {
     } = body;
 
     const trimmedEmail = normalizeEmail(email);
+
+    // Per-IP limit: at most 10 registration attempts per hour.
+    if (await ipOverLimit('register-ip', clientIp(request.headers), 10)) {
+      return NextResponse.json(
+        { error: 'محاولات تسجيل كثيرة من هذا الجهاز، يرجى المحاولة بعد ساعة.' },
+        { status: 429 }
+      );
+    }
 
     // 1. Only student addresses. Same generic error as any other bad input, so the rule is not revealed.
     if (!isUniversityEmail(trimmedEmail)) {

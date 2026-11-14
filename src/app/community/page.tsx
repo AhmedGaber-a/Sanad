@@ -17,6 +17,7 @@ import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { resizeImageToDataUrl } from '@/lib/utils/resizeImage';
 import { checkUploadSize, communityFileSrc, type UploadKind } from '@/lib/utils/communityUpload';
+import { ProtectedVideo } from '@/components/community/ProtectedVideo';
 import { COMMUNITY_CHANGED_EVENT, useUploadQueue } from '@/lib/context/UploadQueueContext';
 import { formatCairoDateTime, YEAR_NAMES_AR } from '@/lib/utils/cairoDate';
 
@@ -1118,7 +1119,7 @@ function PostCard({
 
           {post.sharedPost.mediaType === 'video' && post.sharedPost.mediaUrl && (
             <div className="w-full max-h-72 bg-black rounded-xl overflow-hidden relative border border-gray-800 flex items-center justify-center">
-              <video controls src={communityFileSrc(post.sharedPost.mediaUrl)} className="w-full max-h-72 object-contain rounded-xl" />
+              <ProtectedVideo src={communityFileSrc(post.sharedPost.mediaUrl)} className="w-full max-h-72 object-contain rounded-xl" />
             </div>
           )}
         </div>
@@ -1135,7 +1136,7 @@ function PostCard({
       {/* Media: Video */}
       {post.mediaType === 'video' && post.mediaUrl && (
         <div className="w-full max-h-96 bg-black rounded-2xl mb-4 overflow-hidden relative border border-gray-800 flex items-center justify-center">
-          <video controls src={communityFileSrc(post.mediaUrl)} className="w-full max-h-96 object-contain rounded-2xl" />
+          <ProtectedVideo src={communityFileSrc(post.mediaUrl)} className="w-full max-h-96 object-contain rounded-2xl" />
         </div>
       )}
 

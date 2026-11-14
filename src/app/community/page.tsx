@@ -16,7 +16,7 @@ import { CommunityKey, GENERAL_COMMUNITY, departmentOf, getDepartment } from '@/
 import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { resizeImageToDataUrl } from '@/lib/utils/resizeImage';
-import { checkUploadSize, type UploadKind } from '@/lib/utils/communityUpload';
+import { checkUploadSize, communityFileSrc, type UploadKind } from '@/lib/utils/communityUpload';
 import { COMMUNITY_CHANGED_EVENT, useUploadQueue } from '@/lib/context/UploadQueueContext';
 import { formatCairoDateTime, YEAR_NAMES_AR } from '@/lib/utils/cairoDate';
 
@@ -291,10 +291,10 @@ function CreatePostModal({
                 <div className="relative">
                   {activeTab === 'photo' && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={filePreview} alt={t('community.previewAlt')} className="max-h-[240px] w-full object-contain mx-auto rounded-xl" />
+                    <img src={communityFileSrc(filePreview)} alt={t('community.previewAlt')} className="max-h-[240px] w-full object-contain mx-auto rounded-xl" />
                   )}
                   {activeTab === 'video' && (
-                    <video controls src={filePreview} className="max-h-[240px] w-full object-contain mx-auto rounded-xl bg-black" />
+                    <video controls src={communityFileSrc(filePreview)} className="max-h-[240px] w-full object-contain mx-auto rounded-xl bg-black" />
                   )}
                   {activeTab === 'file' && (
                     <div className="flex items-center justify-center gap-3 py-4 text-brand-navy">
@@ -512,10 +512,10 @@ function EditPostModal({
                 <div className="relative">
                   {activeTab === 'photo' && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={filePreview} alt={t('community.previewAlt')} className="max-h-[240px] w-full object-contain mx-auto rounded-xl" />
+                    <img src={communityFileSrc(filePreview)} alt={t('community.previewAlt')} className="max-h-[240px] w-full object-contain mx-auto rounded-xl" />
                   )}
                   {activeTab === 'video' && (
-                    <video controls src={filePreview} className="max-h-[240px] w-full object-contain mx-auto rounded-xl bg-black" />
+                    <video controls src={communityFileSrc(filePreview)} className="max-h-[240px] w-full object-contain mx-auto rounded-xl bg-black" />
                   )}
                   {activeTab === 'file' && (
                     <div className="flex items-center justify-center gap-3 py-4 text-brand-navy">
@@ -784,7 +784,7 @@ function SharePostModal({
             <p className="text-text-body line-clamp-3 leading-relaxed mb-2">{post.content}</p>
             {post.mediaUrl && post.mediaType === 'image' && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={post.mediaUrl} alt={t('community.thumbAlt')} className="w-full h-24 object-cover rounded-xl" />
+              <img src={communityFileSrc(post.mediaUrl)} alt={t('community.thumbAlt')} className="w-full h-24 object-cover rounded-xl" />
             )}
           </div>
 
@@ -1112,13 +1112,13 @@ function PostCard({
           {post.sharedPost.mediaType === 'image' && post.sharedPost.mediaUrl && (
             <div className="w-full max-h-72 bg-gray-50 rounded-xl overflow-hidden relative border border-gray-100 flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={post.sharedPost.mediaUrl} alt={t('community.sharedAttachAlt')} className="w-full h-auto max-h-72 object-contain rounded-xl" />
+              <img src={communityFileSrc(post.sharedPost.mediaUrl)} alt={t('community.sharedAttachAlt')} className="w-full h-auto max-h-72 object-contain rounded-xl" />
             </div>
           )}
 
           {post.sharedPost.mediaType === 'video' && post.sharedPost.mediaUrl && (
             <div className="w-full max-h-72 bg-black rounded-xl overflow-hidden relative border border-gray-800 flex items-center justify-center">
-              <video controls src={post.sharedPost.mediaUrl} className="w-full max-h-72 object-contain rounded-xl" />
+              <video controls src={communityFileSrc(post.sharedPost.mediaUrl)} className="w-full max-h-72 object-contain rounded-xl" />
             </div>
           )}
         </div>
@@ -1128,21 +1128,21 @@ function PostCard({
       {post.mediaType === 'image' && post.mediaUrl && (
         <div className="w-full max-h-96 bg-gray-50 rounded-2xl mb-4 overflow-hidden relative border border-gray-100 flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={post.mediaUrl} alt={t('community.postAttachAlt')} className="w-full h-auto max-h-96 object-contain rounded-2xl" />
+          <img src={communityFileSrc(post.mediaUrl)} alt={t('community.postAttachAlt')} className="w-full h-auto max-h-96 object-contain rounded-2xl" />
         </div>
       )}
 
       {/* Media: Video */}
       {post.mediaType === 'video' && post.mediaUrl && (
         <div className="w-full max-h-96 bg-black rounded-2xl mb-4 overflow-hidden relative border border-gray-800 flex items-center justify-center">
-          <video controls src={post.mediaUrl} className="w-full max-h-96 object-contain rounded-2xl" />
+          <video controls src={communityFileSrc(post.mediaUrl)} className="w-full max-h-96 object-contain rounded-2xl" />
         </div>
       )}
 
       {/* Media: File Attachment */}
       {(post.fileUrl || (post.mediaType === 'file' && post.mediaUrl)) && (
         <a
-          href={post.fileUrl || post.mediaUrl || '#'}
+          href={communityFileSrc(post.fileUrl || post.mediaUrl) || '#'}
           target="_blank"
           rel="noopener noreferrer"
           download={post.fileName || 'document'}

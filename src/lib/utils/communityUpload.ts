@@ -42,7 +42,17 @@ const EXT_TYPES: Record<string, string> = {
   gif: 'image/gif',
 };
 
-// Uploads the file to Vercel Blob and resolves with its public URL.
+// Community files are stored PRIVATE. The browser must open them through /api/community/file,
+// which checks the login first. Returns the URL to use in img, video or a link.
+export function communityFileSrc(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  if (url.includes('.blob.vercel-storage.com/')) {
+    return `/api/community/file?url=${encodeURIComponent(url)}`;
+  }
+  return url;
+}
+
+// Uploads the file to Vercel Blob (private) and resolves with its blob URL.
 export async function uploadCommunityFile(file: File, kind: UploadKind): Promise<string> {
   // Photos are shrunk first, long videos are re-encoded to fit 40 MB, documents go up as they are.
   let toSend = file;
@@ -53,7 +63,7 @@ export async function uploadCommunityFile(file: File, kind: UploadKind): Promise
     const ext = (toSend.name.split('.').pop() || '').toLowerCase();
     const contentType = toSend.type || EXT_TYPES[ext] || undefined;
     const blob = await upload(`community/${kind}/${safeName}`, toSend, {
-      access: 'public',
+      access: 'private',
       handleUploadUrl: '/api/community/upload',
       clientPayload: kind,
       contentType,

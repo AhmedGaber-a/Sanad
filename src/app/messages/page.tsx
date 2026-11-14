@@ -13,6 +13,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/context/AuthContext';
 import { cn } from '@/lib/utils/cn';
+import { communityFileSrc } from '@/lib/utils/communityUpload';
 
 interface SharedPostPreview {
   id: string;
@@ -531,7 +532,7 @@ function MessagesContent() {
                                 {msg.sharedPost.mediaType === 'image' && msg.sharedPost.mediaUrl && (
                                   // eslint-disable-next-line @next/next/no-img-element
                                   <img
-                                    src={msg.sharedPost.mediaUrl}
+                                    src={communityFileSrc(msg.sharedPost.mediaUrl)}
                                     alt={t('msg.sharedPreview')}
                                     className="w-full h-24 object-cover rounded-lg mt-1"
                                   />

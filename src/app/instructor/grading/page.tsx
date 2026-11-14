@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { useAuth } from '@/lib/context/AuthContext';
+import { BONUS_TIERS, bonusForExam, type BonusColor, type ExamResult } from '@/lib/skillBonus';
 
 type Student = {
   id: string;
@@ -32,6 +33,8 @@ type SkillSwap = {
   from: Student;
   to: Student;
   skillGrades: { studentId: string; grade: number; feedback: string | null }[];
+  // per student: the skill they learned and their AI exam result (null = no exam yet)
+  exams: Record<string, { skill: string; exam: ExamResult }>;
 };
 
 type Draft = { grade: string; feedback: string };
@@ -60,6 +63,39 @@ async function postJson(url: string, body: unknown) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'حصل خطأ، حاول تاني');
   return data;
+}
+
+const COLOR_CLASS: Record<BonusColor, string> = {
+  green: 'bg-green-100 text-green-800 border-green-300',
+  blue: 'bg-blue-100 text-blue-800 border-blue-300',
+  amber: 'bg-amber-100 text-amber-800 border-amber-300',
+  red: 'bg-red-100 text-red-700 border-red-300',
+  gray: 'bg-gray-100 text-gray-600 border-gray-300',
+};
+
+function ExamBonus({
+  skill,
+  exam,
+  grade,
+}: {
+  skill: string;
+  exam: ExamResult;
+  grade: number | null; // the doctor's saved grade, null if not graded yet
+}) {
+  const info = bonusForExam(exam);
+  return (
+    <div className={`mb-2 rounded-lg border px-3 py-2 text-sm ${COLOR_CLASS[info.color]}`}>
+      <p className="font-semibold">
+        امتحان الـ AI ({skill}):{' '}
+        {exam && exam.score !== null ? `${exam.score}%` : '—'} · {info.label}
+        {exam && exam.attempts > 0 && <span className="mr-2 text-xs font-normal">المحاولات: {exam.attempts}</span>}
+      </p>
+      <p className="text-xs">
+        البونص: {info.bonus > 0 ? `+${info.bonus}` : '0'}
+        {grade !== null && <span className="mr-2 font-bold">· الإجمالي: {grade + info.bonus} (درجتك {grade} + بونص {info.bonus})</span>}
+      </p>
+    </div>
+  );
 }
 
 function parseGrade(raw: string, max: number): number | null {
@@ -262,7 +298,9 @@ export default function DoctorGradingPage() {
       <div dir="rtl" className="min-h-screen bg-bg-cream pb-12">
         <div className="section-container py-8">
           <h1 className="mb-1 text-2xl font-extrabold">لوحة الدكتور: تقييم أعمال السنة</h1>
-          <p className="mb-6 text-sm text-gray-600">المشاريع العملية من 20، وتبادل المهارات من 10.</p>
+          <p className="mb-6 text-sm text-gray-600">
+            المشاريع العملية من 20، وتبادل المهارات من 10 (والبونص بيتحسب من نتيجة امتحان الـ AI).
+          </p>
 
           {gate ?? (
             <>
@@ -373,6 +411,17 @@ export default function DoctorGradingPage() {
 
               {tab === 'skills' && (
                 <>
+                  <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-gray-600">البونص حسب درجة الامتحان:</span>
+                    {BONUS_TIERS.map((t) => (
+                      <span key={t.min} className={`rounded-full border px-3 py-1 ${COLOR_CLASS[t.color]}`}>
+                        {t.min}% فأكتر: +{t.bonus} ({t.label})
+                      </span>
+                    ))}
+                    <span className={`rounded-full border px-3 py-1 ${COLOR_CLASS.red}`}>رسب: 0</span>
+                    <span className={`rounded-full border px-3 py-1 ${COLOR_CLASS.gray}`}>مفيش امتحان: 0</span>
+                  </div>
+
                   {loading && <p className="text-sm text-gray-500">بيتحمل...</p>}
                   {!loading && swaps.length === 0 && (
                     <p className="rounded-2xl bg-white p-6 text-center text-gray-600">
@@ -392,12 +441,19 @@ export default function DoctorGradingPage() {
                         <div className="flex flex-col gap-3">
                           {[swap.from, swap.to].map((st) => {
                             const key = `${swap.id}:${st.id}`;
+                            const saved = swap.skillGrades.find((g) => g.studentId === st.id);
+                            const learned = swap.exams?.[st.id];
                             return (
                               <div key={key} className="rounded-xl bg-bg-cream p-3">
                                 <p className="mb-2 text-sm font-semibold">
                                   {studentName(st)}
                                   <span className="mr-2 text-xs text-gray-500">{st.college || ''}</span>
                                 </p>
+                                <ExamBonus
+                                  skill={learned?.skill ?? ''}
+                                  exam={learned?.exam ?? null}
+                                  grade={saved ? saved.grade : null}
+                                />
                                 <GradeEditor
                                   max={SKILL_MAX}
                                   draft={drafts[key] ?? { grade: '', feedback: '' }}

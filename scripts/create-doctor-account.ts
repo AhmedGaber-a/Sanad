@@ -33,6 +33,7 @@ async function main() {
       isVerified: true,
       failedLoginAttempts: 0,
       lockedUntil: null,
+      tokenVersion: { increment: 1 },
     },
     select: { id: true, email: true, userRole: true },
   });

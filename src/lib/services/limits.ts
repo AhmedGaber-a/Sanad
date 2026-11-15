@@ -1,11 +1,16 @@
-// src/lib/services/limits.ts
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import prisma from '@/lib/prisma';
 
 export const hourAgo = () => new Date(Date.now() - 60 * 60 * 1000);
 
-export const tooMany = (msg: string) => NextResponse.json({ error: msg }, { status: 429 });
+export const tooMany = (msg: string, retryAfterSeconds: number = 60) => {
+  const safeSeconds = Math.max(1, Math.ceil(retryAfterSeconds));
+  return NextResponse.json(
+    { error: msg, retryAfter: safeSeconds },
+    { status: 429, headers: { 'Retry-After': String(safeSeconds) } }
+  );
+};
 
 // Per-user/key hourly rate limiter using VerificationToken rows so no extra table is needed
 export async function checkRateLimit(key: string, maxPerHour: number): Promise<boolean> {
@@ -25,11 +30,9 @@ export async function checkRateLimit(key: string, maxPerHour: number): Promise<b
 
 // Stops waiting on a slow external service instead of hanging the request.
 export function withTimeout<T>(promise: Promise<T>, ms: number, label = 'timeout'): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(label)), ms);
-    promise.then(
-      (v) => { clearTimeout(timer); resolve(v); },
-      (e) => { clearTimeout(timer); reject(e); }
-    );
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} after ${ms}ms`)), ms);
   });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }

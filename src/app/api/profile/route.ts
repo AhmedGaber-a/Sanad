@@ -117,6 +117,12 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
+
+    // Security check: users cannot modify their own userRole
+    if (body.userRole !== undefined && body.userRole !== authUser.userRole) {
+      return NextResponse.json({ error: 'لا يمكن تعديل صلاحيات الحساب' }, { status: 403 });
+    }
+
     const { action } = body;
 
     // Sub-action: Add a prior project

@@ -1,19 +1,45 @@
 // src/app/api/auth/verify/route.ts
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { clientIp } from '@/lib/services/ipRisk';
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMIT_CONFIG,
+} from '@/lib/services/rateLimit';
+import { normalizeEmail } from '@/lib/services/studentEmail';
 import { ensureYearGroup } from '@/lib/services/yearGroups';
+
+export const dynamic = 'force-dynamic';
 
 const MAX_ATTEMPTS = 3;
 
 export async function POST(request: Request) {
   try {
-    const { email, otp } = await request.json();
+    const ip = clientIp(request.headers);
+
+    // 1. IP rate limiting: Prevent distributed or script-based 6-digit code enumeration
+    const ipCheck = await checkRateLimit({
+      scope: 'auth:verify:ip',
+      key: ip,
+      limit: RATE_LIMIT_CONFIG.VERIFY_IP.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.VERIFY_IP.windowSeconds,
+    });
+    if (!ipCheck.allowed) {
+      return rateLimitResponse(
+        ipCheck.retryAfter,
+        'محاولات تفعيل كثيرة جداً من هذا الجهاز. يرجى المحاولة لاحقاً.'
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const { email, otp } = body;
 
     if (!email || !otp) {
       return NextResponse.json({ error: 'الإيميل وكود التفعيل مطلوبان' }, { status: 400 });
     }
 
-    const trimmedEmail = email.toLowerCase().trim();
+    const trimmedEmail = normalizeEmail(email);
     const trimmedOtp = otp.toString().trim();
 
     // Only the newest code for this email is valid. Older codes are never accepted.
@@ -33,7 +59,10 @@ export async function POST(request: Request) {
 
     // Brute-force protection: a 6-digit code has only a million values.
     if (latest.attempts >= MAX_ATTEMPTS) {
-      return NextResponse.json({ error: 'محاولات كتير، برجاء طلب كود جديد' }, { status: 429 });
+      return rateLimitResponse(
+        900,
+        'محاولات كتير، برجاء طلب كود جديد'
+      );
     }
 
     if (latest.token !== trimmedOtp) {

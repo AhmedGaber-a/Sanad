@@ -1,12 +1,13 @@
 // src/lib/services/ipRisk.ts
 // Detects VPN / proxy / Tor / relay IPs using vpnapi.io (needs VPNAPI_KEY in the environment).
 // Fails open: if the key is missing or the service is slow/down, students are NOT blocked.
+import { extractClientIp } from './rateLimit';
+
 const TTL_MS = 6 * 60 * 60 * 1000;
 const cache = new Map<string, { blocked: boolean; at: number }>();
 
 export function clientIp(headers: Headers): string {
-  const xff = headers.get('x-forwarded-for');
-  return (xff?.split(',')[0] || headers.get('x-real-ip') || '').trim();
+  return extractClientIp(headers);
 }
 
 function isPrivate(ip: string): boolean {

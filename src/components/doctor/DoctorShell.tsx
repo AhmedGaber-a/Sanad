@@ -7,8 +7,7 @@ import { useEffect } from 'react'
 import { useAuth } from '@/lib/context/AuthContext'
 
 const NAV = [
-  { href: '/instructor/grading', label: 'تقييم أعمال السنة', exact: true },
-  { href: '/instructor/grading/projects', label: 'المشاريع العملية', exact: false },
+  { href: '/instructor/grading/projects', label: 'تقييم أعمال السنة', exact: false },
   { href: '/instructor/grading/skills', label: 'تبادل المهارات', exact: false },
   { href: '/instructor', label: 'الطلبة', exact: true },
 ]

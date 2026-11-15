@@ -1,14 +1,8 @@
 'use client';
 // src/components/doctor/StudentFilters.tsx
-// Department chips + academic-year chips for the doctor's pages.
+// Department and academic-year filters for the doctor's pages, shown as one toolbar card.
 import React from 'react';
-import {
-  YEARS,
-  YEAR_NAMES,
-  departmentOptions,
-  type StudentFilter,
-  type StudentLike,
-} from '@/lib/doctorFilters';
+import { YEARS, YEAR_NAMES, departmentOptions, type StudentFilter, type StudentLike } from '@/lib/doctorFilters';
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -16,12 +10,23 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-        active ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-300 bg-white text-gray-700'
+      className={`rounded-full px-3 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
+        active
+          ? 'bg-brand-navy text-white'
+          : 'bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-brand-navy'
       }`}
     >
       {children}
     </button>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="w-14 shrink-0 text-xs font-bold text-slate-500">{label}</span>
+      {children}
+    </div>
   );
 }
 
@@ -36,9 +41,8 @@ export function StudentFilters({
 }) {
   const depts = departmentOptions(students);
   return (
-    <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-gray-200 bg-white p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-gray-600">القسم:</span>
+    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+      <Row label="القسم">
         <Chip active={value.dept === ''} onClick={() => onChange({ ...value, dept: '' })}>
           الكل
         </Chip>
@@ -47,9 +51,8 @@ export function StudentFilters({
             {d.label}
           </Chip>
         ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-gray-600">الفرقة:</span>
+      </Row>
+      <Row label="الفرقة">
         <Chip active={value.year === 0} onClick={() => onChange({ ...value, year: 0 })}>
           الكل
         </Chip>
@@ -61,7 +64,7 @@ export function StudentFilters({
         <Chip active={value.year === -1} onClick={() => onChange({ ...value, year: -1 })}>
           بدون فرقة
         </Chip>
-      </div>
+      </Row>
     </div>
   );
 }

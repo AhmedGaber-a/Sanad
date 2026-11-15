@@ -5,8 +5,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { StudentFilters } from '@/components/doctor/StudentFilters';
 import {
+  Avatar,
+  Card,
+  EmptyState,
   GradeEditor,
   NoticeBar,
+  PageHeader,
+  Pill,
+  Segmented,
+  Stat,
   parseGrade,
   postJson,
   studentName,
@@ -16,6 +23,7 @@ import {
   type Student,
 } from '@/components/doctor/gradingShared';
 import { ALL_STUDENTS, matchesFilter, type StudentFilter } from '@/lib/doctorFilters';
+import type { BonusColor } from '@/lib/skillBonus';
 
 type ProjectRow = {
   key: string;
@@ -27,11 +35,16 @@ type ProjectRow = {
   grade: { grade: number; feedback: string | null } | null;
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  APPROVED: 'مقبول',
-  PENDING: 'قيد المراجعة',
-  REJECTED: 'مرفوض',
+const STATUS: Record<string, { label: string; tone: BonusColor }> = {
+  APPROVED: { label: 'مقبول', tone: 'green' },
+  PENDING: { label: 'قيد المراجعة', tone: 'amber' },
+  REJECTED: { label: 'مرفوض', tone: 'red' },
 };
+
+const MODES = [
+  ['SOLO', 'فردي'],
+  ['TEAM', 'جماعي'],
+] as const;
 
 const PROJECT_MAX = 20;
 
@@ -48,6 +61,7 @@ export default function DoctorProjectsGradingPage() {
 
   // Split by department and year.
   const visibleRows = rows.filter((r) => matchesFilter(r.student, filter));
+  const gradedCount = visibleRows.filter((r) => r.grade).length;
 
   const setDraft = (key: string, patch: Partial<Draft>) =>
     setDrafts((prev) => {
@@ -111,91 +125,92 @@ export default function DoctorProjectsGradingPage() {
 
   return (
     <DoctorShell>
-      <div dir="rtl" className="min-h-screen bg-bg-cream pb-12">
-        <div className="section-container py-8">
-          <h1 className="mb-1 text-2xl font-extrabold">لوحة الدكتور: المشاريع العملية</h1>
-          <p className="mb-6 text-sm text-gray-600">تقييم المشاريع الفردية والجماعية، الدرجة من {PROJECT_MAX}.</p>
+      <PageHeader
+        title="المشاريع العملية"
+        subtitle={`تقييم المشاريع الفردية والجماعية. الدرجة من ${PROJECT_MAX} لكل طالب.`}
+        actions={<Segmented label="نوع المشروع" value={projectMode} options={MODES} onChange={setProjectMode} />}
+      />
 
-          {gate ?? (
-            <>
-              <StudentFilters students={rows.map((r) => r.student)} value={filter} onChange={setFilter} />
-              <NoticeBar notice={notice} />
+      {gate ?? (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-3 gap-3">
+            <Stat label="التسليمات" value={visibleRows.length} />
+            <Stat label="اتقيّمت" value={gradedCount} />
+            <Stat label="مستنية تقييم" value={visibleRows.length - gradedCount} />
+          </div>
 
-                  <div className="mb-4 flex gap-2">
-                    {(
-                      [
-                        ['SOLO', 'فردي'],
-                        ['TEAM', 'جماعي'],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setProjectMode(id)}
-                        className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
-                          projectMode === id ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-300 bg-white'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+          <StudentFilters students={rows.map((r) => r.student)} value={filter} onChange={setFilter} />
+          <NoticeBar notice={notice} />
 
-                  {loading && <p className="text-sm text-gray-500">بيتحمل...</p>}
-                  {!loading && visibleRows.length === 0 && (
-                    <p className="rounded-2xl bg-white p-6 text-center text-gray-600">
-                      {rows.length === 0
-                        ? `مفيش طلبة سلّموا مشاريع ${projectMode === 'SOLO' ? 'فردية' : 'جماعية'} لسه.`
-                        : 'مفيش طلبة في القسم والفرقة المختارين.'}
-                    </p>
-                  )}
-
-                  <div className="flex flex-col gap-3">
-                    {visibleRows.map((row) => (
-                      <div key={row.key} className="rounded-2xl border border-gray-200 bg-white p-4">
-                        <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <p className="font-bold">{studentName(row.student)}</p>
-                            <p className="text-xs text-gray-500">
-                              {row.student.college || '—'}
-                              {row.student.academicYear ? ` · الفرقة ${row.student.academicYear}` : ''}
-                            </p>
-                          </div>
-                          <div className="text-left text-sm">
-                            <p className="font-semibold">{row.project.title}</p>
-                            {row.team && <p className="text-xs text-gray-500">الفريق: {row.team.name}</p>}
-                          </div>
-                        </div>
-
-                        <div className="mb-3 text-sm">
-                          {row.work.url && (row.work.url.startsWith('https://') || row.work.url.startsWith('http://') || row.work.url.startsWith('/')) ? (
-                            <a href={row.work.url} target="_blank" rel="noreferrer" className="text-indigo-600 underline">
-                              فتح التسليم
-                            </a>
-                          ) : (
-                            <span className="text-gray-500">مفيش رابط تسليم</span>
-                          )}
-                          {row.work.status && (
-                            <span className="mr-3 text-gray-500">
-                              · {STATUS_LABEL[row.work.status] ?? row.work.status}
-                            </span>
-                          )}
-                        </div>
-
-                        <GradeEditor
-                          max={PROJECT_MAX}
-                          draft={drafts[row.key] ?? { grade: '', feedback: '' }}
-                          saving={savingKey === row.key}
-                          onChange={(patch) => setDraft(row.key, patch)}
-                          onSave={() => saveProject(row)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-            </>
+          {loading && <p className="text-sm text-slate-500">بيتحمل...</p>}
+          {!loading && visibleRows.length === 0 && (
+            <EmptyState>
+              {rows.length === 0
+                ? `مفيش طلبة سلّموا مشاريع ${projectMode === 'SOLO' ? 'فردية' : 'جماعية'} لسه.`
+                : 'مفيش طلبة في القسم والفرقة المختارين.'}
+            </EmptyState>
           )}
+
+          <div className="flex flex-col gap-3">
+            {visibleRows.map((row) => {
+              const safeUrl = row.work.url && /^(https?:\/\/|\/)/.test(row.work.url) ? row.work.url : null;
+              const status = row.work.status ? STATUS[row.work.status] : undefined;
+              return (
+                <Card
+                  key={row.key}
+                  className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={studentName(row.student)} />
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-brand-navy">{studentName(row.student)}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {row.student.college || '—'}
+                        {row.student.academicYear ? ` · الفرقة ${row.student.academicYear}` : ''}
+                      </p>
+                      <div className="mt-1">
+                        {row.grade ? (
+                          <Pill tone="green">متقيّم · {row.grade.grade}/{PROJECT_MAX}</Pill>
+                        ) : (
+                          <Pill>لسه ما اتقيّمش</Pill>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="truncate text-sm font-semibold text-text-primary">{row.project.title}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {row.team && <span className="text-slate-500">الفريق: {row.team.name}</span>}
+                      {safeUrl ? (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-brand-blue underline-offset-2 hover:underline"
+                        >
+                          فتح التسليم ↗
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">مفيش رابط تسليم</span>
+                      )}
+                      {status && <Pill tone={status.tone}>{status.label}</Pill>}
+                    </div>
+                  </div>
+
+                  <GradeEditor
+                    max={PROJECT_MAX}
+                    draft={drafts[row.key] ?? { grade: '', feedback: '' }}
+                    saving={savingKey === row.key}
+                    onChange={(patch) => setDraft(row.key, patch)}
+                    onSave={() => saveProject(row)}
+                  />
+                </Card>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </DoctorShell>
   );
 }

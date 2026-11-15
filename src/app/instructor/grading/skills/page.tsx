@@ -5,9 +5,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { StudentFilters } from '@/components/doctor/StudentFilters';
 import {
-  COLOR_CLASS,
+  Avatar,
+  Card,
+  EmptyState,
   GradeEditor,
   NoticeBar,
+  PageHeader,
+  Pill,
+  Segmented,
   parseGrade,
   postJson,
   studentName,
@@ -40,32 +45,43 @@ type SkillSwap = {
 
 const SKILL_MAX = 10;
 
-function ExamBonus({
-  skill,
-  exam,
-  grade,
-}: {
-  skill: string;
-  exam: ExamResult;
-  grade: number | null; // the doctor's saved grade, null if not graded yet
-}) {
+const EVIDENCE_TONE: Record<EvidenceLevel, BonusColor> = { VERIFIED: 'green', PARTIAL: 'amber', NONE: 'red' };
+
+const EVIDENCE_FILTERS = [
+  ['ALL', 'الكل'],
+  ['VERIFIED', 'متحقق'],
+  ['PARTIAL', 'جزئي'],
+  ['NONE', 'مفيش دليل'],
+] as const;
+
+function ExamBonus({ skill, exam, grade }: { skill: string; exam: ExamResult; grade: number | null }) {
   const info = bonusForExam(exam);
   return (
-    <div className={`mb-2 rounded-lg border px-3 py-2 text-sm ${COLOR_CLASS[info.color]}`}>
-      <p className="font-semibold">
-        امتحان الـ AI ({skill}):{' '}
-        {exam && exam.score !== null ? `${exam.score}%` : '—'} · {info.label}
-        {exam && exam.attempts > 0 && <span className="mr-2 text-xs font-normal">المحاولات: {exam.attempts}</span>}
-      </p>
-      <p className="text-xs">
-        البونص: {info.bonus > 0 ? `+${info.bonus}` : '0'}
-        {grade !== null && <span className="mr-2 font-bold">· الإجمالي: {grade + info.bonus} (درجتك {grade} + بونص {info.bonus})</span>}
-      </p>
+    <div className="mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-inset ring-slate-200">
+        <div className="min-w-0 text-xs">
+          <p className="truncate font-semibold text-slate-700">امتحان الـ AI · {skill || '—'}</p>
+          <p className="text-slate-500">
+            {exam && exam.score !== null ? `${exam.score}%` : '—'}
+            {exam && exam.attempts > 0 ? ` · المحاولات ${exam.attempts}` : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Pill tone={info.color}>{info.label}</Pill>
+          <span className="text-sm font-bold tabular-nums text-brand-navy">
+            بونص {info.bonus > 0 ? `+${info.bonus}` : '0'}
+          </span>
+        </div>
+      </div>
+      {grade !== null && (
+        <p className="mt-2 text-xs text-slate-600">
+          الإجمالي <span className="font-bold text-brand-navy tabular-nums">{grade + info.bonus}</span> = درجتك {grade} +
+          بونص {info.bonus}
+        </p>
+      )}
     </div>
   );
 }
-
-const EVIDENCE_COLOR: Record<EvidenceLevel, BonusColor> = { VERIFIED: 'green', PARTIAL: 'amber', NONE: 'red' };
 
 function EvidenceBadge({ swap }: { swap: SkillSwap }) {
   const ev = swap.evidence;
@@ -73,13 +89,12 @@ function EvidenceBadge({ swap }: { swap: SkillSwap }) {
   const meta = EVIDENCE_LABEL[ev.level];
   const items = (id: string) => ev.roomItems?.[id] ?? 0;
   return (
-    <div className={`mb-3 rounded-lg border px-3 py-2 text-sm ${COLOR_CLASS[EVIDENCE_COLOR[ev.level]]}`}>
-      <p className="font-semibold">فحص المسار: {meta.label}</p>
-      <p className="text-xs">
-        الامتحانات اللي اتحلّت: {ev.examsTaken} من 2 · نشاط الغرفة: {items(swap.from.id)} عنصر من {studentName(swap.from)} و
-        {items(swap.to.id)} من {studentName(swap.to)}
+    <div className="text-right">
+      <Pill tone={EVIDENCE_TONE[ev.level]}>فحص المسار: {meta.label}</Pill>
+      <p className="mt-1 text-xs text-slate-500">
+        امتحانات {ev.examsTaken}/2 · الغرفة: {items(swap.from.id)} / {items(swap.to.id)}
       </p>
-      {ev.level === 'NONE' && <p className="text-xs">{meta.hint}. اتأكدي إن التبادل حصل قبل التقييم.</p>}
+      {ev.level === 'NONE' && <p className="mt-0.5 text-xs text-rose-600">{meta.hint}. اتأكدي إن التبادل حصل قبل التقييم.</p>}
     </div>
   );
 }
@@ -180,112 +195,101 @@ export default function DoctorSkillsGradingPage() {
 
   return (
     <DoctorShell>
-      <div dir="rtl" className="min-h-screen bg-bg-cream pb-12">
-        <div className="section-container py-8">
-          <h1 className="mb-1 text-2xl font-extrabold">لوحة الدكتور: تبادل المهارات</h1>
-          <p className="mb-6 text-sm text-gray-600">
-            الدرجة من {SKILL_MAX}، والبونص بيتحسب من نتيجة امتحان الـ AI.
-          </p>
+      <PageHeader
+        title="تبادل المهارات"
+        subtitle={`تقييم الطلبة اللي تبادلوا مهارات. الدرجة من ${SKILL_MAX}، والبونص بيتحسب من امتحان الـ AI.`}
+      />
 
-          {gate ?? (
-            <>
-              <StudentFilters
-                students={swaps.flatMap((s) => [s.from, s.to])}
-                value={filter}
-                onChange={setFilter}
-              />
-              <NoticeBar notice={notice} />
+      {gate ?? (
+        <div className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-3 p-4">
+            <p className="text-xs font-bold text-slate-500">شرائح البونص من امتحان الـ AI</p>
+            <div className="flex flex-wrap gap-2">
+              {BONUS_TIERS.map((t) => (
+                <Pill key={t.min} tone={t.color}>
+                  {t.min}%+ · +{t.bonus} {t.label}
+                </Pill>
+              ))}
+              <Pill tone="red">رسب · 0</Pill>
+              <Pill>مفيش امتحان · 0</Pill>
+            </div>
+          </Card>
 
-                  <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-gray-600">البونص حسب درجة الامتحان:</span>
-                    {BONUS_TIERS.map((t) => (
-                      <span key={t.min} className={`rounded-full border px-3 py-1 ${COLOR_CLASS[t.color]}`}>
-                        {t.min}% فأكتر: +{t.bonus} ({t.label})
-                      </span>
-                    ))}
-                    <span className={`rounded-full border px-3 py-1 ${COLOR_CLASS.red}`}>رسب: 0</span>
-                    <span className={`rounded-full border px-3 py-1 ${COLOR_CLASS.gray}`}>مفيش امتحان: 0</span>
-                  </div>
+          <StudentFilters
+            students={swaps.flatMap((s) => [s.from, s.to])}
+            value={filter}
+            onChange={setFilter}
+          />
 
-                  <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-bold text-gray-600">فحص المسار:</span>
-                    {(
-                      [
-                        ['ALL', 'الكل'],
-                        ['VERIFIED', 'متحقق'],
-                        ['PARTIAL', 'جزئي'],
-                        ['NONE', 'مفيش دليل'],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={evidenceFilter === id}
-                        onClick={() => setEvidenceFilter(id)}
-                        className={`rounded-full border px-3 py-1 font-semibold ${
-                          evidenceFilter === id
-                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                            : 'border-gray-300 bg-white text-gray-700'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-bold text-slate-500">فحص المسار</span>
+            <Segmented label="فحص المسار" value={evidenceFilter} options={EVIDENCE_FILTERS} onChange={setEvidenceFilter} />
+          </div>
 
-                  {loading && <p className="text-sm text-gray-500">بيتحمل...</p>}
-                  {!loading && visibleSwaps.length === 0 && (
-                    <p className="rounded-2xl bg-white p-6 text-center text-gray-600">
-                      {swaps.length === 0
-                        ? 'مفيش تبادلات مهارات مقبولة لسه.'
-                        : 'مفيش تبادلات مطابقة للقسم والفرقة والفحص المختارين.'}
-                    </p>
-                  )}
+          <NoticeBar notice={notice} />
 
-                  <div className="flex flex-col gap-3">
-                    {visibleSwaps.map((swap) => (
-                      <div key={swap.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-                        <p className="mb-3 font-bold">
-                          {studentName(swap.from)} ⇄ {studentName(swap.to)}
-                        </p>
-                        <p className="mb-3 text-sm text-gray-600">
-                          المهارات: {swap.giveSkill} ⇄ {swap.takeSkill}
-                        </p>
-                        <EvidenceBadge swap={swap} />
-                        <div className="flex flex-col gap-3">
-                          {[swap.from, swap.to].filter((st) => matchesFilter(st, filter)).map((st) => {
-                            const key = `${swap.id}:${st.id}`;
-                            const saved = swap.skillGrades.find((g) => g.studentId === st.id);
-                            const learned = swap.exams?.[st.id];
-                            return (
-                              <div key={key} className="rounded-xl bg-bg-cream p-3">
-                                <p className="mb-2 text-sm font-semibold">
-                                  {studentName(st)}
-                                  <span className="mr-2 text-xs text-gray-500">{st.college || ''}</span>
-                                </p>
-                                <ExamBonus
-                                  skill={learned?.skill ?? ''}
-                                  exam={learned?.exam ?? null}
-                                  grade={saved ? saved.grade : null}
-                                />
-                                <GradeEditor
-                                  max={SKILL_MAX}
-                                  draft={drafts[key] ?? { grade: '', feedback: '' }}
-                                  saving={savingKey === key}
-                                  onChange={(patch) => setDraft(key, patch)}
-                                  onSave={() => saveSkill(swap, st)}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-            </>
+          {loading && <p className="text-sm text-slate-500">بيتحمل...</p>}
+          {!loading && visibleSwaps.length === 0 && (
+            <EmptyState>
+              {swaps.length === 0
+                ? 'مفيش تبادلات مهارات مقبولة لسه.'
+                : 'مفيش تبادلات مطابقة للقسم والفرقة والفحص المختارين.'}
+            </EmptyState>
           )}
+
+          <div className="flex flex-col gap-4">
+            {visibleSwaps.map((swap) => {
+              const sides = [swap.from, swap.to].filter((st) => matchesFilter(st, filter));
+              return (
+                <Card key={swap.id} className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-brand-navy">
+                        {studentName(swap.from)} <span className="text-slate-400">⇄</span> {studentName(swap.to)}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        المهارات: {swap.giveSkill} ⇄ {swap.takeSkill}
+                      </p>
+                    </div>
+                    <EvidenceBadge swap={swap} />
+                  </div>
+
+                  <div className={`grid gap-3 ${sides.length > 1 ? 'md:grid-cols-2' : ''}`}>
+                    {sides.map((st) => {
+                      const key = `${swap.id}:${st.id}`;
+                      const saved = swap.skillGrades.find((g) => g.studentId === st.id);
+                      const learned = swap.exams?.[st.id];
+                      return (
+                        <div key={key} className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200/70">
+                          <div className="mb-3 flex items-center gap-3">
+                            <Avatar name={studentName(st)} size="sm" />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-text-primary">{studentName(st)}</p>
+                              <p className="truncate text-xs text-slate-500">{st.college || ''}</p>
+                            </div>
+                          </div>
+                          <ExamBonus
+                            skill={learned?.skill ?? ''}
+                            exam={learned?.exam ?? null}
+                            grade={saved ? saved.grade : null}
+                          />
+                          <GradeEditor
+                            max={SKILL_MAX}
+                            draft={drafts[key] ?? { grade: '', feedback: '' }}
+                            saving={savingKey === key}
+                            onChange={(patch) => setDraft(key, patch)}
+                            onSave={() => saveSkill(swap, st)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </DoctorShell>
   );
 }

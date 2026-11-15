@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { useAuth } from '@/lib/context/AuthContext'
+import { Avatar } from '@/components/doctor/gradingShared'
 
 const NAV = [
   { href: '/instructor/grading/projects', label: 'تقييم أعمال السنة', exact: false },
@@ -25,45 +26,62 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
   }, [isLoading, user, isDoctor, router])
 
   if (isLoading || !isDoctor) {
-    return <div className="p-8 text-center text-gray-500">جاري التحميل...</div>
+    return (
+      <div dir="rtl" className="grid min-h-screen place-items-center bg-bg-cream text-sm text-slate-500">
+        جاري التحميل...
+      </div>
+    )
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-gray-50">
-      <header className="flex items-center justify-between gap-4 border-b bg-white px-4 py-3 md:px-6">
-        <div className="flex items-center gap-6">
-          <span className="font-bold text-gray-900">لوحة الدكتور</span>
-          <nav className="flex gap-4 text-sm">
-            {NAV.map((item) => {
-              const active = item.exact ? pathname === item.href : pathname?.startsWith(item.href)
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={active ? 'font-bold text-indigo-700' : 'text-gray-700 hover:text-gray-900'}
-                >
-                  {item.label}
-                </Link>
-              )
-            })}
-          </nav>
-        </div>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="text-gray-600">{user?.name}</span>
-          <button
-            type="button"
-            onClick={async () => {
-              await logout()
-              router.replace('/auth/login')
-            }}
-            className="rounded-lg border px-3 py-1.5 text-gray-700 hover:bg-gray-100"
-          >
-            تسجيل الخروج
-          </button>
+    <div dir="rtl" className="min-h-screen bg-bg-cream text-text-primary">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 md:px-6">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2 py-3">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-orange text-sm font-black text-white">
+                ES
+              </span>
+              <span className="font-extrabold text-brand-navy">لوحة الدكتور</span>
+            </div>
+            <nav aria-label="أقسام لوحة الدكتور" className="flex gap-1">
+              {NAV.map((item) => {
+                const active = item.exact ? pathname === item.href : pathname?.startsWith(item.href)
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative px-3 py-4 text-sm font-semibold transition ${
+                      active ? 'text-brand-navy' : 'text-slate-500 hover:text-brand-navy'
+                    }`}
+                  >
+                    {item.label}
+                    {active && <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-brand-orange" />}
+                  </Link>
+                )
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3 py-3 text-sm">
+            <Avatar name={user?.name ?? ''} size="sm" />
+            <span className="hidden text-slate-600 sm:inline">{user?.name}</span>
+            <button
+              type="button"
+              onClick={async () => {
+                await logout()
+                router.replace('/auth/login')
+              }}
+              className="rounded-lg px-3 py-1.5 font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 transition hover:bg-slate-50 hover:text-brand-navy focus-visible:outline-none focus-visible:ring-brand-orange"
+            >
+              تسجيل الخروج
+            </button>
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl p-4 md:p-6">{children}</main>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">{children}</main>
     </div>
   )
 }

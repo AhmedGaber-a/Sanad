@@ -1,17 +1,22 @@
 'use client'
-// Separate shell for doctors. Doctors never see the student navbar or footer.
-// Only INSTRUCTOR accounts can render it; everyone else is sent away.
+// Doctor area shell: dark navy sidebar on desktop, compact top bar + scrollable nav on phones.
+// Doctors never see the student navbar or footer. Only INSTRUCTOR accounts can render it.
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { LayoutDashboard, FolderKanban, ArrowLeftRight, Users, LogOut } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
-import { Avatar } from '@/components/doctor/gradingShared'
 
 const NAV = [
-  { href: '/instructor/grading/projects', label: 'تقييم أعمال السنة', exact: false },
-  { href: '/instructor/grading/skills', label: 'تبادل المهارات', exact: false },
-  { href: '/instructor', label: 'الطلبة', exact: true },
-]
+  { href: '/instructor', label: 'الرئيسية', icon: LayoutDashboard, exact: true },
+  { href: '/instructor/grading/projects', label: 'المشاريع العملية', icon: FolderKanban, exact: false },
+  { href: '/instructor/grading/skills', label: 'تبادل المهارات', icon: ArrowLeftRight, exact: false },
+  { href: '/instructor/students', label: 'الطلبة', icon: Users, exact: false },
+] as const
+
+function initialsOf(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('') || '؟'
+}
 
 export function DoctorShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading, logout } = useAuth()
@@ -21,7 +26,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isLoading) return
-    if (!user) router.replace('/auth/login?redirect=/instructor/grading')
+    if (!user) router.replace('/auth/login?redirect=/instructor')
     else if (!isDoctor) router.replace('/')
   }, [isLoading, user, isDoctor, router])
 
@@ -33,55 +38,103 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
     )
   }
 
-  return (
-    <div dir="rtl" className="min-h-screen bg-bg-cream text-text-primary">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-4 md:px-6">
-          <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2 py-3">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-orange text-sm font-black text-white">
-                ES
-              </span>
-              <span className="font-extrabold text-brand-navy">لوحة الدكتور</span>
-            </div>
-            <nav aria-label="أقسام لوحة الدكتور" className="flex gap-1">
-              {NAV.map((item) => {
-                const active = item.exact ? pathname === item.href : pathname?.startsWith(item.href)
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={`relative px-3 py-4 text-sm font-semibold transition ${
-                      active ? 'text-brand-navy' : 'text-slate-500 hover:text-brand-navy'
-                    }`}
-                  >
-                    {item.label}
-                    {active && <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-brand-orange" />}
-                  </Link>
-                )
-              })}
-            </nav>
-          </div>
+  const isActive = (item: (typeof NAV)[number]) =>
+    item.exact ? pathname === item.href : !!pathname?.startsWith(item.href)
 
-          <div className="flex items-center gap-3 py-3 text-sm">
-            <Avatar name={user?.name ?? ''} size="sm" />
-            <span className="hidden text-slate-600 sm:inline">{user?.name}</span>
-            <button
-              type="button"
-              onClick={async () => {
-                await logout()
-                router.replace('/auth/login')
-              }}
-              className="rounded-lg px-3 py-1.5 font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 transition hover:bg-slate-50 hover:text-brand-navy focus-visible:outline-none focus-visible:ring-brand-orange"
-            >
-              تسجيل الخروج
-            </button>
+  const signOut = async () => {
+    await logout()
+    router.replace('/auth/login')
+  }
+
+  return (
+    <div dir="rtl" className="flex min-h-screen bg-bg-cream text-text-primary">
+      {/* Desktop sidebar (first in RTL, so it sits on the right) */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-brand-navy text-white md:flex">
+        <div className="flex items-center gap-3 px-6 py-6">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-orange text-sm font-black">ES</span>
+          <div>
+            <p className="font-extrabold leading-tight">Elite Synergy</p>
+            <p className="text-xs text-slate-300">لوحة الدكتور</p>
           </div>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">{children}</main>
+        <nav aria-label="أقسام لوحة الدكتور" className="flex flex-1 flex-col gap-1 px-3">
+          {NAV.map((item) => {
+            const Icon = item.icon
+            const active = isActive(item)
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                  active ? 'bg-brand-orange text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {item.label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="border-t border-white/10 p-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-orange text-sm font-bold">
+              {initialsOf(user?.name ?? '')}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{user?.name}</p>
+              <p className="text-xs text-slate-300">دكتور</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            تسجيل الخروج
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Phone header and nav */}
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+          <div className="flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-orange text-xs font-black text-white">ES</span>
+            <span className="font-extrabold text-brand-navy">لوحة الدكتور</span>
+          </div>
+          <button
+            type="button"
+            onClick={signOut}
+            aria-label="تسجيل الخروج"
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 ring-1 ring-inset ring-slate-200"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </header>
+        <nav aria-label="أقسام لوحة الدكتور" className="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2 md:hidden">
+          {NAV.map((item) => {
+            const active = isActive(item)
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${
+                  active ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {item.label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+      </div>
     </div>
   )
 }

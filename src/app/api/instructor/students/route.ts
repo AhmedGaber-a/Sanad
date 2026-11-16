@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { doctorStudentIds } from '@/lib/services/doctorScope';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,8 +20,12 @@ export async function GET(req: NextRequest) {
 
     const college = new URL(req.url).searchParams.get('college') || '';
 
+    const scope = await doctorStudentIds(viewer.id);
+    if (scope.size === 0) return NextResponse.json({ students: [] });
+
     const students = await prisma.user.findMany({
       where: {
+        id: { in: Array.from(scope) },
         isVerified: true,
         userRole: 'STUDENT',
         ...(college ? { college } : {}),

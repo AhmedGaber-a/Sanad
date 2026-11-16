@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
+import { doctorStudentIds } from '@/lib/services/doctorScope';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
   if (guard.error) return guard.error;
 
   const type = new URL(req.url).searchParams.get('type') === 'TEAM' ? 'TEAM' : 'SOLO';
+  const scope = await doctorStudentIds(guard.viewer.id);
 
   if (type === 'SOLO') {
     const subs = await prisma.soloSubmission.findMany({
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
         grade: g ? { grade: g.grade, feedback: g.feedback } : null,
       };
     });
-    return NextResponse.json({ type, rows });
+    return NextResponse.json({ type, rows: rows.filter((r) => scope.has(r.student.id)) });
   }
 
   // TEAM: every member of a team that works on a project.
@@ -122,5 +124,5 @@ export async function GET(req: NextRequest) {
       grade: g ? { grade: g.grade, feedback: g.feedback } : null,
     };
   });
-  return NextResponse.json({ type, rows });
+  return NextResponse.json({ type, rows: rows.filter((r) => scope.has(r.student.id)) });
 }

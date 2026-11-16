@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
 import { swapEvidence } from '@/lib/swapEvidence';
+import { doctorStudentIds } from '@/lib/services/doctorScope';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest) {
   if (guard.error) return guard.error;
 
   const college = new URL(req.url).searchParams.get('college') || '';
+  const scope = await doctorStudentIds(guard.viewer.id);
 
   const swaps = await prisma.skillSwap.findMany({
     where: {
@@ -74,7 +76,8 @@ export async function GET(req: NextRequest) {
   const itemsBy = (roomId: string | undefined, authorId: string) =>
     roomId ? itemCounts.find((c) => c.roomId === roomId && c.authorId === authorId)?._count._all ?? 0 : 0;
 
-  const result = swaps.map((s) => {
+  // A swap is shown when at least one of its students is in the doctor's sections.
+  const result = swaps.filter((s) => scope.has(s.from.id) || scope.has(s.to.id)).map((s) => {
     const examFrom = findExam(s.to.id, s.from.id, s.takeSkill); // `from` learned takeSkill
     const examTo = findExam(s.from.id, s.to.id, s.giveSkill); // `to` learned giveSkill
     const room = roomFor(s.from.id, s.to.id);

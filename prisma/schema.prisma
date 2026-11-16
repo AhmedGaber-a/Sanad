@@ -108,6 +108,7 @@ model User {
   projectGradesGiven   ProjectGrade[]       @relation("ProjectGradeDoctor")
   skillGrades          SkillExchangeGrade[] @relation("SkillGradeStudent")
   skillGradesGiven     SkillExchangeGrade[] @relation("SkillGradeDoctor")
+  sections             Section[]            @relation("SectionDoctor")
 
   @@index([email])
   @@index([college])
@@ -761,4 +762,21 @@ model ErpStaff {
   failedAttempts Int       @default(0)
   lockedUntil    DateTime?
   createdAt      DateTime  @default(now())
+}
+
+// A teaching section: one course, one year, one term, one group, taught by one doctor.
+// Students are not stored here. A section covers the verified students of its department and year.
+model Section {
+  id           String   @id @default(cuid())
+  dept         String   // department key: BIS | CS | ACC_EN | ACC_AR (or a faculty key)
+  academicYear Int      // 1..5
+  term         Int      // 1 or 2
+  courseName   String
+  groupName    String
+  doctorId     String
+  doctor       User     @relation("SectionDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@unique([dept, academicYear, term, courseName, groupName])
+  @@index([doctorId])
 }

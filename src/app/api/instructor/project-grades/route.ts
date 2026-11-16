@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
+import { doctorStudentIds } from '@/lib/services/doctorScope';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,11 @@ export async function POST(req: NextRequest) {
   }
   if (!Number.isInteger(grade) || grade < 0 || grade > 20) {
     return NextResponse.json({ error: 'الدرجة لازم تكون رقم من 0 لـ 20' }, { status: 400 });
+  }
+
+  const scope = await doctorStudentIds(viewer.id);
+  if (!scope.has(studentId)) {
+    return NextResponse.json({ error: 'الطالب ده مش في شعبك' }, { status: 403 });
   }
 
   const student = await prisma.user.findFirst({ where: { id: studentId, ...STUDENT_WHERE }, select: { id: true } });

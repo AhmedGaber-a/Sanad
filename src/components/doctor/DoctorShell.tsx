@@ -4,13 +4,14 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
-import { LayoutDashboard, FolderKanban, ArrowLeftRight, Users, LogOut } from 'lucide-react'
+import { LayoutDashboard, FolderKanban, ArrowLeftRight, BookOpen, Users, LogOut } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
 
 const NAV = [
   { href: '/instructor', label: 'الرئيسية', icon: LayoutDashboard, exact: true },
   { href: '/instructor/grading/projects', label: 'المشاريع العملية', icon: FolderKanban, exact: false },
   { href: '/instructor/grading/skills', label: 'تبادل المهارات', icon: ArrowLeftRight, exact: false },
+  { href: '/instructor/courses', label: 'المقررات', icon: BookOpen, exact: false },
   { href: '/instructor/students', label: 'الطلبة', icon: Users, exact: false },
 ] as const
 

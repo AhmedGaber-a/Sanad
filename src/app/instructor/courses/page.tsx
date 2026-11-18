@@ -3,6 +3,7 @@
 // المقررات الدراسية حسب القسم والفرقة. الترم الأول والترم الثاني جنب بعض.
 // الدكتور بياخد شعبة في المقرر (اسم الشعبة) وبيبقى مسؤول عن طلبة الشعبة دي بس.
 import React, { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Card, EmptyState, PageHeader, Pill, Segmented, useDoctorGate } from '@/components/doctor/gradingShared';
 import { COURSES, type Course, type CourseTerm } from '@/lib/data/courses';
@@ -84,9 +85,11 @@ function CourseRow({
             <button
               type="button"
               onClick={openForm}
-              className="rounded-lg px-3 py-1 text-xs font-bold text-brand-orange ring-1 ring-inset ring-brand-orange/40 transition hover:bg-brand-orange/5"
+              aria-label="أخد شعبة في المقرر ده"
+              title="أخد شعبة في المقرر ده"
+              className="grid h-7 w-7 place-items-center rounded-lg text-brand-orange ring-1 ring-inset ring-brand-orange/40 transition hover:bg-brand-orange/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
             >
-              + شعبة
+              <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>

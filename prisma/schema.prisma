@@ -64,6 +64,7 @@ model User {
   failedLoginAttempts Int    @default(0)
   lockedUntil         DateTime?
   tokenVersion        Int       @default(0) // bumped on password reset; older session tokens stop working
+  mustChangePassword  Boolean   @default(false) // doctor first login: must set a new password before using the app
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 

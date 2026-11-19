@@ -191,7 +191,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The server may answer with a non-JSON page (e.g. a crash page from the host).
       // Read it as text first so we can show a useful message instead of a generic one.
       const raw = await res.text();
-      let data: { error?: string; unverified?: boolean; notRegistered?: boolean; user?: User; token?: string } = {};
+      let data: { error?: string; unverified?: boolean; notRegistered?: boolean; user?: User; token?: string; mustChangePassword?: boolean } = {};
       try {
         data = raw ? JSON.parse(raw) : {};
       } catch {
@@ -208,6 +208,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           unverified: data.unverified || false,
           notRegistered: data.notRegistered || res.status === 404,
         };
+      }
+
+      if (data.mustChangePassword) {
+        return { success: false, error: '', unverified: false, notRegistered: false, mustChangePassword: true };
       }
 
       setUser(data.user || null);

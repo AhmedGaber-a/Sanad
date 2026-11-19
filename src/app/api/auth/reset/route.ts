@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 } },
+        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 }, mustChangePassword: false },
       }),
       prisma.verificationToken.deleteMany({ where: { identifier } }),
       prisma.loginAttempt.deleteMany({ where: { email } }),

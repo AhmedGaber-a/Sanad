@@ -50,6 +50,11 @@ function LoginForm() {
 
     const result = await login(email, password);
 
+    if (result.mustChangePassword) {
+      router.replace(`/auth/change-password?email=${encodeURIComponent(email.toLowerCase().trim())}`);
+      return;
+    }
+
     if (result.success) {
       // Doctors land on their dashboard unless the page was opened with an explicit ?redirect=.
       const hasExplicitRedirect = !!searchParams.get('redirect');

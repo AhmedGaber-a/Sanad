@@ -177,6 +177,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // First login with a temporary password: no session yet, the client moves to the change-password page.
+    if (user.mustChangePassword) {
+      return NextResponse.json({ success: false, mustChangePassword: true, email: user.email });
+    }
+
     // Defer eager relation loading until authentication succeeds
     const userWithRelations = (await prisma.user.findUnique({
       where: { id: user.id },

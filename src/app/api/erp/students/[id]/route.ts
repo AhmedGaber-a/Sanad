@@ -28,6 +28,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const erp = await verifyErpRequest(req);
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // Only administrators may change roles. Ordinary ERP staff can read but not promote.
+  if (erp.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   try {
     const body = await req.json();

@@ -255,15 +255,11 @@ export async function POST(req: NextRequest) {
           const instructorUser = await tx.user.findUnique({
             where: { email: o.instructorEmail.toLowerCase().trim() },
           });
-          if (instructorUser) {
+          if (instructorUser && instructorUser.userRole === 'INSTRUCTOR') {
             instructorId = instructorUser.id;
-            // Upgrade role if not already instructor
-            if (instructorUser.userRole !== 'INSTRUCTOR') {
-              await tx.user.update({
-                where: { id: instructorUser.id },
-                data: { userRole: 'INSTRUCTOR', tokenVersion: { increment: 1 } },
-              });
-            }
+          } else if (instructorUser) {
+            // An integration sync never grants roles. The account must already be an instructor.
+            stats.errors.push(`Instructor account is not INSTRUCTOR: ${o.instructorEmail}`);
           }
         }
 

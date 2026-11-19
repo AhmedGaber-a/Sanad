@@ -1,222 +1,333 @@
 'use client';
 // src/app/instructor/courses/page.tsx
-// المقررات الدراسية حسب القسم والفرقة. الترم الأول والترم الثاني جنب بعض.
-// الدكتور بياخد شعبة في المقرر (اسم الشعبة) وبيبقى مسؤول عن طلبة الشعبة دي بس.
-import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+// Polished Course Management Workspace (Section 11.4).
+// Displays assigned course offerings, enrolled student counts, associated projects, and pending submissions.
+// Self-assignment is prohibited; curriculum view is informational only.
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  BookOpen,
+  Users,
+  FolderKanban,
+  FileCheck,
+  Search,
+  GraduationCap,
+  Sparkles,
+  Info,
+  Calendar,
+  Layers,
+} from 'lucide-react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
-import { Card, EmptyState, PageHeader, Pill, Segmented, useDoctorGate } from '@/components/doctor/gradingShared';
-import { COURSES, type Course, type CourseTerm } from '@/lib/data/courses';
-import { DEPARTMENTS } from '@/lib/departments';
+import { Card, EmptyState, Pill, useDoctorGate } from '@/components/doctor/gradingShared';
+import { COURSES, type Course } from '@/lib/data/courses';
 import { YEAR_NAMES } from '@/lib/doctorFilters';
 
-type MySection = {
+type AssignedCourse = {
   id: string;
-  dept: string;
+  courseId: string;
+  courseName: string;
+  courseNameEn: string | null;
+  courseCode: string | null;
+  faculty: string;
+  department: string;
   academicYear: number;
   term: number;
-  courseName: string;
   groupName: string;
+  yearCalendar: string;
+  isOfficial: boolean;
+  sourceSystem: string;
+  enrolledCount: number;
+  projectsCount: number;
+  pendingSubmissions: number;
+  status: string;
 };
 
-const DEPT_OPTIONS: readonly (readonly [string, string])[] = DEPARTMENTS.map((d) => [d.key, d.labelAr] as const);
-const YEAR_OPTIONS: readonly (readonly [string, string])[] = [1, 2, 3, 4, 5].map(
-  (y) => [String(y), YEAR_NAMES[y]] as const
-);
-
-const TERM_LABEL: Record<CourseTerm, string> = { 1: 'الترم الأول', 2: 'الترم الثاني' };
-
-function sectionsOf(course: Course, sections: MySection[]) {
-  return sections.filter(
-    (s) =>
-      s.dept === course.dept && s.academicYear === course.year && s.term === course.term && s.courseName === course.nameAr
-  );
-}
-
-function CourseRow({
-  index,
-  course,
-  mine,
-  onAdd,
-}: {
-  index: number;
-  course: Course;
-  mine: MySection[];
-  onAdd: (course: Course, groupName: string) => Promise<void>;
-}) {
-  const [open, setOpen] = useState(false);
-  const [group, setGroup] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState('');
-
-  const openForm = () => {
-    setGroup(`شعبة ${mine.length + 1}`);
-    setErr('');
-    setOpen(true);
-  };
-
-  const submit = async () => {
-    setSaving(true);
-    setErr('');
-    try {
-      await onAdd(course, group.trim());
-      setOpen(false);
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-navy text-xs font-bold text-white">
-          {index + 1}
-        </span>
-        <span className="font-semibold text-text-primary">{course.nameAr}</span>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {mine.map((s) => (
-            <Pill key={s.id} tone="blue">
-              أنا · {s.groupName}
-            </Pill>
-          ))}
-          {!open && (
-            <button
-              type="button"
-              onClick={openForm}
-              aria-label="أخد شعبة في المقرر ده"
-              title="أخد شعبة في المقرر ده"
-              className="grid h-7 w-7 place-items-center rounded-lg text-brand-orange ring-1 ring-inset ring-brand-orange/40 transition hover:bg-brand-orange/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {open && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input
-            value={group}
-            onChange={(e) => setGroup(e.target.value)}
-            aria-label="اسم الشعبة"
-            className="w-40 rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/30"
-          />
-          <button
-            type="button"
-            onClick={submit}
-            disabled={saving}
-            className="rounded-xl bg-brand-navy px-4 py-1.5 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-          >
-            {saving ? 'بيتحفظ...' : 'حفظ'}
-          </button>
-          <button type="button" onClick={() => setOpen(false)} className="text-sm text-slate-500 hover:text-brand-navy">
-            إلغاء
-          </button>
-          {err && <p className="w-full text-xs text-rose-600">{err}</p>}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function TermList({
-  term,
-  courses,
-  sections,
-  onAdd,
-}: {
-  term: CourseTerm;
-  courses: Course[];
-  sections: MySection[];
-  onAdd: (course: Course, groupName: string) => Promise<void>;
-}) {
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-extrabold text-brand-navy">{TERM_LABEL[term]}</h2>
-        <span className="text-xs font-semibold text-slate-500">{courses.length} مقررات</span>
-      </div>
-      {courses.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-500">مفيش مقررات متسجلة للترم ده.</p>
-      ) : (
-        <ol className="divide-y divide-slate-100">
-          {courses.map((c, i) => (
-            <CourseRow key={c.nameAr} index={i} course={c} mine={sectionsOf(c, sections)} onAdd={onAdd} />
-          ))}
-        </ol>
-      )}
-    </Card>
-  );
-}
-
-export default function DoctorCoursesPage() {
+export default function InstructorCoursesPage() {
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
-  const [dept, setDept] = useState<string>('BIS');
-  const [year, setYear] = useState<string>('1');
-  const [sections, setSections] = useState<MySection[]>([]);
-  const [loadError, setLoadError] = useState('');
+  const [activeTab, setActiveTab] = useState<'assigned' | 'catalog'>('assigned');
+  const [courses, setCourses] = useState<AssignedCourse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedYear, setSelectedYear] = useState<number | 'ALL'>('ALL');
 
   useEffect(() => {
     if (!isAuthenticated || !isDoctor) return;
-    fetch('/api/instructor/sections', { credentials: 'include', cache: 'no-store' })
+    setLoading(true);
+    fetch('/api/instructor/courses')
       .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'تعذر تحميل الشعب');
-        setSections(data.sections ?? []);
-        setLoadError('');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'تعذر تحميل المقررات');
+        setCourses(data.courses || []);
+        setError('');
       })
-      .catch((e) => setLoadError((e as Error).message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, [isAuthenticated, isDoctor]);
 
-  const addSection = async (course: Course, groupName: string) => {
-    const res = await fetch('/api/instructor/sections', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        dept: course.dept,
-        academicYear: course.year,
-        term: course.term,
-        courseName: course.nameAr,
-        groupName,
-      }),
+  const filteredAssigned = useMemo(() => {
+    return courses.filter((c) => {
+      const matchSearch =
+        c.courseName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.courseNameEn && c.courseNameEn.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        c.groupName.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchYear = selectedYear === 'ALL' || c.academicYear === selectedYear;
+      return matchSearch && matchYear;
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'حصل خطأ، حاول تاني');
-    setSections((prev) => [...prev, data.section]);
-  };
+  }, [courses, searchTerm, selectedYear]);
 
-  const inYear = COURSES.filter((c) => c.dept === dept && String(c.year) === year);
-  const term1 = inYear.filter((c) => c.term === 1);
-  const term2 = inYear.filter((c) => c.term === 2);
-  const deptLabel = DEPARTMENTS.find((d) => d.key === dept)?.labelAr ?? '';
+  const filteredCatalog = useMemo(() => {
+    return COURSES.filter((c: Course) => {
+      const matchSearch = c.nameAr.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchYear = selectedYear === 'ALL' || c.year === selectedYear;
+      return matchSearch && matchYear;
+    });
+  }, [searchTerm, selectedYear]);
 
   return (
     <DoctorShell>
-      <PageHeader
-        title="المقررات الدراسية"
-        subtitle="خطة المقررات حسب القسم والفرقة والترم. خدي شعبة في المقرر اللي بتدرسيه، وهتكوني المسؤولة عن طلبة الشعبة."
-        actions={
-          <div className="flex max-w-full flex-col gap-2 overflow-x-auto">
-            <Segmented label="القسم" value={dept} options={DEPT_OPTIONS} onChange={setDept} />
-            <Segmented label="الفرقة" value={year} options={YEAR_OPTIONS} onChange={setYear} />
-          </div>
-        }
-      />
-
       {gate ?? (
-        <div className="flex flex-col gap-4">
-          {loadError && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{loadError}</p>}
-          {inYear.length === 0 ? (
-            <EmptyState>
-              المقررات دي لسه ماتضافتش لـ{deptLabel} · {YEAR_NAMES[Number(year)]}.
-            </EmptyState>
-          ) : (
-            <div className="grid gap-6 md:grid-cols-2">
-              <TermList term={1} courses={term1} sections={sections} onAdd={addSection} />
-              <TermList term={2} courses={term2} sections={sections} onAdd={addSection} />
+        <div className="flex flex-col gap-6">
+          {/* Header */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">المقررات الدراسية</h1>
+              <p className="mt-1 text-sm text-slate-500">
+                إدارة المقررات المسندة إليك ومتابعة الطلبة والتسليمات الميدانية.
+              </p>
+            </div>
+
+            {/* Tab switch */}
+            <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setActiveTab('assigned')}
+                className={`rounded-lg px-4 py-2 transition ${
+                  activeTab === 'assigned'
+                    ? 'bg-white text-brand-navy shadow-sm'
+                    : 'text-slate-600 hover:text-brand-navy'
+                }`}
+              >
+                المقررات المسندة ({courses.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('catalog')}
+                className={`rounded-lg px-4 py-2 transition ${
+                  activeTab === 'catalog'
+                    ? 'bg-white text-brand-navy shadow-sm'
+                    : 'text-slate-600 hover:text-brand-navy'
+                }`}
+              >
+                الخطة الدراسية الكاملة
+              </button>
+            </div>
+          </div>
+
+          {/* Search and Year Filters */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="ابحث باسم المقرر أو الشعبة..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              <button
+                type="button"
+                onClick={() => setSelectedYear('ALL')}
+                className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  selectedYear === 'ALL'
+                    ? 'bg-brand-navy text-white shadow-sm'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                جميع الفرق
+              </button>
+              {[1, 2, 3, 4].map((year) => (
+                <button
+                  key={year}
+                  type="button"
+                  onClick={() => setSelectedYear(year)}
+                  className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    selectedYear === year
+                      ? 'bg-brand-navy text-white shadow-sm'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {YEAR_NAMES[year] || `فرقة ${year}`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Error notice */}
+          {error && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600">
+              {error}
+            </div>
+          )}
+
+          {/* Tab 1: Assigned Courses */}
+          {activeTab === 'assigned' && (
+            <div>
+              {loading ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {[1, 2].map((i) => (
+                    <Card key={i} className="animate-pulse p-6">
+                      <div className="h-5 w-3/4 rounded bg-slate-200" />
+                      <div className="mt-4 h-4 w-1/2 rounded bg-slate-200" />
+                      <div className="mt-6 flex gap-4">
+                        <div className="h-8 w-1/3 rounded bg-slate-200" />
+                        <div className="h-8 w-1/3 rounded bg-slate-200" />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : filteredAssigned.length === 0 ? (
+                <EmptyState
+                  icon={BookOpen}
+                  title="لا توجد مقررات مسندة مطابقة"
+                  description={
+                    searchTerm || selectedYear !== 'ALL'
+                      ? 'لا توجد نتائج تطابق معايير البحث المحددة.'
+                      : 'لم يتم إسناد مقررات دراسية لحسابك بعد. تعيين المقررات يتم عبر الإدارة الأكاديمية ونظام الربط الرسمي.'
+                  }
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {filteredAssigned.map((course) => (
+                    <Card
+                      key={course.id}
+                      className="group flex flex-col justify-between p-6 transition duration-150 hover:shadow-lg ring-1 ring-slate-200/80"
+                    >
+                      <div>
+                        {/* Badges */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                          <span className="flex items-center gap-1.5 rounded-lg bg-brand-navy/5 px-2.5 py-1 text-xs font-bold text-brand-navy">
+                            <Layers className="h-3.5 w-3.5 text-brand-orange" />
+                            {YEAR_NAMES[course.academicYear] || `الفرقة ${course.academicYear}`} · الترم {course.term}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <Pill tone={course.isOfficial ? 'green' : 'amber'}>
+                              {course.isOfficial ? 'معتمد رسمي' : 'بيانات مؤقتة'}
+                            </Pill>
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                              {course.groupName}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Title */}
+                        <div className="mt-4">
+                          <h3 className="text-xl font-extrabold text-brand-navy group-hover:text-brand-orange transition">
+                            {course.courseName}
+                          </h3>
+                          {course.courseNameEn && (
+                            <p className="mt-0.5 text-xs font-medium text-slate-400">
+                              {course.courseNameEn}
+                            </p>
+                          )}
+                          <p className="mt-2 text-xs font-semibold text-slate-500">
+                            {course.faculty} · العام {course.yearCalendar}
+                          </p>
+                        </div>
+
+                        {/* Metrics */}
+                        <div className="mt-6 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
+                          <div>
+                            <span className="block text-lg font-black text-brand-navy tabular-nums">
+                              {course.enrolledCount}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-500">طالب مسجل</span>
+                          </div>
+                          <div>
+                            <span className="block text-lg font-black text-brand-navy tabular-nums">
+                              {course.projectsCount}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-500">مشروع عملي</span>
+                          </div>
+                          <div>
+                            <span className={`block text-lg font-black tabular-nums ${course.pendingSubmissions > 0 ? 'text-brand-orange' : 'text-emerald-600'}`}>
+                              {course.pendingSubmissions}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-500">قيد التقييم</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
+                        <Link
+                          href={`/instructor/students?year=${course.academicYear}`}
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-brand-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-navy/90"
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                          قائمة الطلبة
+                        </Link>
+                        <Link
+                          href="/instructor/grading/projects"
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-brand-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
+                        >
+                          <FileCheck className="h-3.5 w-3.5 text-brand-orange" />
+                          رصد الدرجات
+                        </Link>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab 2: Curriculum Catalog (Informational) */}
+          {activeTab === 'catalog' && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 rounded-2xl bg-amber-50/80 border border-amber-200 p-4 text-xs font-semibold text-amber-900">
+                <Info className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+                <div>
+                  <p className="font-bold">سياسة التعيين الأكاديمي الرسمية:</p>
+                  <p className="mt-1 text-amber-800 leading-relaxed">
+                    هذا الدليل للاطلاع على المقررات المعتمدة في الخطة الدراسية لقسم نظم معلومات الأعمال (BIS). إسناد المقررات والشعب لهيئة التدريس يتم مركزياً عبر إدارة الكلية ونظام الربط الرسمي (ERP) لضمان دقة السجلات الأكاديمية.
+                  </p>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <table className="w-full text-right text-sm">
+                  <thead className="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th className="px-5 py-3.5">#</th>
+                      <th className="px-5 py-3.5">اسم المقرر الأكاديمي</th>
+                      <th className="px-5 py-3.5">القسم</th>
+                      <th className="px-5 py-3.5">الفرقة الدراسية</th>
+                      <th className="px-5 py-3.5">الفصل الدراسي</th>
+                      <th className="px-5 py-3.5">حالة المقرر</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
+                    {filteredCatalog.map((c, idx) => (
+                      <tr key={`${c.dept}-${c.year}-${c.term}-${c.nameAr}`} className="hover:bg-slate-50/80 transition">
+                        <td className="px-5 py-3 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
+                        <td className="px-5 py-3 font-bold text-brand-navy">{c.nameAr}</td>
+                        <td className="px-5 py-3 text-xs">{c.dept}</td>
+                        <td className="px-5 py-3 text-xs">{YEAR_NAMES[c.year] || `فرقة ${c.year}`}</td>
+                        <td className="px-5 py-3 text-xs">الترم {c.term}</td>
+                        <td className="px-5 py-3">
+                          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
+                            معتمد باللائحة
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

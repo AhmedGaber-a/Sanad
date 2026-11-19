@@ -56,8 +56,13 @@ function createRequest(
 }
 
 describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     clearRateLimits();
+    if (process.env.DATABASE_URL) {
+      await prisma.verificationToken.deleteMany({
+        where: { identifier: { startsWith: 'rl:' } },
+      }).catch(() => {});
+    }
   });
 
   describe('1. Core Rate Limiting Engine & Sliding Window', () => {
@@ -212,8 +217,10 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
         isVerified: false,
       });
       (prisma.verificationToken as any).findFirst = async () => null;
-      (prisma.verificationToken as any).create = async () => {
-        emailSendCount++;
+      (prisma.verificationToken as any).create = async ({ data }: any) => {
+        if (data?.identifier && !data.identifier.startsWith('rl:')) {
+          emailSendCount++;
+        }
         return { id: 'token-id' };
       };
       (prisma.verificationToken as any).deleteMany = async () => ({ count: 1 });
@@ -278,9 +285,11 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
           createdAt: tokenCreatedAt,
         };
       };
-      (prisma.verificationToken as any).create = async () => {
-        tokenCreatedCount++;
-        tokenCreatedAt = new Date();
+      (prisma.verificationToken as any).create = async ({ data }: any) => {
+        if (data?.identifier && !data.identifier.startsWith('rl:')) {
+          tokenCreatedCount++;
+          tokenCreatedAt = new Date();
+        }
         return { id: 'new-tok' };
       };
       (prisma.verificationToken as any).deleteMany = async () => ({ count: 1 });

@@ -17,6 +17,19 @@ export async function requireInstructor(
   if (viewer.userRole !== 'INSTRUCTOR') {
     return { error: NextResponse.json({ error: 'هذه الصفحة للدكاترة فقط' }, { status: 403 }) };
   }
+  // Security Rule (Section 6 & 13): Mandatory password change defense.
+  // Instructors with mustChangePassword flag cannot bypass first-login flow via direct API requests.
+  if (viewer.mustChangePassword) {
+    return {
+      error: NextResponse.json(
+        {
+          error: 'يجب تغيير كلمة المرور المؤقتة أولاً قبل استخدام المنصة الأكاديمية',
+          mustChangePassword: true,
+        },
+        { status: 403 }
+      ),
+    };
+  }
   return { viewer };
 }
 

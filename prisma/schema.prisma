@@ -110,6 +110,9 @@ model User {
   skillGrades          SkillExchangeGrade[] @relation("SkillGradeStudent")
   skillGradesGiven     SkillExchangeGrade[] @relation("SkillGradeDoctor")
   sections             Section[]            @relation("SectionDoctor")
+  offeringsTaught      AcademicOffering[]   @relation("OfferingInstructor")
+  academicEnrollments  AcademicEnrollment[] @relation("StudentEnrollments")
+  companyEvaluations   CompanyProjectEvaluation[] @relation("CompanyEvaluationStudent")
 
   @@index([email])
   @@index([college])
@@ -174,40 +177,51 @@ enum ProjectType {
   SOLO
 }
 
+enum ProjectVisibility {
+  COURSE_ENROLLED
+  PUBLIC
+}
+
 model Project {
-  id                   String      @id @default(cuid())
-  slug                 String      @unique
+  id                   String            @id @default(cuid())
+  slug                 String            @unique
   title                String
-  description          String      @db.Text
-  type                 ProjectType @default(TEAM)
-  maxTeams             Int         @default(5) // Number of available teams allowed under this project
+  description          String            @db.Text
+  type                 ProjectType       @default(TEAM)
+  maxTeams             Int               @default(5) // Number of available teams allowed under this project
   domain               String // "IoT" | "Cloud" | "Security" | "Cross-Disciplinary"
   forStudents          String? // e.g. "All Departments — Level 4"
-  level                Int         @default(4)
+  level                Int               @default(4)
   doctor               String? // e.g. "Dr. Romany & Dr. Radwa"
-  score                Int         @default(1000)
-  completionTime       String      @default("3 months")
-  maxSlots             Int         @default(11)
-  isMega               Boolean     @default(false)
-  megaDomains          String[]    @default([])
-  phases               String[]    @default([])
-  companyBackground    String?     @db.Text
-  businessProblem      String?     @db.Text
-  relevantData         String[]    @default([])
-  tasksToSolve         String[]    @default([])
-  expectedDeliverables String[]    @default([])
+  score                Int               @default(1000)
+  completionTime       String            @default("3 months")
+  maxSlots             Int               @default(11)
+  isMega               Boolean           @default(false)
+  megaDomains          String[]          @default([])
+  phases               String[]          @default([])
+  companyBackground    String?           @db.Text
+  businessProblem      String?           @db.Text
+  relevantData         String[]          @default([])
+  tasksToSolve         String[]          @default([])
+  expectedDeliverables String[]          @default([])
   illustration         String?
-  category             String      @default("Cross-Disciplinary")
-  createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
+  category             String            @default("Cross-Disciplinary")
+  isPublished          Boolean           @default(false)
+  visibility           ProjectVisibility @default(COURSE_ENROLLED)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
-  teams           Team[]
-  soloSubmissions SoloSubmission[]
-  projectGrades   ProjectGrade[]
+  teams              Team[]
+  soloSubmissions    SoloSubmission[]
+  projectGrades      ProjectGrade[]
+  companyEvaluations CompanyProjectEvaluation[]
+  academicOfferingId String?
+  academicOffering   AcademicOffering? @relation("OfferingProjects", fields: [academicOfferingId], references: [id], onDelete: SetNull)
 
   // ── Phase 1 performance indexes ───────────────────────────
   @@index([type, domain])
   @@index([createdAt(sort: Desc)])
+  @@index([isPublished, visibility])
 }
 
 model SoloSubmission {
@@ -724,14 +738,43 @@ model ProjectGrade {
   doctorId  String
   doctor    User        @relation("ProjectGradeDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
   mode      ProjectType
-  grade     Int // 0..20, enforced in the API
-  feedback  String?     @db.Text
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  grade       Int // 0..20, enforced in the API
+  feedback    String?     @db.Text
+  isPublished Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   @@unique([projectId, studentId])
   @@index([studentId])
   @@index([doctorId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// 6b. Company Professional Evaluation (Elite Synergy Company ERP)
+// Completely independent from the instructor's academic evaluation.
+// ─────────────────────────────────────────────────────────────
+
+model CompanyProjectEvaluation {
+  id                    String      @id @default(cuid())
+  projectId             String
+  project               Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  studentId             String
+  student               User        @relation("CompanyEvaluationStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  evaluatorEmail        String      // Evaluator staff identifier from Company ERP
+  status                String      @default("PENDING") // PENDING | APPROVED | REVISED | REJECTED
+  solutionQuality       String?     // Qualitative assessment (e.g. "EXCELLENT", "GOOD", "NEEDS_IMPROVEMENT")
+  implementationQuality String?     // Qualitative assessment
+  professionalStandards String?     // Qualitative assessment
+  marketRelevance       String?     // Qualitative assessment
+  feedback              String?     @db.Text
+  isPublished           Boolean     @default(false)
+  evaluatedAt           DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@unique([projectId, studentId])
+  @@index([studentId])
+  @@index([projectId])
 }
 
 // Skill exchange grade, out of 10. One per student per accepted swap (each swap has two students).
@@ -780,4 +823,132 @@ model Section {
 
   @@unique([dept, academicYear, term, courseName, groupName])
   @@index([doctorId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// 7. Academic Architecture & Course Management (Phase B)
+// ─────────────────────────────────────────────────────────────
+
+enum AcademicEnrollmentStatus {
+  ENROLLED
+  COMPLETED
+  PASSED
+  FAILED
+  WITHDRAWN
+}
+
+model AcademicFaculty {
+  id          String             @id @default(cuid())
+  code        String             @unique // e.g. "BIS", "CS", "BA_EN", "BA_AR", "ACC_AR"
+  nameAr      String
+  nameEn      String?
+  isOfficial  Boolean            @default(false)
+  externalId  String?            @unique
+  courses     AcademicCourse[]
+  offerings   AcademicOffering[] @relation("FacultyOfferings")
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model AcademicCourse {
+  id              String                 @id @default(cuid())
+  code            String?                // e.g. "BIS401", if available
+  nameAr          String                 // e.g. "أنظمة معلومات المؤسسات"
+  nameEn          String?                // e.g. "Enterprise Information Systems"
+  facultyId       String?
+  faculty         AcademicFaculty?       @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  department      String?                // BIS, CS, etc.
+  credits         Int?                   @default(3)
+  isOfficial      Boolean                @default(false)
+  sourceSystem    String?                @default("PROVISIONAL") // "PROVISIONAL" | "COMPANY_ERP" | "MANUAL"
+  externalId      String?                @unique
+  offerings       AcademicOffering[]
+  prerequisites   AcademicPrerequisite[] @relation("TargetCoursePrerequisites")
+  prerequisiteFor AcademicPrerequisite[] @relation("PrerequisiteCourse")
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@unique([nameAr, department])
+  @@index([department])
+  @@index([isOfficial])
+}
+
+model AcademicOffering {
+  id           String                   @id @default(cuid())
+  courseId     String
+  course       AcademicCourse           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  facultyId    String?
+  faculty      AcademicFaculty?         @relation("FacultyOfferings", fields: [facultyId], references: [id], onDelete: SetNull)
+  department   String?                  // Faculty/division context for this offering (e.g. "BIS", "CS")
+  academicYear Int                      // 1..5
+  term         Int                      // 1 or 2
+  yearCalendar String?                  @default("2026-2027") // Academic year calendar
+  groupName    String?                  @default("شعبة 1")
+  instructorId String?
+  instructor   User?                    @relation("OfferingInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+  isOfficial   Boolean                  @default(false)
+  sourceSystem String?                  @default("PROVISIONAL")
+  externalId   String?                  @unique
+  enrollments  AcademicEnrollment[]
+  projects     Project[]                @relation("OfferingProjects")
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  @@unique([courseId, academicYear, term, groupName])
+  @@index([instructorId])
+  @@index([courseId])
+  @@index([facultyId])
+  @@index([department])
+  @@index([academicYear, term])
+}
+
+model AcademicEnrollment {
+  id           String                   @id @default(cuid())
+  studentId    String
+  student      User                     @relation("StudentEnrollments", fields: [studentId], references: [id], onDelete: Cascade)
+  offeringId   String
+  offering     AcademicOffering         @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  status       AcademicEnrollmentStatus @default(ENROLLED)
+  grade        Int?                     // Official academic grade (if published)
+  isOfficial   Boolean                  @default(false)
+  sourceSystem String?                  @default("PROVISIONAL")
+  externalId   String?                  @unique
+  enrolledAt   DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  @@unique([studentId, offeringId])
+  @@index([studentId])
+  @@index([offeringId])
+  @@index([status])
+}
+
+model AcademicPrerequisite {
+  id                   String         @id @default(cuid())
+  courseId             String
+  course               AcademicCourse @relation("TargetCoursePrerequisites", fields: [courseId], references: [id], onDelete: Cascade)
+  prerequisiteCourseId String
+  prerequisiteCourse   AcademicCourse @relation("PrerequisiteCourse", fields: [prerequisiteCourseId], references: [id], onDelete: Cascade)
+  minimumGrade         Int?           @default(50)
+  isActive             Boolean        @default(true)
+  sourceSystem         String?        @default("CONFIG")
+  createdAt            DateTime       @default(now())
+
+  @@unique([courseId, prerequisiteCourseId])
+  @@index([courseId])
+}
+
+model ErpSyncAudit {
+  id             String   @id @default(cuid())
+  sourceSystem   String   @default("COMPANY_ERP")
+  syncType       String   // "COURSES" | "OFFERINGS" | "ENROLLMENTS" | "INSTRUCTORS" | "FULL"
+  idempotencyKey String?  @unique
+  status         String   @default("SUCCESS") // "SUCCESS" | "FAILED" | "PARTIAL"
+  recordsCount   Int      @default(0)
+  details        Json?
+  errorMessage   String?
+  initiatedBy    String?
+  createdAt      DateTime @default(now())
+
+  @@index([syncType, createdAt])
+  @@index([status])
 }

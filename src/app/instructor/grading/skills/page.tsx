@@ -21,7 +21,7 @@ import {
   type Notice,
   type Student,
 } from '@/components/doctor/gradingShared';
-import { BONUS_TIERS, bonusForExam, type BonusColor, type ExamResult } from '@/lib/skillBonus';
+import { bonusForExam, type BonusColor, type ExamResult } from '@/lib/skillBonus';
 import { ALL_STUDENTS, matchesFilter, type StudentFilter } from '@/lib/doctorFilters';
 import { EVIDENCE_LABEL, type EvidenceLevel } from '@/lib/swapEvidence';
 
@@ -60,23 +60,19 @@ function ExamBonus({ skill, exam, grade }: { skill: string; exam: ExamResult; gr
     <div className="mb-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-inset ring-slate-200">
         <div className="min-w-0 text-xs">
-          <p className="truncate font-semibold text-slate-700">امتحان الـ AI · {skill || '—'}</p>
+          <p className="truncate font-semibold text-slate-700">اختبار الذكاء الاصطناعي · {skill || '—'}</p>
           <p className="text-slate-500">
-            {exam && exam.score !== null ? `${exam.score}%` : '—'}
-            {exam && exam.attempts > 0 ? ` · المحاولات ${exam.attempts}` : ''}
+            {exam && exam.score !== null ? `النتيجة: ${exam.score}%` : 'لم يتم تقديم الاختبار'}
+            {exam && exam.attempts > 0 ? ` · عدد المحاولات: ${exam.attempts}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Pill tone={info.color}>{info.label}</Pill>
-          <span className="text-sm font-bold tabular-nums text-brand-navy">
-            بونص {info.bonus > 0 ? `+${info.bonus}` : '0'}
-          </span>
         </div>
       </div>
       {grade !== null && (
         <p className="mt-2 text-xs text-slate-600">
-          الإجمالي <span className="font-bold text-brand-navy tabular-nums">{grade + info.bonus}</span> = درجتك {grade} +
-          بونص {info.bonus}
+          التقييم الأكاديمي المعتمد: <span className="font-bold text-brand-navy tabular-nums">{grade}</span> من 10 (بونص الذكاء الاصطناعي معلق بانتظار اعتماد اللائحة)
         </p>
       )}
     </div>
@@ -197,22 +193,16 @@ export default function DoctorSkillsGradingPage() {
     <DoctorShell>
       <PageHeader
         title="تبادل المهارات"
-        subtitle={`تقييم الطلبة اللي تبادلوا مهارات. الدرجة من ${SKILL_MAX}، والبونص بيتحسب من امتحان الـ AI.`}
+        subtitle="تقييم الطلبة المشاركين في أنشطة تبادل المهارات الأكاديمية. الدرجة المعتمدة من 10 درجات."
       />
 
       {gate ?? (
         <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-3 p-4">
-            <p className="text-xs font-bold text-slate-500">شرائح البونص من امتحان الـ AI</p>
-            <div className="flex flex-wrap gap-2">
-              {BONUS_TIERS.map((t) => (
-                <Pill key={t.min} tone={t.color}>
-                  {t.min}%+ · +{t.bonus} {t.label}
-                </Pill>
-              ))}
-              <Pill tone="red">رسب · 0</Pill>
-              <Pill>مفيش امتحان · 0</Pill>
-            </div>
+          <Card className="flex flex-col gap-1.5 p-4 border border-blue-100 bg-blue-50/50">
+            <p className="text-xs font-bold text-brand-navy">سياسة درجات تبادل المهارات الأكاديمية (10 درجات):</p>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              تقييم أستاذ المادة هو الدرجة الأكاديمية الرسمية المعتمدة (بحد أقصى 10 درجات). احتساب بونص إضافي لاختبارات الذكاء الاصطناعي معلق بانتظار اعتماد اللائحة الرسمية من إدارة الكلية حفاظاً على نزاهة التقييم.
+            </p>
           </Card>
 
           <StudentFilters

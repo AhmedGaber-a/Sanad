@@ -52,7 +52,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (mounted && !isLoading && isInstructor && !isDoctorArea && !isAuthOrLegal) {
-      router.replace('/instructor/grading')
+      router.replace('/instructor')
     }
   }, [mounted, isLoading, isInstructor, isDoctorArea, isAuthOrLegal, router])
 

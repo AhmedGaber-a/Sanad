@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { isStudentAuthorizedForProject } from '@/lib/services/projectAccess';
 import { ProjectType } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,12 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const typeParam = searchParams.get('type');
     const domain = searchParams.get('domain');
+    const assignedOnly = searchParams.get('assignedOnly') === 'true';
+
+    const authUser = await getAuthUser(req);
+    if (!authUser) {
+      return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً' }, { status: 401 });
+    }
 
     // Only filter by type when the param is explicitly SOLO or TEAM.
     let projectType: ProjectType | undefined;
@@ -61,12 +68,51 @@ export async function GET(req: NextRequest) {
       // Any other value → no type filter (show all).
     }
 
+    // Approved Project Visibility Scoping (Course-Linked & Explicit Public Access)
+    let offeringFilter: any = {};
+    let enrolledOfferingsCount = 0;
+    let enrolledOfferingIds: string[] = [];
+
+    if (authUser.userRole === 'STUDENT') {
+      // Students only see projects linked to courses they are officially enrolled in, plus explicitly published PUBLIC projects.
+      // Business Rule: A project must NEVER become public simply because academicOfferingId is null!
+      const currentStudentId = authUser.id || (authUser as any).userId;
+      const enrollments = await prisma.academicEnrollment.findMany({
+        where: {
+          studentId: currentStudentId,
+          status: 'ENROLLED',
+        },
+        select: { offeringId: true },
+      });
+      enrolledOfferingsCount = enrollments.length;
+      enrolledOfferingIds = enrollments.map((e) => e.offeringId);
+
+      offeringFilter = {
+        OR: [
+          ...(enrolledOfferingIds.length > 0 ? [{ academicOfferingId: { in: enrolledOfferingIds } }] : []),
+          { academicOfferingId: null },
+        ],
+      };
+    } else if (authUser.userRole === 'INSTRUCTOR' && assignedOnly) {
+      // Instructors requesting only their assigned course projects
+      const currentInstructorId = authUser.id || (authUser as any).userId;
+      offeringFilter = {
+        academicOffering: { instructorId: currentInstructorId },
+      };
+    }
+
     const projects = await prisma.project.findMany({
       where: {
         ...(projectType ? { type: projectType } : {}),
         ...(domain ? { domain: { equals: domain, mode: 'insensitive' as const } } : {}),
+        ...offeringFilter,
       },
       include: {
+        academicOffering: {
+          include: {
+            course: true,
+          },
+        },
         teams: {
           include: {
             members: {
@@ -92,7 +138,13 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const formattedProjects = projects.map((p) => ({
+    // Enforce centralized visibility policy: course projects must be enrolled,
+    // unlinked projects must be explicitly published AND marked PUBLIC.
+    const visibleProjects = authUser.userRole === 'STUDENT'
+      ? projects.filter((p) => isStudentAuthorizedForProject(authUser, p, enrolledOfferingIds).allowed)
+      : projects;
+
+    const formattedProjects = visibleProjects.map((p) => ({
       id: p.id,
       slug: p.slug,
       title: p.title,
@@ -111,6 +163,9 @@ export async function GET(req: NextRequest) {
       isMega: p.isMega,
       phases: p.phases,
       category: p.category,
+      academicOfferingId: p.academicOfferingId,
+      courseName: p.academicOffering?.course?.nameAr || null,
+      courseCode: p.academicOffering?.course?.code || null,
       teams: p.teams.map((t) => ({
         id: t.slug || t.id,
         dbId: t.id,
@@ -127,7 +182,10 @@ export async function GET(req: NextRequest) {
       updatedAt: p.updatedAt,
     }));
 
-    return NextResponse.json({ projects: formattedProjects });
+    return NextResponse.json({
+      projects: formattedProjects,
+      enrolledOfferingsCount: authUser?.userRole === 'STUDENT' ? enrolledOfferingsCount : undefined,
+    });
   } catch (error) {
     console.error('Fetch projects error:', error);
     return NextResponse.json({ error: 'Failed to fetch projects' }, { status: 500 });
@@ -172,10 +230,27 @@ export async function POST(req: NextRequest) {
       tasksToSolve = [],
       expectedDeliverables = [],
       category = 'Cross-Disciplinary',
+      academicOfferingId,
     } = body;
 
     if (!title || !title.trim()) {
       return NextResponse.json({ error: 'عنوان المشروع مطلوب' }, { status: 400 });
+    }
+
+    // Scoping Rule (Section 5): If associating with an academic offering, verify instructor assignment
+    let validatedOfferingId: string | null = null;
+    const currentInstructorId = authUser.id || (authUser as any).userId;
+    if (academicOfferingId) {
+      const assignedOffering = await prisma.academicOffering.findFirst({
+        where: { id: academicOfferingId, instructorId: currentInstructorId },
+      });
+      if (!assignedOffering) {
+        return NextResponse.json(
+          { error: 'غير مصرح: يمكنك فقط إنشاء وإدارة مشاريع للمقررات الدراسية المسندة إليك رسمياً.' },
+          { status: 403 }
+        );
+      }
+      validatedOfferingId = assignedOffering.id;
     }
 
     // Safe integer parsing with NaN guards
@@ -220,6 +295,9 @@ export async function POST(req: NextRequest) {
         tasksToSolve: safeTasksToSolve,
         expectedDeliverables: safeExpectedDeliverables,
         category,
+        isPublished: Boolean(body.isPublished ?? false),
+        visibility: body.visibility === 'PUBLIC' ? 'PUBLIC' : 'COURSE_ENROLLED',
+        academicOfferingId: validatedOfferingId,
       },
     });
 

@@ -83,8 +83,25 @@ export function Card({ children, className = '' }: { children: React.ReactNode; 
   return <div className={`rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm ${className}`}>{children}</div>;
 }
 
-export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <Card className="py-12 text-center text-sm text-text-body">{children}</Card>;
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon?: React.ComponentType<{ className?: string }>;
+  title?: string;
+  description?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Card className="flex flex-col items-center justify-center py-12 text-center text-sm text-text-body">
+      {Icon && <Icon className="h-10 w-10 text-slate-300 mb-3" />}
+      {title && <p className="text-base font-extrabold text-brand-navy mb-1">{title}</p>}
+      {description && <p className="max-w-md text-xs text-slate-500 leading-relaxed mb-2">{description}</p>}
+      {children}
+    </Card>
+  );
 }
 
 export function PageHeader({

@@ -88,6 +88,62 @@ export async function GET(
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
+    // Approved Project Visibility & Authorization Policy:
+    if (!authUser) {
+      return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً للوصول إلى تفاصيل المشروع.' }, { status: 401 });
+    }
+
+    if (authUser.userRole === 'STUDENT') {
+      // 1. Course-Linked Projects (academicOfferingId != null)
+      if (project.academicOfferingId) {
+        if ((project as any).isPublished === false) {
+          return NextResponse.json(
+            { error: 'عذراً، هذا المشروع الأكاديمي غير منشور بعد.' },
+            { status: 403 }
+          );
+        }
+        const isEnrolled = await prisma.academicEnrollment.findFirst({
+          where: {
+            studentId: currentUserId,
+            offeringId: project.academicOfferingId,
+            status: 'ENROLLED',
+          },
+        });
+        if (!isEnrolled) {
+          return NextResponse.json(
+            { error: 'عذراً، هذا المشروع مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي.' },
+            { status: 403 }
+          );
+        }
+      } else {
+        // 2. Public Projects (academicOfferingId == null)
+        // Business Rule: A project must NEVER become public simply because academicOfferingId is null!
+        const isPublished = (project as any).isPublished === true;
+        const isPublic = (project as any).visibility === 'PUBLIC';
+        if (!isPublished || !isPublic) {
+          return NextResponse.json(
+            { error: 'عذراً، هذا المشروع غير متاح للوصول العام للطلاب.' },
+            { status: 403 }
+          );
+        }
+      }
+    } else if (authUser.userRole === 'INSTRUCTOR') {
+      if (project.academicOfferingId) {
+        const isAssigned = await prisma.academicOffering.findFirst({
+          where: {
+            id: project.academicOfferingId,
+            instructorId: currentUserId,
+          },
+        });
+        if (!isAssigned) {
+          return NextResponse.json(
+            { error: 'غير مصرح: هذا المشروع مرتبط بمقرر دراسي مسند لمشرف أكاديمي آخر.' },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     const availableTeamsCount = Math.max(0, project.maxTeams - project.teams.length);
 
     // Identify user's team under this project

@@ -56,8 +56,32 @@ export async function POST(req: NextRequest) {
         throw new Error('انت في مشروع شغال حالياً. لازم تسلّمه الأول قبل ما تنضم لفريق تاني');
       }
 
-      // 2b. Prevent joining multiple teams within the exact same project
+      // 2b. Prevent joining multiple teams within the exact same project & verify project authorization
       if (team.projectId) {
+        const project = await tx.project.findUnique({
+          where: { id: team.projectId },
+          select: { id: true, academicOfferingId: true },
+        });
+
+        if (project?.academicOfferingId) {
+          const isEnrolled = await tx.academicEnrollment.findFirst({
+            where: { studentId: authUser.id, offeringId: project.academicOfferingId, status: 'ENROLLED' },
+          });
+          if (!isEnrolled) {
+            const err = new Error('عذراً، الانضمام لفرق هذا المشروع مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي');
+            (err as any).status = 403;
+            throw err;
+          }
+        } else if (project) {
+          const isPublished = (project as any).isPublished === true;
+          const isPublic = (project as any).visibility === 'PUBLIC';
+          if (!isPublished || !isPublic) {
+            const err = new Error('عذراً، هذا المشروع غير متاح للانضمام العام للطلاب');
+            (err as any).status = 403;
+            throw err;
+          }
+        }
+
         const existingProjectMembership = await tx.teamMember.findFirst({
           where: {
             userId: authUser.id,
@@ -138,7 +162,8 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'فشل الانضمام إلى الفريق';
+    const status = (error as any)?.status === 403 ? 403 : 400;
     console.error('Join team transaction error:', message);
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: message }, { status });
   }
 }

@@ -33,29 +33,10 @@ export async function POST(req: NextRequest) {
   const guard = await requireInstructor(req);
   if (guard.error) return guard.error;
 
-  const body = await req.json().catch(() => null);
-  const dept = typeof body?.dept === 'string' ? body.dept : '';
-  const academicYear = Number(body?.academicYear);
-  const term = Number(body?.term);
-  const courseName = typeof body?.courseName === 'string' ? body.courseName.trim() : '';
-  const groupName = typeof body?.groupName === 'string' ? body.groupName.trim().slice(0, 40) : '';
-
-  const inPlan = COURSES.some(
-    (c) => c.dept === dept && c.year === academicYear && c.term === term && c.nameAr === courseName
+  // Security Rule (Section 8): Instructors must never self-assign courses or sections.
+  // Assignments are strictly provisioned by administrative authorities or ERP synchronization.
+  return NextResponse.json(
+    { error: 'غير مصرح بتعيين المقررات ذاتياً. تعيين المقررات والشعب يتم حصراً عبر إدارة الكلية ونظام الربط الرسمي (ERP)' },
+    { status: 403 }
   );
-  if (!inPlan) return NextResponse.json({ error: 'المقرر ده مش في الخطة' }, { status: 400 });
-  if (!groupName) return NextResponse.json({ error: 'اكتبي اسم الشعبة' }, { status: 400 });
-
-  try {
-    const section = await prisma.section.create({
-      data: { dept, academicYear, term, courseName, groupName, doctorId: guard.viewer.id },
-      select: SECTION_SELECT,
-    });
-    return NextResponse.json({ section }, { status: 201 });
-  } catch (error) {
-    if ((error as { code?: string }).code === 'P2002') {
-      return NextResponse.json({ error: 'الشعبة دي موجودة قبل كده، اختاري اسم تاني' }, { status: 409 });
-    }
-    throw error;
-  }
 }

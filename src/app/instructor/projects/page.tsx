@@ -1,0 +1,290 @@
+'use client';
+// src/app/instructor/projects/page.tsx
+// Instructor Academic Projects Management Workspace (Section 11.2 & 11.6).
+// Displays practical projects associated with instructor's assigned courses and offerings,
+// team participation, submissions progress, and evaluation links.
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  FolderKanban,
+  Search,
+  Users,
+  FileCheck,
+  Award,
+  Clock,
+  CheckCircle2,
+  Calendar,
+  Layers,
+  ArrowUpRight,
+  Sparkles,
+} from 'lucide-react';
+import { DoctorShell } from '@/components/doctor/DoctorShell';
+import { Card, EmptyState, Pill, useDoctorGate } from '@/components/doctor/gradingShared';
+import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
+
+type ProjectSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  domain: string;
+  type: string;
+  description: string | null;
+  completionTime: string | null;
+  activeStudentsCount: number;
+  activeTeamsCount: number;
+  submissionsCount: number;
+  pendingCount: number;
+  approvedCount: number;
+};
+
+export default function InstructorProjectsPage() {
+  const { isAuthenticated, isDoctor, gate } = useDoctorGate();
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [domainFilter, setDomainFilter] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (!isAuthenticated || !isDoctor) return;
+    setLoading(true);
+    fetch('/api/instructor/projects?view=projects')
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'تعذر تحميل المشاريع الأكاديمية');
+        setProjects(data.projects || []);
+        setError('');
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [isAuthenticated, isDoctor]);
+
+  const domains = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of projects) {
+      if (p.domain) set.add(p.domain);
+    }
+    return Array.from(set);
+  }, [projects]);
+
+  const filtered = useMemo(() => {
+    return projects.filter((p) => {
+      const matchSearch =
+        p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (p.description && p.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        p.domain.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchDomain = domainFilter === 'ALL' || p.domain === domainFilter;
+      return matchSearch && matchDomain;
+    });
+  }, [projects, searchTerm, domainFilter]);
+
+  const stats = useMemo(() => {
+    return {
+      total: projects.length,
+      activeStudents: projects.reduce((acc, p) => acc + p.activeStudentsCount, 0),
+      totalSubmissions: projects.reduce((acc, p) => acc + p.submissionsCount, 0),
+      pendingEvaluations: projects.reduce((acc, p) => acc + p.pendingCount, 0),
+    };
+  }, [projects]);
+
+  return (
+    <DoctorShell>
+      {gate ?? (
+        <div className="flex flex-col gap-6">
+          {/* Header */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">المشاريع الأكاديمية</h1>
+              <p className="mt-1 text-sm text-slate-500">
+                متابعة المشاريع العملية والتطبيقية المرتبطة بمقرراتك وشعبك المصرح بها.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/instructor/grading/projects"
+                className="flex items-center gap-1.5 rounded-xl bg-brand-orange px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-orange/90"
+              >
+                <Award className="h-4 w-4" />
+                رصد درجات المشاريع
+              </Link>
+            </div>
+          </div>
+
+          {/* Quick Metrics Bar */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Card className="p-4 ring-1 ring-slate-200/80">
+              <span className="text-xs font-semibold text-slate-500">إجمالي المشاريع</span>
+              <p className="mt-1 text-2xl font-black text-brand-navy tabular-nums">{stats.total}</p>
+            </Card>
+            <Card className="p-4 ring-1 ring-slate-200/80">
+              <span className="text-xs font-semibold text-slate-500">الطلاب المشاركون</span>
+              <p className="mt-1 text-2xl font-black text-brand-blue tabular-nums">{stats.activeStudents}</p>
+            </Card>
+            <Card className="p-4 ring-1 ring-slate-200/80">
+              <span className="text-xs font-semibold text-slate-500">التسليمات المستلمة</span>
+              <p className="mt-1 text-2xl font-black text-slate-800 tabular-nums">{stats.totalSubmissions}</p>
+            </Card>
+            <Card className="p-4 ring-1 ring-slate-200/80">
+              <span className="text-xs font-semibold text-slate-500">بانتظار التقييم</span>
+              <p className={`mt-1 text-2xl font-black tabular-nums ${stats.pendingEvaluations > 0 ? 'text-brand-orange' : 'text-emerald-600'}`}>
+                {stats.pendingEvaluations}
+              </p>
+            </Card>
+          </div>
+
+          {/* Search and Domain Filters */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="ابحث باسم المشروع أو المجال..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+              />
+            </div>
+
+            {domains.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                <button
+                  type="button"
+                  onClick={() => setDomainFilter('ALL')}
+                  className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    domainFilter === 'ALL'
+                      ? 'bg-brand-navy text-white shadow-sm'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  جميع المجالات
+                </button>
+                {domains.map((dom) => (
+                  <button
+                    key={dom}
+                    type="button"
+                    onClick={() => setDomainFilter(dom)}
+                    className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                      domainFilter === dom
+                        ? 'bg-brand-navy text-white shadow-sm'
+                        : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {dom}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Error Notice */}
+          {error && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600">
+              {error}
+            </div>
+          )}
+
+          {/* Projects Listing */}
+          {loading ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Card key={i} className="animate-pulse p-6">
+                  <div className="h-6 w-2/3 rounded bg-slate-200" />
+                  <div className="mt-3 h-4 w-1/2 rounded bg-slate-200" />
+                  <div className="mt-6 flex gap-3">
+                    <div className="h-10 w-1/2 rounded bg-slate-200" />
+                    <div className="h-10 w-1/2 rounded bg-slate-200" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              icon={FolderKanban}
+              title="لا توجد مشاريع أكاديمية نشطة"
+              description={
+                searchTerm || domainFilter !== 'ALL'
+                  ? 'لا توجد مشاريع تطابق معايير البحث المحددة.'
+                  : 'لم يسجل طلاب مقرراتك وشعبك في أي مشاريع تطبيقية بعد. ستظهر المشاريع فور تقديم الطلاب لتسليماتهم الأولى.'
+              }
+            />
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2">
+              {filtered.map((proj) => (
+                <Card
+                  key={proj.id}
+                  className="group flex flex-col justify-between p-6 transition duration-150 hover:shadow-lg ring-1 ring-slate-200/80"
+                >
+                  <div>
+                    {/* Badges */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                      <span className="flex items-center gap-1.5 rounded-lg bg-brand-navy/5 px-2.5 py-1 text-xs font-bold text-brand-navy">
+                        <Layers className="h-3.5 w-3.5 text-brand-orange" />
+                        {proj.domain || 'مشروع عملي'}
+                      </span>
+                      <Pill tone={proj.type === 'TEAM' ? 'blue' : 'amber'}>
+                        {proj.type === 'TEAM' ? 'عمل جماعي' : 'عمل فردي'}
+                      </Pill>
+                    </div>
+
+                    {/* Title & Description */}
+                    <div className="mt-4">
+                      <h3 className="text-xl font-extrabold text-brand-navy group-hover:text-brand-orange transition">
+                        {proj.title}
+                      </h3>
+                      {proj.description && (
+                        <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                          {proj.description}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Metrics Grid */}
+                    <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
+                      <div>
+                        <span className="block text-base font-black text-brand-navy tabular-nums">
+                          {proj.activeStudentsCount}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-500">طالب نشط</span>
+                      </div>
+                      <div>
+                        <span className="block text-base font-black text-slate-800 tabular-nums">
+                          {proj.submissionsCount}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-500">إجمالي التسليمات</span>
+                      </div>
+                      <div>
+                        <span className={`block text-base font-black tabular-nums ${proj.pendingCount > 0 ? 'text-brand-orange' : 'text-emerald-600'}`}>
+                          {proj.pendingCount}
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-500">قيد المراجعة</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
+                    <Link
+                      href="/instructor/submissions"
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-brand-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-navy/90"
+                    >
+                      <FileCheck className="h-3.5 w-3.5" />
+                      مراجعة المخرجات
+                    </Link>
+                    <Link
+                      href="/instructor/grading/projects"
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-brand-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
+                    >
+                      <Award className="h-3.5 w-3.5 text-brand-orange" />
+                      تقييم أعمال السنة
+                    </Link>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </DoctorShell>
+  );
+}

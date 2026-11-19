@@ -117,7 +117,7 @@ export function Navbar() {
             })}
             {user?.userRole === 'INSTRUCTOR' && (
               <Link
-                href="/instructor/grading"
+                href="/instructor"
                 className={cn(
                   'text-sm font-semibold whitespace-nowrap transition-all duration-200 py-2 px-3 rounded-xl border border-brand-orange/40 text-brand-orange bg-orange-50/80 hover:bg-brand-orange hover:text-white',
                   pathname.startsWith('/instructor') && 'bg-brand-orange text-white'
@@ -215,7 +215,7 @@ export function Navbar() {
                         <div className="p-1.5">
                           {user?.userRole === 'INSTRUCTOR' && (
                             <Link
-                              href="/instructor/grading"
+                              href="/instructor"
                               className="block px-3 py-2 text-sm text-brand-orange hover:bg-orange-50 rounded-xl transition-colors font-semibold"
                             >
                               {t('nav.doctorDashboard')}
@@ -332,7 +332,7 @@ export function Navbar() {
                   </div>
                   {user?.userRole === 'INSTRUCTOR' && (
                     <Link
-                      href="/instructor/grading"
+                      href="/instructor"
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-between text-sm font-semibold py-3 px-4 rounded-xl bg-orange-50 text-brand-orange hover:bg-orange-100 transition-colors"
                     >

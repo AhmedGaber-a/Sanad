@@ -16,15 +16,27 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const projectId = typeof body?.projectId === 'string' ? body.projectId : '';
   const studentId = typeof body?.studentId === 'string' ? body.studentId : '';
-  const grade = Number(body?.grade);
+  const rawGrade = body?.grade;
   const feedback = typeof body?.feedback === 'string' ? body.feedback.trim().slice(0, 2000) || null : null;
 
   if (!projectId || !studentId) {
     return NextResponse.json({ error: 'بيانات ناقصة' }, { status: 400 });
   }
-  if (!Number.isInteger(grade) || grade < 0 || grade > 20) {
-    return NextResponse.json({ error: 'الدرجة لازم تكون رقم من 0 لـ 20' }, { status: 400 });
+
+  // Strict Evaluation Score Validation (Section 4 & 6):
+  // Accept only valid numeric values within 0-20. Reject values below 0 or above 20 with HTTP 400.
+  // Reject NaN, Infinity, null, and invalid types without silent clamping.
+  if (
+    typeof rawGrade !== 'number' ||
+    !Number.isFinite(rawGrade) ||
+    Number.isNaN(rawGrade) ||
+    !Number.isInteger(rawGrade) ||
+    rawGrade < 0 ||
+    rawGrade > 20
+  ) {
+    return NextResponse.json({ error: 'الدرجة لازم تكون رقم صحيح من 0 لـ 20' }, { status: 400 });
   }
+  const grade = rawGrade;
 
   const scope = await doctorStudentIds(viewer.id);
   if (!scope.has(studentId)) {

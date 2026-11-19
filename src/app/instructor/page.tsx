@@ -1,9 +1,20 @@
 'use client';
 // src/app/instructor/page.tsx
-// لوحة الدكتور الرئيسية: أرقام سريعة، آخر التسليمات، وإجراءات سريعة. كل الأرقام من الداتا الحقيقية.
+// Instructor Dashboard Overview (Section 11.3).
+// Aggregates assigned courses, enrolled students, active submissions, and evaluation status from real backend endpoints.
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowLeftRight, CheckCircle2, Clock, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  CheckCircle2,
+  Clock,
+  Users,
+  BookOpen,
+  FileCheck,
+  FolderKanban,
+  GraduationCap,
+} from 'lucide-react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Avatar, Card, NoticeBar, Pill, studentName, useDoctorGate, type Student } from '@/components/doctor/gradingShared';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -22,7 +33,7 @@ const ICON_TONE = {
   navy: 'bg-brand-navy text-white',
   orange: 'bg-brand-orange text-white',
   blue: 'bg-brand-blue text-white',
-  green: 'bg-emerald-500 text-white',
+  green: 'bg-emerald-600 text-white',
 } as const;
 
 async function getJson(url: string) {
@@ -38,6 +49,7 @@ export default function DoctorDashboardPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [studentCount, setStudentCount] = useState(0);
+  const [coursesCount, setCoursesCount] = useState(0);
   const [rows, setRows] = useState<WorkRow[]>([]);
   const [swapCount, setSwapCount] = useState(0);
 
@@ -46,12 +58,14 @@ export default function DoctorDashboardPage() {
     setLoading(true);
     Promise.all([
       getJson('/api/instructor/students'),
+      getJson('/api/instructor/courses'),
       getJson('/api/instructor/projects?type=SOLO'),
       getJson('/api/instructor/projects?type=TEAM'),
       getJson('/api/instructor/skill-exchanges'),
     ])
-      .then(([students, solo, team, swaps]) => {
+      .then(([students, courses, solo, team, swaps]) => {
         setStudentCount(students.students?.length ?? 0);
+        setCoursesCount(courses.courses?.length ?? 0);
         setRows([...(solo.rows ?? []), ...(team.rows ?? [])]);
         setSwapCount(swaps.swaps?.length ?? 0);
         setError('');
@@ -68,37 +82,59 @@ export default function DoctorDashboardPage() {
     .slice(0, 5);
 
   const stats = [
-    { label: 'الطلبة', value: studentCount, href: '/instructor/students', icon: Users, tone: 'navy' as const },
-    { label: 'بانتظار التقييم', value: pending, href: '/instructor/grading/projects', icon: Clock, tone: 'orange' as const },
-    { label: 'تبادلات مقبولة', value: swapCount, href: '/instructor/grading/skills', icon: ArrowLeftRight, tone: 'blue' as const },
-    { label: 'متقيّمين', value: graded, href: '/instructor/grading/projects', icon: CheckCircle2, tone: 'green' as const },
+    { label: 'المقررات المسندة', value: coursesCount, href: '/instructor/courses', icon: BookOpen, tone: 'navy' as const },
+    { label: 'الطلاب في نطاقك', value: studentCount, href: '/instructor/students', icon: Users, tone: 'blue' as const },
+    { label: 'تسليمات قيد التقييم', value: pending, href: '/instructor/grading/projects', icon: Clock, tone: 'orange' as const },
+    { label: 'مشاريع تم تقييمها', value: graded, href: '/instructor/grading/projects', icon: CheckCircle2, tone: 'green' as const },
   ];
 
   return (
     <DoctorShell>
       {gate ?? (
         <div className="flex flex-col gap-6">
-          <section className="relative overflow-hidden rounded-3xl bg-brand-navy p-6 text-white md:p-8">
+          {/* Welcome Banner */}
+          <section className="relative overflow-hidden rounded-3xl bg-brand-navy p-6 text-white md:p-8 shadow-md">
             <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-brand-orange/30 blur-3xl" />
-            <div className="relative">
-              <p className="text-sm font-semibold text-brand-orange">لوحة الدكتور</p>
-              <h1 className="mt-1 text-2xl font-extrabold md:text-3xl">أهلاً يا دكتور {user?.name}!</h1>
-              <p className="mt-2 max-w-xl text-sm text-slate-300">ده ملخص شغلك في أعمال السنة وتبادل المهارات.</p>
+            <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-brand-orange backdrop-blur">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    البوابة الأكاديمية الرسمية
+                  </span>
+                </div>
+                <h1 className="mt-2 text-2xl font-black md:text-3xl text-white">
+                  أهلاً بك، {user?.name || 'دكتور'}!
+                </h1>
+                <p className="mt-1.5 max-w-xl text-xs md:text-sm text-slate-300 leading-relaxed">
+                  مرحباً بك في مساحة الإشراف والتقييم الأكاديمي. يمكنك من هنا متابعة مشاريع الطلاب، رصد درجات أعمال السنة (20 درجة للمشروع، 10 درجات لتبادل المهارات).
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/instructor/grading/projects"
+                  className="rounded-xl bg-brand-orange px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-brand-orange/90"
+                >
+                  بدء رصد الدرجات
+                </Link>
+              </div>
             </div>
           </section>
 
+          {/* Metric Cards */}
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             {stats.map((s) => {
               const Icon = s.icon;
               return (
                 <Link key={s.label} href={s.href} className="group block focus-visible:outline-none">
                   <Card className="flex items-center gap-4 p-5 transition group-hover:-translate-y-0.5 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-brand-orange">
-                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${ICON_TONE[s.tone]}`}>
+                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${ICON_TONE[s.tone]} shadow-sm`}>
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </span>
-                    <div>
-                      <p className="text-2xl font-extrabold tabular-nums text-brand-navy">{s.value}</p>
-                      <p className="text-xs font-semibold text-slate-500">{s.label}</p>
+                    <div className="min-w-0">
+                      <p className="text-2xl font-black tabular-nums text-brand-navy">{s.value}</p>
+                      <p className="text-xs font-bold text-slate-500 truncate">{s.label}</p>
                     </div>
                   </Card>
                 </Link>
@@ -108,37 +144,56 @@ export default function DoctorDashboardPage() {
 
           {error && <NoticeBar notice={{ type: 'err', text: error }} />}
 
+          {/* Recent Submissions & Quick Actions */}
           <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-brand-navy">آخر التسليمات</h2>
-                <Link href="/instructor/grading/projects" className="flex items-center gap-1 text-sm font-semibold text-brand-orange hover:underline">
-                  عرض الكل <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {/* Recent Deliverables */}
+            <Card className="lg:col-span-2 p-6">
+              <div className="mb-4 flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                  <h2 className="text-base font-extrabold text-brand-navy">أحدث التسليمات الميدانية</h2>
+                  <p className="text-xs text-slate-400">آخر مشاريع تم رفعها من طلاب مقرراتك</p>
+                </div>
+                <Link
+                  href="/instructor/submissions"
+                  className="flex items-center gap-1 text-xs font-bold text-brand-orange hover:underline"
+                >
+                  عرض سجل التسليمات <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
 
-              {loading && <p className="py-6 text-sm text-slate-500">بيتحمل...</p>}
+              {loading && (
+                <div className="py-8 text-center text-xs text-slate-400">جاري تحميل أحدث التسليمات...</div>
+              )}
+
               {!loading && recent.length === 0 && (
-                <p className="py-8 text-center text-sm text-slate-500">مفيش تسليمات لسه.</p>
+                <div className="py-10 text-center">
+                  <FileCheck className="h-10 w-10 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-600">لا توجد تسليمات معلقة</p>
+                  <p className="text-xs text-slate-400 mt-1">ستظهر تسليمات الطلاب فور رفعها على المشاريع المعتمدة.</p>
+                </div>
               )}
 
               <ul className="divide-y divide-slate-100">
                 {recent.map((r) => {
                   const time = formatArabicTimeAgo(r.work.submittedAt);
                   return (
-                    <li key={r.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <li key={r.key} className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-slate-50/50 px-2 rounded-xl transition">
                       <div className="flex min-w-0 items-center gap-3">
                         <Avatar name={studentName(r.student)} size="sm" />
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-text-primary">{studentName(r.student)}</p>
+                          <p className="truncate font-extrabold text-sm text-text-primary">{studentName(r.student)}</p>
                           <p className="truncate text-xs text-slate-500">
-                            {r.project.title} · {r.mode === 'TEAM' ? 'جماعي' : 'فردي'}
+                            {r.project.title} · <span className="text-brand-navy font-semibold">{r.mode === 'TEAM' ? 'مشروع جماعي' : 'حالة فردية'}</span>
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        {r.grade ? <Pill tone="green">متقيّم</Pill> : <Pill tone="amber">بانتظار التقييم</Pill>}
-                        <span className="text-xs text-slate-500">{time.relative}</span>
+                      <div className="flex items-center gap-2">
+                        {r.grade ? (
+                          <Pill tone="green">تم التقييم ({r.grade.grade}/20)</Pill>
+                        ) : (
+                          <Pill tone="amber">بانتظار التقييم</Pill>
+                        )}
+                        <span className="text-[11px] text-slate-400 tabular-nums">{time.relative}</span>
                       </div>
                     </li>
                   );
@@ -146,27 +201,73 @@ export default function DoctorDashboardPage() {
               </ul>
             </Card>
 
-            <Card>
-              <h2 className="text-lg font-extrabold text-brand-navy">إجراءات سريعة</h2>
-              <div className="mt-4 flex flex-col gap-3">
-                <Link
-                  href="/instructor/grading/projects"
-                  className="flex items-center justify-between rounded-xl bg-brand-navy px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
-                >
-                  تقييم المشاريع العملية <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/instructor/grading/skills"
-                  className="flex items-center justify-between rounded-xl bg-brand-orange px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-orange-dark"
-                >
-                  تقييم تبادل المهارات <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/instructor/students"
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-brand-navy transition hover:bg-slate-50"
-                >
-                  عرض الطلبة <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </Link>
+            {/* Quick Actions Panel */}
+            <Card className="p-6 flex flex-col justify-between">
+              <div>
+                <h2 className="text-base font-extrabold text-brand-navy pb-3 border-b border-slate-100">
+                  الإجراءات الأكاديمية السريعة
+                </h2>
+                <div className="mt-4 flex flex-col gap-2.5">
+                  <Link
+                    href="/instructor/grading/projects"
+                    className="flex items-center justify-between rounded-xl bg-brand-navy p-3 text-xs font-bold text-white transition hover:bg-brand-navy/90 shadow-sm"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FolderKanban className="h-4 w-4 text-brand-orange" />
+                      تقييم المشاريع العملية (20 درجة)
+                    </span>
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                  </Link>
+
+                  <Link
+                    href="/instructor/submissions"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FileCheck className="h-4 w-4 text-emerald-600" />
+                      فحص التسليمات والملفات
+                    </span>
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                  </Link>
+
+                  <Link
+                    href="/instructor/grading/skills"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                  >
+                    <span className="flex items-center gap-2">
+                      <ArrowLeftRight className="h-4 w-4 text-blue-600" />
+                      تقييم تبادل المهارات (10 درجات)
+                    </span>
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                  </Link>
+
+                  <Link
+                    href="/instructor/courses"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                  >
+                    <span className="flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 text-slate-600" />
+                      المقررات الدراسية والخطة
+                    </span>
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                  </Link>
+
+                  <Link
+                    href="/instructor/students"
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-slate-600" />
+                      قائمة الطلاب في نطاقك
+                    </span>
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 border border-slate-200/60 leading-relaxed">
+                <p className="font-bold text-slate-700 mb-0.5">ضمان النزاهة الأكاديمية:</p>
+                درجات أعمال السنة ملك حصري لمنظومة التقييم الأكاديمي ولا يمكن لنظام ERP تعديلها آلياً.
               </div>
             </Card>
           </div>

@@ -29,6 +29,35 @@ export async function POST(
       return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 });
     }
 
+    // Approved Project Visibility & Authorization Enforcement
+    if (project.academicOfferingId) {
+      if ((project as any).isPublished === false) {
+        return NextResponse.json({ error: 'عذراً، هذا المشروع الأكاديمي غير منشور بعد.' }, { status: 403 });
+      }
+      const isEnrolled = await prisma.academicEnrollment.findFirst({
+        where: {
+          studentId: authUser.id,
+          offeringId: project.academicOfferingId,
+          status: 'ENROLLED',
+        },
+      });
+      if (!isEnrolled) {
+        return NextResponse.json(
+          { error: 'عذراً، رفع الحلول مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي.' },
+          { status: 403 }
+        );
+      }
+    } else {
+      const isPublished = (project as any).isPublished === true;
+      const isPublic = (project as any).visibility === 'PUBLIC';
+      if (!isPublished || !isPublic) {
+        return NextResponse.json(
+          { error: 'عذراً، هذا المشروع غير متاح للوصول العام للطلاب.' },
+          { status: 403 }
+        );
+      }
+    }
+
     if (project.type !== 'SOLO') {
       return NextResponse.json(
         { error: 'رفع الملفات الفردية مخصص فقط للمشاريع الفردية (SOLO)' },

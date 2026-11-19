@@ -78,7 +78,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password?: string) => Promise<{ success: boolean; error?: string; unverified?: boolean; notRegistered?: boolean; role?: 'STUDENT' | 'INSTRUCTOR' }>;
+  login: (email: string, password?: string) => Promise<{ success: boolean; error?: string; unverified?: boolean; notRegistered?: boolean; mustChangePassword?: boolean; role?: 'STUDENT' | 'INSTRUCTOR' }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (updatedData: Partial<User>) => void;

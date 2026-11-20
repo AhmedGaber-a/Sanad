@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Science – Study Track</title>
+<style>
+  :root{
+    --navy:#1c2b5e; --navy-2:#13204a; --orange:#f97316; --orange-soft:#fff1e6;
+    --green:#22b455; --green-soft:#e6f8ec; --bg:#f4f6fc;
+    --card:#fff; --text:#16224d; --muted:#6b7497; --border:#e8ebf5; --radius:16px;
+    --shadow:0 4px 18px rgba(28,43,94,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+  a{color:inherit;text-decoration:none}
+
+  .sidebar{width:235px;background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:10px;padding:22px 20px;font-weight:700;font-size:19px;line-height:1.1}
+  .brand .logo{width:38px;height:38px;border-radius:12px;background:var(--orange);display:grid;place-items:center;font-weight:800}
+  .nav{list-style:none;margin-top:14px}
+  .nav a{display:block;padding:14px 22px;font-size:15px;color:#dfe5ff}
+  .nav a:hover{background:rgba(255,255,255,.07)}
+  .nav a.active{background:linear-gradient(90deg,#e8691a,#f58a3a);color:#fff;font-weight:600;border-radius:0 10px 10px 0;margin-right:6px}
+
+  .main{flex:1;min-width:0;padding:28px 32px 40px}
+  .crumb{font-size:14px;color:var(--muted);margin-bottom:8px}
+  .crumb a{color:var(--orange);font-weight:600}
+  h1{font-size:32px;font-weight:800;color:var(--navy-2)}
+  .sub{margin-top:6px;color:#3b4672;font-size:16px}
+
+  .track-tag{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:20px;background:var(--orange-soft);color:var(--orange);font-weight:600;font-size:13px}
+
+  .levels{display:grid;gap:20px;margin-top:24px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);padding:22px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+  .card-h h2{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .card-h h2::before{content:"";width:4px;height:22px;background:var(--orange);border-radius:3px}
+  .count{font-size:13px;color:var(--muted);background:#eef1fa;padding:5px 12px;border-radius:20px}
+
+  .semesters{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .sem{background:#f8f9fe;border-radius:12px;padding:16px;border:1px solid var(--border)}
+  .sem h3{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+  .sem h3 span{font-size:12px;color:var(--muted);font-weight:500}
+  .subjects{list-style:none;display:grid;gap:8px}
+  .subjects li{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:15px}
+  .subjects li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--navy);flex-shrink:0}
+  .subjects li.elective::before{background:var(--orange)}
+  .subjects li.humanities::before{background:var(--green)}
+  .subjects li.project::before{background:#8b5cf6}
+  .tag{margin-left:auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:12px;background:var(--orange-soft);color:var(--orange)}
+  .tag.g{background:var(--green-soft);color:#16a34a}
+  .tag.p{background:#efe9ff;color:#7c3aed}
+  .tag.n{background:#eef1fa;color:var(--navy)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:24px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+  @media (max-width:900px){
+    .sidebar{display:none}
+    .main{padding:20px 16px}
+    .semesters{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand"><div class="logo">ES</div><div>Elite<br>Synergy</div></div>
+  <ul class="nav">
+    <li><a href="#">Dashboard</a></li>
+    <li><a href="#">My Courses</a></li>
+    <li><a class="active" href="#">Study Tracks</a></li>
+    <li><a href="#">Students</a></li>
+    <li><a href="#">Projects</a></li>
+    <li><a href="#">Submissions</a></li>
+    <li><a href="#">Announcements</a></li>
+    <li><a href="#">Reports</a></li>
+  </ul>
+</aside>
+
+<main class="main">
+  <div class="crumb"><a href="#">Study Tracks</a> / Computer Science</div>
+  <h1>Computer Science</h1>
+  <p class="sub">Four-level study plan, organized by semester.</p>
+  <span class="track-tag">Sub-track: Computer Science</span>
+
+  <div class="legend">
+    <span><i style="background:var(--navy)"></i>Core subject</span>
+    <span><i style="background:var(--orange)"></i>Elective</span>
+    <span><i style="background:var(--green)"></i>Humanities</span>
+    <span><i style="background:#8b5cf6"></i>Project</span>
+  </div>
+
+  <div class="levels">
+
+    <section class="card">
+      <div class="card-h"><h2>First Level</h2><span class="count">12 subjects</span></div>
+      <div class="semesters">
+        <div class="sem">
+          <h3>Semester 1 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li class="humanities">English Language (1)<span class="tag g">Humanities</span></li>
+            <li>Calculus</li>
+            <li>Physics</li>
+            <li>Computer Science Fundamental</li>
+            <li>Structured Programming</li>
+            <li class="humanities">Humanities 1<span class="tag g">Humanities</span></li>
+          </ul>
+        </div>
+        <div class="sem">
+          <h3>Semester 2 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li class="humanities">Technical Writing<span class="tag g">Humanities</span></li>
+            <li class="humanities">Human Rights and The Fight against Corruption<span class="tag g">Humanities</span></li>
+            <li>Object Oriented Programming</li>
+            <li>Electronics</li>
+            <li class="humanities">Humanities 2<span class="tag g">Humanities</span></li>
+            <li>Discrete Mathematics</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Second Level</h2><span class="count">11 subjects</span></div>
+      <div class="semesters">
+        <div class="sem">
+          <h3>Semester 1 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li>Introduction to Information Systems</li>
+            <li>Data Structures</li>
+            <li>Probability and Statistics and Statistical Analysis</li>
+            <li>Logic Design</li>
+            <li>Linear Algebra</li>
+            <li>Databases 1</li>
+          </ul>
+        </div>
+        <div class="sem">
+          <h3>Semester 2 <span>5 subjects</span></h3>
+          <ul class="subjects">
+            <li>Systems Analysis and Design 1</li>
+            <li>Introduction to Computer Networks</li>
+            <li>Design and Analysis of Algorithms</li>
+            <li>Differential Equations and Transformation</li>
+            <li>Computer Architecture</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Third Level</h2><span class="count">12 subjects</span></div>
+      <div class="semesters">
+        <div class="sem">
+          <h3>Semester 1 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li>Operating Systems</li>
+            <li>Numerical Computing</li>
+            <li>Artificial Intelligence</li>
+            <li>Software Engineering 1</li>
+            <li>Microprocessor and Assembly Language</li>
+            <li class="elective">Elective Subject 1<span class="tag">Elective</span></li>
+          </ul>
+        </div>
+        <div class="sem">
+          <h3>Semester 2 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li>Advanced Computer Networks</li>
+            <li>Information Storage and Management</li>
+            <li>Neural Network</li>
+            <li>Computer Security</li>
+            <li>Computer Graphics</li>
+            <li class="elective">Elective Subject 2<span class="tag">Elective</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Fourth Level</h2><span class="count">12 subjects</span></div>
+      <div class="semesters">
+        <div class="sem">
+          <h3>Semester 1 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li>Image Processing</li>
+            <li>Cloud Computing</li>
+            <li>Machine Learning</li>
+            <li class="elective">Elective Subject 3<span class="tag">Elective</span></li>
+            <li class="humanities">Humanities 3<span class="tag g">Humanities</span></li>
+            <li class="project">Project 1<span class="tag p">Project</span></li>
+          </ul>
+        </div>
+        <div class="sem">
+          <h3>Semester 2 <span>6 subjects</span></h3>
+          <ul class="subjects">
+            <li>Computer Vision</li>
+            <li>Internet of Things</li>
+            <li>Compilers</li>
+            <li class="elective">Elective Subject 4<span class="tag">Elective</span></li>
+            <li class="humanities">Humanities 4<span class="tag g">Humanities</span></li>
+            <li class="project">Project 2<span class="tag p">Project</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+</body>
+</html>

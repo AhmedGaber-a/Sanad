@@ -16,28 +16,138 @@ function getJwtSecret(): string {
 }
 const JWT_EXPIRES_IN = '30d';
 
+export type UserRole = 'STUDENT' | 'INSTRUCTOR';
+
 export interface TokenPayload {
   userId: string;
   email: string;
-  role: string;
-  userRole?: 'STUDENT' | 'INSTRUCTOR';
+  userRole: UserRole;
+  /** Legacy mirror claim for consumers inspecting payload.role */
+  role: UserRole;
   /** User.tokenVersion at sign-in. Tokens issued before a password reset carry an older value. */
   tv?: number;
 }
 
 /**
- * Sign a JWT token for an authenticated user
+ * Sign a JWT token for an authenticated user with a verified system userRole.
  */
-export function signToken(payload: TokenPayload): string {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
+export function signToken(payload: {
+  userId: string;
+  email: string;
+  userRole?: string;
+  role?: string;
+  tv?: number;
+}): string {
+  if (!payload.userId || typeof payload.userId !== 'string' || !payload.userId.trim()) {
+    throw new Error('Cannot sign token without a valid userId');
+  }
+  if (!payload.email || typeof payload.email !== 'string' || !payload.email.trim()) {
+    throw new Error('Cannot sign token without a valid email');
+  }
+
+  const normalizeRole = (role?: string): UserRole | null => {
+    if (!role || typeof role !== 'string') return null;
+    const upper = role.trim().toUpperCase();
+    if (upper === 'STUDENT' || upper === 'INSTRUCTOR') return upper;
+    return null;
+  };
+
+  const userRoleNorm = normalizeRole(payload.userRole);
+  const roleNorm = normalizeRole(payload.role);
+
+  if (payload.userRole && !userRoleNorm) {
+    throw new Error(`Cannot sign token with invalid or unsupported role: ${payload.userRole}`);
+  }
+  if (payload.role && !roleNorm) {
+    throw new Error(`Cannot sign token with invalid or unsupported role: ${payload.role}`);
+  }
+  if (userRoleNorm && roleNorm && userRoleNorm !== roleNorm) {
+    throw new Error(`Cannot sign token with conflicting roles: userRole=${payload.userRole}, role=${payload.role}`);
+  }
+
+  const role: UserRole | null = userRoleNorm || roleNorm;
+  if (!role) {
+    throw new Error('Cannot sign token without a valid role (STUDENT or INSTRUCTOR)');
+  }
+
+  const tokenPayload: TokenPayload = {
+    userId: payload.userId,
+    email: payload.email,
+    userRole: role,
+    role: role,
+    tv: payload.tv,
+  };
+  return jwt.sign(tokenPayload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 }
 
 /**
- * Verify and decode a JWT token
+ * Verify and decode a JWT token.
+ * Rejects missing, invalid, unsupported, or conflicting role claims.
+ * Normalizes valid roles to 'STUDENT' | 'INSTRUCTOR'.
  */
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, getJwtSecret()) as TokenPayload;
+    const decoded = jwt.verify(token, getJwtSecret()) as Record<string, unknown>;
+    if (!decoded || typeof decoded !== 'object') {
+      return null;
+    }
+    const userId = decoded.userId;
+    const email = decoded.email;
+    if (typeof userId !== 'string' || !userId.trim()) {
+      return null;
+    }
+    if (typeof email !== 'string' || !email.trim()) {
+      return null;
+    }
+
+    const normalizeRole = (role: unknown): UserRole | null => {
+      if (typeof role !== 'string') return null;
+      const upper = role.trim().toUpperCase();
+      if (upper === 'STUDENT' || upper === 'INSTRUCTOR') return upper;
+      return null;
+    };
+
+    const hasUserRole = 'userRole' in decoded && decoded.userRole !== undefined && decoded.userRole !== null;
+    const hasRole = 'role' in decoded && decoded.role !== undefined && decoded.role !== null;
+
+    // Reject token if neither role claim is present
+    if (!hasUserRole && !hasRole) {
+      return null;
+    }
+
+    let resolvedUserRole: UserRole | null = null;
+    let resolvedRole: UserRole | null = null;
+
+    if (hasUserRole) {
+      resolvedUserRole = normalizeRole(decoded.userRole);
+      // userRole claim is present but invalid, unparsable, or unsupported (e.g. 'ADMIN', 123, 'SUPERUSER')
+      if (!resolvedUserRole) {
+        return null;
+      }
+    }
+
+    if (hasRole) {
+      resolvedRole = normalizeRole(decoded.role);
+      // role claim is present but invalid or unsupported (e.g. 'Cloud Architect', 'ADMIN')
+      if (!resolvedRole) {
+        return null;
+      }
+    }
+
+    // If both claims are present, they MUST agree
+    if (resolvedUserRole && resolvedRole && resolvedUserRole !== resolvedRole) {
+      return null;
+    }
+
+    const finalRole: UserRole = resolvedUserRole || resolvedRole!;
+
+    return {
+      userId,
+      email,
+      userRole: finalRole,
+      role: finalRole,
+      tv: typeof decoded.tv === 'number' ? decoded.tv : undefined,
+    };
   } catch {
     return null;
   }
@@ -88,6 +198,11 @@ export async function getAuthUser(req: NextRequest) {
   }
   // Tokens issued before tokenVersion existed have no `tv`, which counts as 0.
   if ((payload.tv ?? 0) !== user.tokenVersion) {
+    return null;
+  }
+  // Server-side identity validation: token claim MUST match the actual database userRole.
+  // Protects against role changes during active sessions or mismatched claims.
+  if (payload.userRole !== user.userRole) {
     return null;
   }
   return user;

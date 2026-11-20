@@ -124,6 +124,31 @@ export async function POST(req: NextRequest) {
         throw new Error('المشروع الأكاديمي غير موجود');
       }
 
+      // Approved Project Visibility & Authorization Enforcement
+      if (project.academicOfferingId) {
+        if ((project as any).isPublished === false) {
+          const err = new Error('عذراً، هذا المشروع الأكاديمي غير منشور بعد.');
+          (err as any).status = 403;
+          throw err;
+        }
+        const isEnrolled = await tx.academicEnrollment.findFirst({
+          where: { studentId: authUser.id, offeringId: project.academicOfferingId, status: 'ENROLLED' },
+        });
+        if (!isEnrolled) {
+          const err = new Error('عذراً، إنشاء فرق في هذا المشروع مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي');
+          (err as any).status = 403;
+          throw err;
+        }
+      } else {
+        const isPublished = (project as any).isPublished === true;
+        const isPublic = (project as any).visibility === 'PUBLIC';
+        if (!isPublished || !isPublic) {
+          const err = new Error('عذراً، هذا المشروع غير متاح لإنشاء فرق للطلاب بشكل عام');
+          (err as any).status = 403;
+          throw err;
+        }
+      }
+
       if (project.type !== 'TEAM') {
         throw new Error('هذا المشروع فردي (SOLO) ولا يسمح بإنشاء فرق عمل داخله.');
       }
@@ -197,7 +222,8 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'فشل إنشاء الفريق';
+    const status = (error as any)?.status === 403 ? 403 : 400;
     console.error('Create team error:', message);
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: message }, { status });
   }
 }

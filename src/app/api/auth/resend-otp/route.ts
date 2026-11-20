@@ -1,28 +1,49 @@
-import { randomInt } from 'crypto';
 // src/app/api/auth/resend-otp/route.ts
+import { randomInt } from 'crypto';
 import { NextResponse } from 'next/server';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
-import { ipOverLimit } from '@/lib/services/resetCodes';
-import { isUniversityEmail, normalizeEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMIT_CONFIG,
+} from '@/lib/services/rateLimit';
+import {
+  isUniversityEmail,
+  normalizeEmail,
+  GENERIC_CODE_MESSAGE,
+} from '@/lib/services/studentEmail';
 
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
-    const { email } = await request.json();
+    const ip = clientIp(request.headers);
 
-    if (!email) {
+    // 1. IP-based rate limiting: Prevents email bombing / DoS by automated scripts iterating emails
+    const ipCheck = await checkRateLimit({
+      scope: 'auth:resend-otp:ip',
+      key: ip,
+      limit: RATE_LIMIT_CONFIG.RESEND_OTP_IP.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.RESEND_OTP_IP.windowSeconds,
+    });
+    if (!ipCheck.allowed) {
+      return rateLimitResponse(
+        ipCheck.retryAfter,
+        'تم تجاوز الحد الأقصى لطلبات إعادة الإرسال من هذا الجهاز. يرجى المحاولة لاحقاً.'
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const { email } = body;
+
+    if (!email || typeof email !== 'string') {
       return NextResponse.json({ error: 'البريد الإلكتروني مطلوب' }, { status: 400 });
     }
 
     const trimmedEmail = normalizeEmail(email);
     const genericOk = () => NextResponse.json({ success: true, message: GENERIC_CODE_MESSAGE });
-
-    // Per-IP limit: at most 10 OTP resends per hour to prevent email bombing.
-    if (await ipOverLimit('resend-otp', clientIp(request.headers), 10)) {
-      return genericOk();
-    }
 
     // Non-student addresses and unknown/verified accounts get the same answer and no email.
     if (!isUniversityEmail(trimmedEmail)) return genericOk();
@@ -33,13 +54,29 @@ export async function POST(request: Request) {
 
     if (!user || user.isVerified) return genericOk();
 
-    // Cooldown: a new code can only be requested once a minute. Without this, each resend
-    // creates a fresh token with 0 failed attempts, which would let an attacker keep guessing.
-    const latest = await prisma.verificationToken.findFirst({
-      where: { identifier: trimmedEmail },
-      orderBy: { createdAt: 'desc' },
+    // 2. Cooldown check: a new code can only be requested once every 60 seconds per email.
+    // Checked BEFORE consuming hourly quota so rapid double-clicks do NOT burn the student's 5/hr allowance.
+    let latest = null;
+    try {
+      latest = await prisma.verificationToken.findFirst({
+        where: { identifier: trimmedEmail },
+        orderBy: { createdAt: 'desc' },
+      });
+    } catch {}
+
+    if (latest && Date.now() - latest.createdAt.getTime() < RATE_LIMIT_CONFIG.RESEND_OTP_COOLDOWN_SEC * 1000) {
+      return genericOk();
+    }
+
+    // 3. Per-email hourly rate limiting: Prevents distributed multi-IP attacks targeting one student's inbox
+    const emailCheck = await checkRateLimit({
+      scope: 'auth:resend-otp:email',
+      key: trimmedEmail,
+      limit: RATE_LIMIT_CONFIG.RESEND_OTP_EMAIL.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.RESEND_OTP_EMAIL.windowSeconds,
     });
-    if (latest && Date.now() - latest.createdAt.getTime() < 60 * 1000) {
+    if (!emailCheck.allowed) {
+      // Return non-revealing generic message without sending email, protecting inbox and SMTP quotas
       return genericOk();
     }
 
@@ -63,7 +100,7 @@ export async function POST(request: Request) {
     // Send via Nodemailer using EMAIL_USER and EMAIL_PASS
     try {
       await sendMail({
-            to: trimmedEmail,
+        to: trimmedEmail,
         subject: 'كود تفعيل حسابك الجديد في Elite Synergy',
         html: `
           <div dir="rtl" style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">

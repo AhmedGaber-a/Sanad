@@ -16,12 +16,11 @@ export function isUniversityEmail(email: string): boolean {
   return domain === UNIVERSITY_EMAIL_DOMAIN && /^[a-z0-9._%+-]{1,64}$/.test(local);
 }
 
-// Role comes from the part before @:
-//   digits only (e.g. 20230145@...) -> STUDENT
-//   anything with letters (e.g. ahmed.gaber@...) -> INSTRUCTOR (doctor)
-export function roleForUniversityEmail(email: string): 'STUDENT' | 'INSTRUCTOR' {
-  const local = normalizeEmail(email).split('@')[0] ?? '';
-  return /^\d+$/.test(local) ? 'STUDENT' : 'INSTRUCTOR';
+// Role assignment MUST NOT depend on email patterns (numeric vs alphabetic username).
+// All new registrations default strictly to 'STUDENT'. Instructor roles can only
+// be granted through trusted administrative promotion or provisioning.
+export function roleForUniversityEmail(_email: string): 'STUDENT' | 'INSTRUCTOR' {
+  return 'STUDENT';
 }
 
 // Login only: the university domain, plus any address listed in EXTRA_LOGIN_EMAILS (comma-separated,

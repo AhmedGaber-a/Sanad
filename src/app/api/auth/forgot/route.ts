@@ -5,9 +5,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendMail } from '@/lib/services/mailer';
 import { clientIp } from '@/lib/services/ipRisk';
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMIT_CONFIG,
+} from '@/lib/services/rateLimit';
 import { isLoginAllowed, normalizeEmail } from '@/lib/services/studentEmail';
 import {
-  RESET_COOLDOWN_MS, RESET_CODE_TTL_MS, hashCode, ipOverLimit, newResetCode, resetIdentifier,
+  RESET_COOLDOWN_MS, RESET_CODE_TTL_MS, hashCode, newResetCode, resetIdentifier,
 } from '@/lib/services/resetCodes';
 
 export const dynamic = 'force-dynamic';
@@ -17,23 +22,53 @@ const generic = () => NextResponse.json({ success: true, message: GENERIC_MESSAG
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = clientIp(req.headers);
+
+    // 1. Per-IP rate limit: 10 requests an hour. Over the limit, return HTTP 429 with Retry-After
+    const ipCheck = await checkRateLimit({
+      scope: 'auth:forgot:ip',
+      key: ip,
+      limit: RATE_LIMIT_CONFIG.FORGOT_IP.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.FORGOT_IP.windowSeconds,
+    });
+    if (!ipCheck.allowed) {
+      return rateLimitResponse(
+        ipCheck.retryAfter,
+        'محاولات استعادة كلمة المرور كثيرة جداً من هذا الجهاز. برجاء المحاولة لاحقاً.'
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const email = normalizeEmail(body.email);
-
-    // Per-IP limit: 10 requests an hour. Over the limit, the same generic answer and nothing is sent.
-    if (await ipOverLimit('forgot-ip', clientIp(req.headers), 10)) return generic();
 
     if (!email || !isLoginAllowed(email)) return generic();
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.isVerified) return generic();
 
-    // Cooldown: at most one code per minute per email.
-    const latest = await prisma.verificationToken.findFirst({
-      where: { identifier: resetIdentifier(email) },
-      orderBy: { createdAt: 'desc' },
-    });
+    // 2. Cooldown check: at most one code per minute per email.
+    // Checked BEFORE consuming hourly quota so rapid clicks do NOT exhaust the student's 5/hr quota.
+    let latest = null;
+    try {
+      latest = await prisma.verificationToken.findFirst({
+        where: { identifier: resetIdentifier(email) },
+        orderBy: { createdAt: 'desc' },
+      });
+    } catch {}
+
     if (latest && Date.now() - latest.createdAt.getTime() < RESET_COOLDOWN_MS) return generic();
+
+    // 3. Per-email rate limit: Max 5 reset requests per hour per email (prevents email bombing across multiple IPs)
+    const emailCheck = await checkRateLimit({
+      scope: 'auth:forgot:email',
+      key: email,
+      limit: RATE_LIMIT_CONFIG.FORGOT_EMAIL_LIMIT.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.FORGOT_EMAIL_LIMIT.windowSeconds,
+    });
+    if (!emailCheck.allowed) {
+      // Return non-revealing generic answer without sending mail
+      return generic();
+    }
 
     // Replace older codes so only the newest one can be used.
     await prisma.verificationToken.deleteMany({ where: { identifier: resetIdentifier(email) } });

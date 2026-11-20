@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyErpRequest } from '@/lib/services/erpAuth';
+import { logErpAction } from '@/lib/services/points';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,4 +23,56 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   });
   if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 });
   return NextResponse.json({ student });
+}
+
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  const erp = await verifyErpRequest(req);
+  if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // Only administrators may change roles. Ordinary ERP staff can read but not promote.
+  if (erp.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  try {
+    const body = await req.json();
+    const { userRole } = body;
+
+    if (userRole !== 'STUDENT' && userRole !== 'INSTRUCTOR') {
+      return NextResponse.json(
+        { error: 'Invalid userRole. Must be STUDENT or INSTRUCTOR' },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.user.findUnique({
+      where: { id: params.id },
+      select: { id: true, email: true, userRole: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    // Role changes invalidate active sessions immediately by incrementing tokenVersion
+    const updated = await prisma.user.update({
+      where: { id: params.id },
+      data: {
+        userRole,
+        tokenVersion: { increment: 1 },
+      },
+      select: { id: true, email: true, userRole: true, tokenVersion: true },
+    });
+
+    // Audit log this sensitive administrative role change
+    await logErpAction(erp.actor, 'user.role.update', params.id, {
+      from: existing.userRole,
+      to: userRole,
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `User role successfully updated to ${userRole}`,
+      user: updated,
+    });
+  } catch (error) {
+    console.error('ERP user role update error:', error);
+    return NextResponse.json({ error: 'Failed to update user role' }, { status: 500 });
+  }
 }

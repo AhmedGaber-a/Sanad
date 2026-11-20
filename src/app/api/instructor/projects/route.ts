@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
+import { doctorStudentIds } from '@/lib/services/doctorScope';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,11 +14,141 @@ export async function GET(req: NextRequest) {
   const guard = await requireInstructor(req);
   if (guard.error) return guard.error;
 
-  const type = new URL(req.url).searchParams.get('type') === 'TEAM' ? 'TEAM' : 'SOLO';
+  const url = new URL(req.url);
+  const view = url.searchParams.get('view'); // 'projects' | 'grading' | null
+  const typeParam = url.searchParams.get('type');
+  const type = typeParam === 'TEAM' ? 'TEAM' : 'SOLO';
+  const scope = await doctorStudentIds(guard.viewer.id);
+
+  if (scope.size === 0) {
+    return NextResponse.json({ type, rows: [], projects: [] });
+  }
+
+  const studentIdList = Array.from(scope);
+
+  // If view is 'projects' or 'summary', return aggregate project management data for /instructor/projects
+  if (view === 'projects' || view === 'summary') {
+    // Find all projects that authorized students are participating in (solo or team)
+    const [soloSaved, teamMembers] = await Promise.all([
+      prisma.soloSubmission.findMany({
+        where: { userId: { in: studentIdList }, user: STUDENT_WHERE },
+        include: {
+          project: {
+            select: { id: true, title: true, slug: true, domain: true, type: true, description: true, completionTime: true },
+          },
+        },
+      }),
+      prisma.teamMember.findMany({
+        where: { userId: { in: studentIdList }, user: STUDENT_WHERE, team: { projectId: { not: null } } },
+        include: {
+          team: {
+            include: {
+              project: {
+                select: { id: true, title: true, slug: true, domain: true, type: true, description: true, completionTime: true },
+              },
+              submissions: {
+                select: { id: true, status: true, grade: true },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const projectMap = new Map<string, {
+      id: string;
+      title: string;
+      slug: string;
+      domain: string;
+      type: string;
+      description: string | null;
+      completionTime: string | null;
+      studentIds: Set<string>;
+      teamIds: Set<string>;
+      submissionsCount: number;
+      pendingCount: number;
+      approvedCount: number;
+    }>();
+
+    for (const s of soloSaved) {
+      if (!s.project) continue;
+      if (!projectMap.has(s.project.id)) {
+        projectMap.set(s.project.id, {
+          id: s.project.id,
+          title: s.project.title,
+          slug: s.project.slug,
+          domain: s.project.domain,
+          type: s.project.type,
+          description: s.project.description,
+          completionTime: s.project.completionTime,
+          studentIds: new Set(),
+          teamIds: new Set(),
+          submissionsCount: 0,
+          pendingCount: 0,
+          approvedCount: 0,
+        });
+      }
+      const p = projectMap.get(s.project.id)!;
+      p.studentIds.add(s.userId);
+      p.submissionsCount++;
+      if (s.status === 'PENDING') p.pendingCount++;
+      if (s.status === 'APPROVED') p.approvedCount++;
+    }
+
+    for (const tm of teamMembers) {
+      const proj = tm.team?.project;
+      if (!proj) continue;
+      if (!projectMap.has(proj.id)) {
+        projectMap.set(proj.id, {
+          id: proj.id,
+          title: proj.title,
+          slug: proj.slug,
+          domain: proj.domain,
+          type: proj.type,
+          description: proj.description,
+          completionTime: proj.completionTime,
+          studentIds: new Set(),
+          teamIds: new Set(),
+          submissionsCount: 0,
+          pendingCount: 0,
+          approvedCount: 0,
+        });
+      }
+      const p = projectMap.get(proj.id)!;
+      p.studentIds.add(tm.userId);
+      p.teamIds.add(tm.team.id);
+      for (const sub of (tm.team.submissions || [])) {
+        p.submissionsCount++;
+        if (sub.status === 'PENDING') p.pendingCount++;
+        if (sub.status === 'APPROVED') p.approvedCount++;
+      }
+    }
+
+    const projectsList = Array.from(projectMap.values()).map((p) => ({
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      domain: p.domain,
+      type: p.type,
+      description: p.description,
+      completionTime: p.completionTime,
+      activeStudentsCount: p.studentIds.size,
+      activeTeamsCount: p.teamIds.size,
+      submissionsCount: p.submissionsCount,
+      pendingCount: p.pendingCount,
+      approvedCount: p.approvedCount,
+    }));
+
+    return NextResponse.json({ projects: projectsList, total: projectsList.length });
+  }
 
   if (type === 'SOLO') {
+    // Scoped strictly at database level to authorized students
     const subs = await prisma.soloSubmission.findMany({
-      where: { user: STUDENT_WHERE },
+      where: {
+        userId: { in: studentIdList },
+        user: STUDENT_WHERE,
+      },
       select: {
         name: true,
         url: true,
@@ -60,9 +191,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ type, rows });
   }
 
-  // TEAM: every member of a team that works on a project.
+  // TEAM: every member of a team that works on a project, scoped strictly to authorized students
   const members = await prisma.teamMember.findMany({
-    where: { user: STUDENT_WHERE, team: { projectId: { not: null } } },
+    where: {
+      userId: { in: studentIdList },
+      user: STUDENT_WHERE,
+      team: { projectId: { not: null } },
+    },
     select: {
       user: { select: STUDENT_FIELDS },
       team: {

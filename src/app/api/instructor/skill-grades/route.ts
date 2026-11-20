@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor } from '@/lib/services/instructorAuth';
+import { doctorStudentIds } from '@/lib/services/doctorScope';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,14 +16,31 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const swapId = typeof body?.swapId === 'string' ? body.swapId : '';
   const studentId = typeof body?.studentId === 'string' ? body.studentId : '';
-  const grade = Number(body?.grade);
+  const rawGrade = body?.grade;
   const feedback = typeof body?.feedback === 'string' ? body.feedback.trim().slice(0, 2000) || null : null;
 
   if (!swapId || !studentId) {
     return NextResponse.json({ error: 'بيانات ناقصة' }, { status: 400 });
   }
-  if (!Number.isInteger(grade) || grade < 0 || grade > 10) {
-    return NextResponse.json({ error: 'الدرجة لازم تكون رقم من 0 لـ 10' }, { status: 400 });
+
+  // Strict Evaluation Score Validation (Section 4 & 6):
+  // Explicitly enforce 0-10 rejection for Skill Exchange. Reject values below 0 or above 10 with HTTP 400.
+  // Reject NaN, Infinity, null, and invalid types without silent clamping.
+  if (
+    typeof rawGrade !== 'number' ||
+    !Number.isFinite(rawGrade) ||
+    Number.isNaN(rawGrade) ||
+    !Number.isInteger(rawGrade) ||
+    rawGrade < 0 ||
+    rawGrade > 10
+  ) {
+    return NextResponse.json({ error: 'الدرجة لازم تكون رقم صحيح من 0 لـ 10' }, { status: 400 });
+  }
+  const grade = rawGrade;
+
+  const scope = await doctorStudentIds(viewer.id);
+  if (!scope.has(studentId)) {
+    return NextResponse.json({ error: 'الطالب ده مش في شعبك' }, { status: 403 });
   }
 
   const swap = await prisma.skillSwap.findUnique({

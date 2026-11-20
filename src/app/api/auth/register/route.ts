@@ -1,18 +1,37 @@
-import { randomInt } from 'crypto';
 // src/app/api/auth/register/route.ts
+import { randomInt } from 'crypto';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
-import { ipOverLimit } from '@/lib/services/resetCodes';
 import { AvatarType } from '@prisma/client';
-import { isUniversityEmail, normalizeEmail, roleForUniversityEmail, GENERIC_AUTH_ERROR, GENERIC_CODE_MESSAGE } from '@/lib/services/studentEmail';
-
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMIT_CONFIG,
+} from '@/lib/services/rateLimit';
+import { isUniversityEmail, normalizeEmail, roleForUniversityEmail } from '@/lib/services/studentEmail';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const ip = clientIp(request.headers);
+
+    // Rate Limiting (SEC-02): Prevent automated account creation spam by IP
+    const ipCheck = await checkRateLimit({
+      scope: 'auth:register:ip',
+      key: ip,
+      limit: RATE_LIMIT_CONFIG.REGISTER_IP.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.REGISTER_IP.windowSeconds,
+    });
+    if (!ipCheck.allowed) {
+      return rateLimitResponse(
+        ipCheck.retryAfter,
+        'تم تجاوز عدد محاولات التسجيل المسموح بها من هذا الجهاز. برجاء المحاولة لاحقاً.'
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
     const {
       name,
       fullName,
@@ -33,15 +52,15 @@ export async function POST(request: Request) {
       priorProjects = [],
     } = body;
 
-    const trimmedEmail = normalizeEmail(email);
-
-    // Per-IP limit: at most 10 registration attempts per hour.
-    if (await ipOverLimit('register-ip', clientIp(request.headers), 10)) {
+    // Security check: users cannot assign or elevate their userRole through registration requests
+    if (body.userRole !== undefined && body.userRole !== 'STUDENT') {
       return NextResponse.json(
-        { error: 'محاولات تسجيل كثيرة من هذا الجهاز، يرجى المحاولة بعد ساعة.' },
-        { status: 429 }
+        { error: 'لا يمكن تحديد أو تعديل صلاحيات الحساب أثناء التسجيل' },
+        { status: 403 }
       );
     }
+
+    const trimmedEmail = normalizeEmail(email);
 
     // 1. Only student addresses. Same generic error as any other bad input, so the rule is not revealed.
     if (!isUniversityEmail(trimmedEmail)) {
@@ -55,39 +74,45 @@ export async function POST(request: Request) {
       );
     }
 
+    const uniformSuccessResponse = () =>
+      NextResponse.json(
+        {
+          success: true,
+          message: 'تم إنشاء الحساب بنجاح. برجاء مراجعة بريدك الجامعي لتفعيل الحساب.',
+          redirectUrl: `/auth/verify?email=${encodeURIComponent(trimmedEmail)}`,
+        },
+        { status: 201 }
+      );
+
     // 2. Ensure email is not already registered
     const existingUser = await prisma.user.findUnique({ where: { email: trimmedEmail } });
     if (existingUser) {
       if (existingUser.isVerified) {
-        // Same answer as a new sign-up, so the response does not reveal that the account exists.
-        return NextResponse.json(
-          {
-            success: true,
-            message: 'تم إنشاء الحساب بنجاح. برجاء مراجعة بريدك الجامعي لتفعيل الحساب.',
-            redirectUrl: `/auth/verify?email=${encodeURIComponent(trimmedEmail)}`,
-          },
-          { status: 201 }
-        );
+        // Uniform answer: identical to a new sign-up, so the response does not reveal that the account already exists.
+        return uniformSuccessResponse();
       } else {
-        // Cooldown: a fresh code at most once a minute (prevents mail flooding and guess resets).
+        // Cooldown check (at most one code per minute) before burning hourly quota
         const lastToken = await prisma.verificationToken.findFirst({
           where: { identifier: trimmedEmail },
           orderBy: { createdAt: 'desc' },
         });
-        if (lastToken && Date.now() - lastToken.createdAt.getTime() < 60 * 1000) {
-          return NextResponse.json(
-            {
-              success: true,
-              message: 'تم إنشاء الحساب بنجاح. برجاء مراجعة بريدك الجامعي لتفعيل الحساب.',
-              redirectUrl: `/auth/verify?email=${encodeURIComponent(trimmedEmail)}`,
-            },
-            { status: 201 }
-          );
+        if (lastToken && Date.now() - lastToken.createdAt.getTime() < RATE_LIMIT_CONFIG.REGISTER_EMAIL_COOLDOWN_SEC * 1000) {
+          return uniformSuccessResponse();
+        }
+
+        // Hourly limit: a fresh code at most 5 per hour (prevents mail flooding)
+        const emailCheck = await checkRateLimit({
+          scope: 'auth:resend-otp:email',
+          key: trimmedEmail,
+          limit: RATE_LIMIT_CONFIG.RESEND_OTP_EMAIL.limit,
+          windowSeconds: RATE_LIMIT_CONFIG.RESEND_OTP_EMAIL.windowSeconds,
+        });
+        if (!emailCheck.allowed) {
+          return uniformSuccessResponse();
         }
 
         // Not verified yet: the owner of this email still has to confirm with the code below,
         // so the newest submission replaces the stale one (gender, year, college, password...).
-        // Otherwise an old draft silently wins and the student sees the wrong avatar/data.
         await prisma.user.update({
           where: { id: existingUser.id },
           data: {
@@ -108,11 +133,11 @@ export async function POST(request: Request) {
             avatarType: (avatarType === 'female' || avatarType === 'hijab' || avatarType === 'niqab')
               ? AvatarType.female
               : AvatarType.male,
+            userRole: 'STUDENT',
           },
         });
 
-        // If user registered but never verified, we can refresh OTP
-        // Clean old tokens
+        // Clean old tokens and issue fresh OTP
         await prisma.verificationToken.deleteMany({ where: { identifier: trimmedEmail } });
         const otp = randomInt(100000, 1000000).toString();
         const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -138,13 +163,7 @@ export async function POST(request: Request) {
           console.error('Failed to send verification email via Nodemailer:', mailErr);
         }
 
-        return NextResponse.json(
-          {
-            message: 'تم إعادة إرسال كود التفعيل إلى بريدك الجامعي.',
-            redirectUrl: `/auth/verify?email=${encodeURIComponent(trimmedEmail)}`,
-          },
-          { status: 200 }
-        );
+        return uniformSuccessResponse();
       }
     }
 
@@ -173,6 +192,8 @@ export async function POST(request: Request) {
         avatarType: (avatarType === 'female' || avatarType === 'hijab' || avatarType === 'niqab')
           ? AvatarType.female
           : AvatarType.male,
+        // Role assignment: All new registrations default strictly to STUDENT.
+        // Instructor privileges cannot be obtained automatically.
         userRole: roleForUniversityEmail(trimmedEmail),
         isVerified: false,
         priorProjects: {
@@ -207,7 +228,7 @@ export async function POST(request: Request) {
     // 5. Send OTP via Nodemailer
     try {
       await sendMail({
-            to: trimmedEmail,
+        to: trimmedEmail,
         subject: 'كود تفعيل حسابك في Elite Synergy',
         html: `
           <div dir="rtl" style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
@@ -222,14 +243,7 @@ export async function POST(request: Request) {
       console.error('Failed to send verification email via Nodemailer:', mailErr);
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'تم إنشاء الحساب بنجاح. برجاء مراجعة بريدك الجامعي لتفعيل الحساب.',
-        redirectUrl: `/auth/verify?email=${encodeURIComponent(trimmedEmail)}`,
-      },
-      { status: 201 }
-    );
+    return uniformSuccessResponse();
   } catch (error) {
     console.error('Registration Error:', error);
     return NextResponse.json({ error: 'حدث خطأ أثناء إنشاء الحساب' }, { status: 500 });

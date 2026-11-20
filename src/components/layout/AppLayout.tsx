@@ -45,6 +45,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, isLoading, user, pathname, router, mounted])
 
+  // Doctors (INSTRUCTOR) have their own area. Any student page sends them to the doctor dashboard.
+  const isInstructor = !!user && user.userRole === 'INSTRUCTOR'
+  const isDoctorArea = pathname.startsWith('/instructor')
+  const isAuthOrLegal = pathname.startsWith('/auth/') || pathname === '/privacy' || pathname === '/terms'
+
+  useEffect(() => {
+    if (mounted && !isLoading && isInstructor && !isDoctorArea && !isAuthOrLegal) {
+      router.replace('/instructor')
+    }
+  }, [mounted, isLoading, isInstructor, isDoctorArea, isAuthOrLegal, router])
+
   // Wait for hydration (localStorage is only readable on the client).
   if (!mounted) return null
   const isPublic = PUBLIC_ROUTES.includes(pathname) || pathname.startsWith('/assets') || pathname.startsWith('/auth/verify')
@@ -53,8 +64,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (isLoading && !isPublic) return null
   if (!isAuthenticated && !user && !isPublic) return null
 
-  // Instructor routes render DoctorShell directly without student Navbar and Footer
-  if (pathname.startsWith('/instructor')) {
+  // Doctors never see the student Navbar or Footer. Instructor routes render DoctorShell directly.
+  if (isInstructor || isDoctorArea) {
     return <main className="min-h-screen">{children}</main>
   }
 

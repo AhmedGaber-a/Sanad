@@ -13,7 +13,7 @@ function getAi(): GoogleGenAI | null {
 }
 
 // Default model as specified: gemini-2.5-flash
-export const GEMINI_MODEL = 'gemini-2.5-flash';
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 // ─── Interfaces & Types ────────────────────────────────────────────────────────
 
@@ -189,7 +189,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
 `;
 
   const client = getAi();
-  if (!client) {
+  if (!client || process.env.NODE_ENV === 'test') {
     return generateFallbackTeamMatch(student, teams);
   }
 
@@ -217,7 +217,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
 export async function generateProjectPlan(
   projectData: ProjectBreakdownInput
 ): Promise<ProjectBreakdownResult> {
-  if (!process.env.GEMINI_API_KEY) {
+  if (!process.env.GEMINI_API_KEY || process.env.NODE_ENV === 'test') {
     return generateFallbackProjectBreakdown(projectData);
   }
 

@@ -13,6 +13,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
+import { DualEvaluationDisplay } from '@/components/project/DualEvaluationDisplay';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
@@ -552,6 +553,9 @@ export default function ProjectWorkspacePage() {
                     </span>
                   )}
                 </div>
+
+                {/* Dual Independent Evaluation System (Section 6) */}
+                <DualEvaluationDisplay projectId={project.id} />
               </div>
 
               {/* Header Action Button for TEAM */}
@@ -672,6 +676,11 @@ export default function ProjectWorkspacePage() {
                         </ul>
                       </div>
                     )}
+
+                    {/* Dual Independent Evaluation System (Section 6) */}
+                    <div className="pt-4 border-t border-gray-100">
+                      <DualEvaluationDisplay projectId={project.id} />
+                    </div>
                   </div>
                 )}
 
@@ -922,6 +931,11 @@ export default function ProjectWorkspacePage() {
                         </ul>
                       </div>
                     )}
+
+                    {/* Dual Independent Evaluation System (Section 6) */}
+                    <div className="pt-4 border-t border-gray-100">
+                      <DualEvaluationDisplay projectId={project.id} />
+                    </div>
                   </div>
                 </div>
 
@@ -1021,6 +1035,11 @@ export default function ProjectWorkspacePage() {
                         ))}
                       </div>
                     )}
+
+                    {/* Dual Independent Evaluation System (Section 6) */}
+                    <div className="pt-4 border-t border-gray-100">
+                      <DualEvaluationDisplay projectId={project.id} />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1082,6 +1101,9 @@ export default function ProjectWorkspacePage() {
                     </div>
                   )}
                 </div>
+
+                {/* Dual Independent Evaluation System (Section 6) */}
+                <DualEvaluationDisplay projectId={project.id} />
               </div>
 
               {/* Right Col: Direct Solo Workspace & Deliverable Submission */}
@@ -1184,6 +1206,9 @@ export default function ProjectWorkspacePage() {
                     </div>
                   )}
                 </div>
+
+                {/* Dual Independent Evaluation System (Section 6) */}
+                <DualEvaluationDisplay projectId={project.id} />
               </div>
             </div>
           </div>

@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
 import { validateTextContent } from '@/lib/utils/sanitize';
+import { communityFileSrc } from '@/lib/utils/communityUpload';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,59 @@ export async function GET(
       return NextResponse.json({ error: 'Team not found' }, { status: 404 });
     }
 
+    if (!authUser) {
+      return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً للوصول إلى تفاصيل الفريق' }, { status: 401 });
+    }
+
+    // Team and File Authorization Scoping
+    if (authUser.userRole === 'STUDENT') {
+      const isMember = team.members.some((m) => m.userId === currentUserId);
+      if (!isMember && team.project) {
+        if (team.project.academicOfferingId) {
+          if ((team.project as any).isPublished === false) {
+            return NextResponse.json({ error: 'عذراً، هذا المشروع غير منشور بعد.' }, { status: 403 });
+          }
+          const isEnrolled = await prisma.academicEnrollment.findFirst({
+            where: {
+              studentId: currentUserId,
+              offeringId: team.project.academicOfferingId,
+              status: 'ENROLLED',
+            },
+          });
+          if (!isEnrolled) {
+            return NextResponse.json(
+              { error: 'عذراً، لا تملك صلاحية الوصول إلى ملفات هذا الفريق أو هذا المشروع.' },
+              { status: 403 }
+            );
+          }
+        } else {
+          const isPublished = (team.project as any).isPublished === true;
+          const isPublic = (team.project as any).visibility === 'PUBLIC';
+          if (!isPublished || !isPublic) {
+            return NextResponse.json(
+              { error: 'عذراً، هذا المشروع وملفاته غير متاحة للوصول العام.' },
+              { status: 403 }
+            );
+          }
+        }
+      }
+    } else if (authUser.userRole === 'INSTRUCTOR') {
+      if (team.project?.academicOfferingId) {
+        const isAssigned = await prisma.academicOffering.findFirst({
+          where: {
+            id: team.project.academicOfferingId,
+            instructorId: currentUserId,
+          },
+        });
+        if (!isAssigned) {
+          return NextResponse.json(
+            { error: 'غير مصرح: هذا الفريق مرتبط بمشروع مسند لمشرف أكاديمي آخر.' },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     const members = team.members.map((m) => ({
       userId: m.userId,
       name: m.user.name,
@@ -75,7 +129,7 @@ export async function GET(
       uploadedBy: file.uploadedBy.name,
       time: new Date(file.createdAt).toLocaleDateString(),
       type: file.type,
-      url: file.url,
+      url: file.url ? (communityFileSrc(file.url) || file.url) : null,
     }));
 
     return NextResponse.json({

@@ -4,8 +4,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMIT_CONFIG,
+} from '@/lib/services/rateLimit';
 import { isLoginAllowed, normalizeEmail } from '@/lib/services/studentEmail';
-import { RESET_MAX_WRONG, hashCode, ipOverLimit, resetIdentifier } from '@/lib/services/resetCodes';
+import { RESET_MAX_WRONG, hashCode, resetIdentifier } from '@/lib/services/resetCodes';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,14 +18,23 @@ const BAD_CODE = 'الكود غير صحيح أو منتهي';
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = clientIp(req.headers);
+
+    // 1. Per-IP rate limiting: 30 attempts per hour
+    const ipCheck = await checkRateLimit({
+      scope: 'auth:reset:ip',
+      key: ip,
+      limit: RATE_LIMIT_CONFIG.RESET_IP.limit,
+      windowSeconds: RATE_LIMIT_CONFIG.RESET_IP.windowSeconds,
+    });
+    if (!ipCheck.allowed) {
+      return rateLimitResponse(ipCheck.retryAfter, 'محاولات كتير من جهازك، حاول بعد ساعة');
+    }
+
     const body = await req.json().catch(() => ({}));
     const email = normalizeEmail(body.email);
     const code = typeof body.code === 'string' ? body.code.trim() : String(body.code ?? '').trim();
     const password = typeof body.password === 'string' ? body.password : '';
-
-    if (await ipOverLimit('reset-ip', clientIp(req.headers), 30)) {
-      return NextResponse.json({ error: 'محاولات كتير من جهازك، حاول بعد ساعة' }, { status: 429 });
-    }
 
     if (!email || !isLoginAllowed(email) || !/^\d{6}$/.test(code)) {
       return NextResponse.json({ error: BAD_CODE }, { status: 400 });
@@ -62,7 +76,7 @@ export async function POST(req: NextRequest) {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 } },
+        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 }, mustChangePassword: false },
       }),
       prisma.verificationToken.deleteMany({ where: { identifier } }),
       prisma.loginAttempt.deleteMany({ where: { email } }),

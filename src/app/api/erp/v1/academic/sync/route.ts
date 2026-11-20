@@ -263,7 +263,7 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        const groupName = o.groupName ?? 'شعبة 1';
+        const groupName = o.groupName ?? 'عام';
         const existingOffering = await tx.academicOffering.findUnique({
           where: {
             courseId_academicYear_term_groupName: {

@@ -25,6 +25,7 @@ type Student = {
   id: string;
   name: string;
   fullName: string;
+  universityId: string | null;
   college: string;
   academicYear: number | null;
   specialty: string;
@@ -72,6 +73,7 @@ function StudentListContent() {
       const displayName = s.fullName || s.name || '';
       const matchSearch =
         displayName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (s.universityId ?? '').includes(searchTerm.trim()) ||
         s.college.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.specialty.toLowerCase().includes(searchTerm.toLowerCase());
       const matchYear = selectedYear === 'ALL' || s.academicYear === selectedYear;
@@ -195,6 +197,18 @@ function StudentListContent() {
                         </Pill>
                       </div>
 
+                      {/* Student number (رقم الطالب) */}
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-brand-navy/15 bg-brand-navy/5 px-3 py-2">
+                        <span className="text-xs font-bold text-slate-500">رقم الطالب</span>
+                        {s.universityId ? (
+                          <span className="font-mono text-sm font-black tracking-wider text-brand-navy tabular-nums select-all" dir="ltr">
+                            {s.universityId}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-amber-600">غير مسجل</span>
+                        )}
+                      </div>
+
                       {/* Academic Specialty */}
                       <div className="mt-3 text-xs text-slate-600 flex items-center gap-1.5">
                         <GraduationCap className="h-3.5 w-3.5 text-brand-orange shrink-0" />
@@ -221,7 +235,7 @@ function StudentListContent() {
                     {/* Bottom Action */}
                     <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                       <span className="text-[11px] font-bold text-slate-400">
-                        طالب معتمد في شعبة رسمية
+                        طالب معتمد رسمياً
                       </span>
                     </div>
                   </Card>

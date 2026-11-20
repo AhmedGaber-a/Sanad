@@ -26,9 +26,30 @@ export async function GET(
         isVerified: true,
         userRole: 'STUDENT',
       },
-      include: {
-        priorProjects: true,
-        platformProjects: true,
+      select: {
+        id: true,
+        name: true,
+        fullName: true,
+        discipline: true,
+        specialty: true,
+        college: true,
+        avatar: true,
+        avatarType: true,
+        skills: true,
+        bio: true,
+        points: true,
+        matchScore: true,
+        availableForSwaps: true,
+        availableForProjects: true,
+        priorProjects: {
+          take: 25,
+          select: {
+            id: true,
+            title: true,
+            skill: true,
+            desc: true,
+          },
+        },
       },
     });
 
@@ -64,7 +85,10 @@ export async function GET(
       })),
     };
 
-    return NextResponse.json({ peer });
+    return NextResponse.json(
+      { peer },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Fetch peer error:', error);
     return NextResponse.json({ error: 'Failed to fetch peer details' }, { status: 500 });

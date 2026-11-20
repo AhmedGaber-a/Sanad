@@ -116,11 +116,27 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
 
-    // Security check: users cannot modify their own userRole
+    // Security check (F-14 / F-17): users cannot modify protected role or official academic fields
     if (body.userRole !== undefined && body.userRole !== authUser.userRole) {
       return NextResponse.json({ error: 'لا يمكن تعديل صلاحيات الحساب' }, { status: 403 });
+    }
+    if (body.universityId !== undefined && body.universityId !== authUser.universityId) {
+      return NextResponse.json({ error: 'لا يمكن تعديل الرقم الجامعي يدوياً' }, { status: 403 });
+    }
+    if (body.academicYear !== undefined && body.academicYear !== authUser.academicYear) {
+      return NextResponse.json({ error: 'لا يمكن تعديل السنة الدراسية من هذا المسار' }, { status: 403 });
+    }
+    if (
+      authUser.userRole === 'STUDENT' &&
+      ((body.college !== undefined && body.college !== authUser.college) ||
+        (body.discipline !== undefined && body.discipline !== authUser.discipline && body.discipline !== authUser.college))
+    ) {
+      return NextResponse.json(
+        { error: 'لا يمكن تعديل الكلية أو القسم الأكاديمي يدوياً. يتم التحديث فقط عبر السجلات الرسمية.' },
+        { status: 403 }
+      );
     }
 
     const { action } = body;
@@ -128,15 +144,20 @@ export async function PATCH(req: NextRequest) {
     // Sub-action: Add a prior project
     if (action === 'add_prior_project' || body.priorProject) {
       const proj = body.priorProject || body;
+      const rawPriorUrl = proj.fileUrl;
+      const safePriorUrl = sanitizeSafeUrl(rawPriorUrl);
+      if (rawPriorUrl !== undefined && rawPriorUrl !== null && rawPriorUrl !== '' && !safePriorUrl) {
+        return NextResponse.json({ error: 'رابط ملف المشروع غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+      }
       const createdProject = await prisma.priorProject.create({
         data: {
           userId: authUser.id,
-          title: proj.title || 'Untitled Project',
-          desc: proj.desc || proj.description || '',
-          skill: proj.skill || 'General',
-          emoji: proj.emoji || '💼',
-          uploadDate: proj.uploadDate || new Date().toISOString().split('T')[0],
-          fileUrl: sanitizeSafeUrl(proj.fileUrl),
+          title: typeof proj.title === 'string' && proj.title.trim() ? proj.title.trim().slice(0, 160) : 'Untitled Project',
+          desc: typeof (proj.desc || proj.description) === 'string' ? (proj.desc || proj.description).trim().slice(0, 2000) : '',
+          skill: typeof proj.skill === 'string' && proj.skill.trim() ? proj.skill.trim().slice(0, 80) : 'General',
+          emoji: typeof proj.emoji === 'string' && proj.emoji.trim() ? proj.emoji.trim().slice(0, 8) : '💼',
+          uploadDate: typeof proj.uploadDate === 'string' ? proj.uploadDate.slice(0, 32) : new Date().toISOString().split('T')[0],
+          fileUrl: safePriorUrl,
           source: 'profile_upload',
         },
       });
@@ -145,9 +166,9 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Sub-action: Add a single skill
-    if (action === 'add_skill' && body.skill) {
+    if (action === 'add_skill' && typeof body.skill === 'string' && body.skill.trim()) {
       const currentSkills = authUser.skills || [];
-      const trimmedSkill = body.skill.trim();
+      const trimmedSkill = body.skill.trim().slice(0, 80);
       if (!currentSkills.includes(trimmedSkill)) {
         await prisma.user.update({
           where: { id: authUser.id },
@@ -161,7 +182,11 @@ export async function PATCH(req: NextRequest) {
 
     // Sub-action: Upload / Update CV
     if (action === 'update_cv' || body.resumeUrl !== undefined) {
-      const safeResumeUrl = sanitizeSafeUrl(body.resumeUrl || body.cvUrl);
+      const rawCvUrl = body.resumeUrl !== undefined ? body.resumeUrl : body.cvUrl;
+      const safeResumeUrl = sanitizeSafeUrl(rawCvUrl);
+      if (rawCvUrl !== undefined && rawCvUrl !== null && rawCvUrl !== '' && !safeResumeUrl) {
+        return NextResponse.json({ error: 'رابط السيرة الذاتية غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+      }
       const updated = await prisma.user.update({
         where: { id: authUser.id },
         data: {
@@ -172,6 +197,19 @@ export async function PATCH(req: NextRequest) {
     }
 
     const avatarValue = body.avatar !== undefined ? body.avatar : body.avatarUrl;
+    let validatedAvatar: string | null | undefined = undefined;
+    if (avatarValue !== undefined) {
+      if (!avatarValue) {
+        validatedAvatar = null;
+      } else {
+        const safeAvatar = sanitizeSafeUrl(avatarValue);
+        if (!safeAvatar) {
+          return NextResponse.json({ error: 'رابط الصورة الشخصية غير صالح أو غير آمن' }, { status: 400 });
+        }
+        validatedAvatar = safeAvatar;
+      }
+    }
+
     // Strictly normalize AvatarType to base categories: 'male' or 'female'
     let avatarTypeValue: 'male' | 'female' | undefined = undefined;
     if (body.avatarType !== undefined) {
@@ -182,8 +220,8 @@ export async function PATCH(req: NextRequest) {
 
     // Sub-action: Update avatar / profile picture
     if (action === 'update_avatar') {
-      const updateData: { avatar?: string | null; avatarType?: any } = {};
-      if (avatarValue !== undefined) updateData.avatar = avatarValue ? avatarValue : null;
+      const updateData: { avatar?: string | null; avatarType?: 'male' | 'female' } = {};
+      if (validatedAvatar !== undefined) updateData.avatar = validatedAvatar;
       if (avatarTypeValue !== undefined) updateData.avatarType = avatarTypeValue;
 
       const updated = await prisma.user.update({
@@ -211,26 +249,47 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    // Standard profile fields update
+    // Validate socialLinks URLs if supplied
+    let sanitizedSocialLinks: Record<string, string> | undefined = undefined;
+    if (body.socialLinks !== undefined) {
+      if (body.socialLinks && typeof body.socialLinks === 'object' && !Array.isArray(body.socialLinks)) {
+        sanitizedSocialLinks = {};
+        for (const [key, val] of Object.entries(body.socialLinks as Record<string, unknown>)) {
+          const cleanKey = key.trim().slice(0, 40);
+          if (!cleanKey || val === null || val === undefined || val === '') continue;
+          const safeLink = sanitizeSafeUrl(val);
+          if (!safeLink) {
+            return NextResponse.json(
+              { error: `رابط التواصل (${cleanKey}) غير صالح أو يحتوي على بروتوكول غير آمن` },
+              { status: 400 }
+            );
+          }
+          sanitizedSocialLinks[cleanKey] = safeLink;
+        }
+      } else if (body.socialLinks === null) {
+        sanitizedSocialLinks = {};
+      } else {
+        return NextResponse.json({ error: 'صيغة روابط التواصل غير صالحة' }, { status: 400 });
+      }
+    }
+
+    // Standard profile fields update (protected academic fields intentionally excluded for students)
     const updatedUser = await prisma.user.update({
       where: { id: authUser.id },
       data: {
-        avatar: avatarValue !== undefined ? (avatarValue ? avatarValue : null) : undefined,
+        avatar: validatedAvatar,
         avatarType: avatarTypeValue,
-        name: body.name !== undefined ? body.name : undefined,
-        fullName: body.fullName !== undefined ? body.fullName : undefined,
-        specialty: body.specialty !== undefined ? body.specialty : undefined,
-        college: body.college !== undefined ? body.college : undefined,
-        discipline: body.college !== undefined ? body.college : undefined,
+        name: typeof body.name === 'string' ? body.name.trim().slice(0, 120) : undefined,
+        fullName: typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 160) : undefined,
+        specialty: typeof body.specialty === 'string' ? body.specialty.trim().slice(0, 120) : undefined,
         age: body.age !== undefined ? (body.age ? Number(body.age) : null) : undefined,
-        address: body.address !== undefined ? body.address : undefined,
-        bio: body.bio !== undefined ? body.bio : undefined,
-        skills: body.skills !== undefined ? body.skills : undefined,
-        languages: body.languages !== undefined ? body.languages : undefined,
-        toolSkills: body.toolSkills !== undefined ? body.toolSkills : undefined,
-        extraSkills: body.extraSkills !== undefined ? body.extraSkills : undefined,
-        socialLinks: body.socialLinks !== undefined ? body.socialLinks : undefined,
-        resumeUrl: body.resumeUrl !== undefined ? sanitizeSafeUrl(body.resumeUrl) : undefined,
+        address: typeof body.address === 'string' ? body.address.trim().slice(0, 200) : undefined,
+        bio: typeof body.bio === 'string' ? body.bio.trim().slice(0, 2000) : undefined,
+        skills: Array.isArray(body.skills) ? body.skills.filter((s: unknown) => typeof s === 'string').slice(0, 50) : undefined,
+        languages: Array.isArray(body.languages) ? body.languages.filter((s: unknown) => typeof s === 'string').slice(0, 20) : undefined,
+        toolSkills: Array.isArray(body.toolSkills) ? body.toolSkills.filter((s: unknown) => typeof s === 'string').slice(0, 50) : undefined,
+        extraSkills: Array.isArray(body.extraSkills) ? body.extraSkills.filter((s: unknown) => typeof s === 'string').slice(0, 50) : undefined,
+        socialLinks: sanitizedSocialLinks,
       },
       include: {
         priorProjects: true,

@@ -9,13 +9,16 @@ import { Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, ArrowRight } from '
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/context/AuthContext';
+import { safeRedirectPath } from '@/lib/utils/sanitize';
 
 function LoginForm() {
   const { login, user, isLoading: authLoading } = useAuth();
   const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo = safeRedirectPath(rawRedirect, '/');
+  const hasExplicitValidRedirect = !!rawRedirect && safeRedirectPath(rawRedirect, '') !== '';
   const isVerifiedParam = searchParams.get('verified') === 'true';
   const isResetParam = searchParams.get('reset') === 'true';
 
@@ -32,10 +35,9 @@ function LoginForm() {
   // replace() (not push) keeps this page out of the browser history, so Back does not return here.
   useEffect(() => {
     if (authLoading || !user || isVerifiedParam || isResetParam) return;
-    const explicit = !!searchParams.get('redirect');
-    const dest = user.userRole === 'INSTRUCTOR' && !explicit ? '/instructor/grading' : redirectTo;
+    const dest = user.userRole === 'INSTRUCTOR' && !hasExplicitValidRedirect ? '/instructor/grading' : redirectTo;
     router.replace(dest);
-  }, [authLoading, user, isVerifiedParam, isResetParam, redirectTo, router, searchParams]);
+  }, [authLoading, user, isVerifiedParam, isResetParam, redirectTo, hasExplicitValidRedirect, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,9 +58,8 @@ function LoginForm() {
     }
 
     if (result.success) {
-      // Doctors land on their dashboard unless the page was opened with an explicit ?redirect=.
-      const hasExplicitRedirect = !!searchParams.get('redirect');
-      const destination = result.role === 'INSTRUCTOR' && !hasExplicitRedirect ? '/instructor/grading' : redirectTo;
+      // Doctors land on their dashboard unless the page was opened with an explicit valid ?redirect=.
+      const destination = result.role === 'INSTRUCTOR' && !hasExplicitValidRedirect ? '/instructor/grading' : redirectTo;
       router.replace(destination);
     } else {
       setError(result.error || t('login.failed'));

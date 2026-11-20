@@ -8,9 +8,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
 import { doctorStudentIds } from '@/lib/services/doctorScope';
+import { getInstructorOfferingIds } from '@/lib/services/projectAccess';
 import { communityFileSrc } from '@/lib/utils/communityUpload';
+import { SubmissionStatus } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
+
+const VALID_SUBMISSION_STATUSES = new Set<string>(['PENDING', 'APPROVED', 'REJECTED']);
 
 export async function GET(req: NextRequest) {
   const guard = await requireInstructor(req);
@@ -20,19 +24,35 @@ export async function GET(req: NextRequest) {
   const statusFilter = url.searchParams.get('status'); // PENDING | APPROVED | REJECTED | null
   const modeFilter = url.searchParams.get('mode'); // SOLO | TEAM | null
 
-  const scope = await doctorStudentIds(guard.viewer.id);
-  if (scope.size === 0) {
+  let validatedStatus: SubmissionStatus | undefined;
+  if (statusFilter) {
+    if (!VALID_SUBMISSION_STATUSES.has(statusFilter)) {
+      return NextResponse.json(
+        { error: 'قيمة حالة التسليم غير صالحة (المسموح: PENDING, APPROVED, REJECTED)' },
+        { status: 400 }
+      );
+    }
+    validatedStatus = statusFilter as SubmissionStatus;
+  }
+
+  const [scope, instructorOfferingIds] = await Promise.all([
+    doctorStudentIds(guard.viewer.id),
+    getInstructorOfferingIds(guard.viewer.id),
+  ]);
+  if (scope.size === 0 || instructorOfferingIds.length === 0) {
     return NextResponse.json({ submissions: [], total: 0, pendingCount: 0, approvedCount: 0 });
   }
 
   const studentIdList = Array.from(scope);
+  const ownedProjectWhere = { academicOfferingId: { in: instructorOfferingIds } };
 
-  // 1. Fetch Solo Submissions for authorized students
+  // 1. Fetch Solo Submissions strictly within instructor's assigned offerings
   const soloSubmissions = (modeFilter === 'TEAM') ? [] : await prisma.soloSubmission.findMany({
     where: {
       userId: { in: studentIdList },
       user: STUDENT_WHERE,
-      ...(statusFilter ? { status: statusFilter as any } : {}),
+      project: ownedProjectWhere,
+      ...(validatedStatus ? { status: validatedStatus } : {}),
     },
     select: {
       id: true,
@@ -67,7 +87,7 @@ export async function GET(req: NextRequest) {
     take: 100,
   });
 
-  // 2. Fetch Team Submissions for teams with authorized students
+  // 2. Fetch Team Submissions strictly within instructor's assigned offerings
   const teamSubmissions = (modeFilter === 'SOLO') ? [] : await prisma.teamSubmission.findMany({
     where: {
       team: {
@@ -78,8 +98,9 @@ export async function GET(req: NextRequest) {
           },
         },
         projectId: { not: null },
+        project: ownedProjectWhere,
       },
-      ...(statusFilter ? { status: statusFilter as any } : {}),
+      ...(validatedStatus ? { status: validatedStatus } : {}),
     },
     include: {
       team: {

@@ -92,12 +92,21 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
       assert.equal(res.headers.get('Retry-After'), '45');
     });
 
-    it('IP extraction normalizes IPv4-mapped IPv6, ports, brackets, and forwarded chains', () => {
+    it('IP extraction normalizes IPv4-mapped IPv6, ports, brackets, and enforces trusted proxy boundaries', () => {
       const h1 = new Headers({ 'x-forwarded-for': '::ffff:203.0.113.10:8080, 10.0.0.1' });
       assert.equal(extractClientIp(h1), '203.0.113.10');
 
+      // Spoofed cf-connecting-ip must be ignored unless TRUST_CLOUDFLARE=true
       const h2 = new Headers({ 'cf-connecting-ip': '198.51.100.25' });
-      assert.equal(extractClientIp(h2), '198.51.100.25');
+      assert.equal(extractClientIp(h2), '127.0.0.1');
+
+      // Platform-verified x-vercel-forwarded-for always wins over spoofed headers
+      const hVercel = new Headers({
+        'x-vercel-forwarded-for': '198.51.100.25',
+        'cf-connecting-ip': '203.0.113.99',
+        'x-forwarded-for': '203.0.113.88',
+      });
+      assert.equal(extractClientIp(hVercel), '198.51.100.25');
 
       const h3 = new Headers();
       assert.equal(extractClientIp(h3), '127.0.0.1');
@@ -671,12 +680,15 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
     it('Enforces per-user hourly limit (15 requests/hr) on match-team endpoint', async () => {
       const originalFindUnique = prisma.user.findUnique;
       const originalTeamFindMany = prisma.team.findMany;
+      const originalEnrollmentFindMany = prisma.academicEnrollment.findMany;
 
       const testUser = {
         id: 'ai-user-1',
         email: 'ai.student@fa-hists.edu.eg',
         name: 'AI Student',
         userRole: 'STUDENT',
+        isVerified: true,
+        mustChangePassword: false,
         tokenVersion: 0,
         college: 'Computer Science',
         specialty: 'Software',
@@ -685,6 +697,7 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
       };
 
       (prisma.user as any).findUnique = async () => testUser;
+      (prisma.academicEnrollment as any).findMany = async () => [];
       (prisma.team as any).findMany = async () => [];
 
       const token = signToken({
@@ -729,6 +742,7 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
       } finally {
         prisma.user.findUnique = originalFindUnique;
         prisma.team.findMany = originalTeamFindMany;
+        prisma.academicEnrollment.findMany = originalEnrollmentFindMany;
       }
     });
 
@@ -929,7 +943,9 @@ describe('PHASE 2 RATE LIMITING & ABUSE PREVENTION TEST SUITE', () => {
         assert.equal(loginRes.status, 200);
         const loginData = await loginRes.json();
         assert.equal(loginData.success, true);
-        assert.ok(loginData.token);
+        assert.equal(loginData.token, undefined, 'JWT must not be exposed in JSON body (HttpOnly cookie only)');
+        const setCookie = loginRes.headers.get('set-cookie') || '';
+        assert.ok(setCookie.includes('token=') && /httponly/i.test(setCookie), 'Login must set HttpOnly token cookie');
       } finally {
         prisma.user.findUnique = originalFindUnique;
         prisma.user.create = originalCreateUser;

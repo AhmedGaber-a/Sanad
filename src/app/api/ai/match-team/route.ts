@@ -9,6 +9,7 @@ import {
   RATE_LIMIT_CONFIG,
 } from '@/lib/services/rateLimit';
 import { matchStudentToTeams, StudentProfileInput, AvailableTeamInput } from '@/lib/services/aiService';
+import { isStudentAuthorizedForProject } from '@/lib/services/projectAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,9 @@ export async function POST(req: NextRequest) {
     const authUser = await getAuthUser(req);
     if (!authUser) {
       return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً' }, { status: 401 });
+    }
+    if (authUser.userRole !== 'STUDENT') {
+      return NextResponse.json({ error: 'مطابقة الفرق الذكية مخصصة لحسابات الطلاب فقط' }, { status: 403 });
     }
 
     const ip = clientIp(req.headers);
@@ -61,16 +65,38 @@ export async function POST(req: NextRequest) {
       points: authUser.points,
     };
 
-    // Query active teams with open slots
+    // Fetch student's official enrollments so only authorized teams are exposed to AI matching
+    const enrollments = await prisma.academicEnrollment.findMany({
+      where: {
+        studentId: authUser.id,
+        status: 'ENROLLED',
+      },
+      select: { offeringId: true },
+    });
+    const enrolledOfferingIds = enrollments.map((e) => e.offeringId);
+
+    // Query active teams with open slots strictly within authorized published projects
     const teamsFromDb = await prisma.team.findMany({
       where: {
         slots: { gt: 0 },
+        projectId: { not: null },
+        project: {
+          isPublished: true,
+          OR: [
+            ...(enrolledOfferingIds.length > 0 ? [{ academicOfferingId: { in: enrolledOfferingIds } }] : []),
+            { academicOfferingId: null, visibility: 'PUBLIC' },
+          ],
+        },
       },
       include: {
         project: {
           select: {
+            id: true,
             title: true,
             domain: true,
+            academicOfferingId: true,
+            isPublished: true,
+            visibility: true,
           },
         },
         members: {
@@ -86,7 +112,11 @@ export async function POST(req: NextRequest) {
       take: 20,
     });
 
-    const teamsInput: AvailableTeamInput[] = teamsFromDb.map((t) => ({
+    const authorizedTeams = teamsFromDb.filter(
+      (t) => t.project && isStudentAuthorizedForProject(authUser, t.project, enrolledOfferingIds).allowed
+    );
+
+    const teamsInput: AvailableTeamInput[] = authorizedTeams.map((t) => ({
       id: t.id,
       name: t.name,
       projectTitle: t.project?.title,

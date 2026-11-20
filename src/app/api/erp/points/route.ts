@@ -8,14 +8,21 @@ import { awardPoints, logErpAction } from '@/lib/services/points';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const erp = await verifyErpRequest(req);
+  const rawBody = await req.text();
+  const erp = await verifyErpRequest(req, { allowedModes: ['HMAC', 'STAFF_JWT'], rawBody });
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (erp.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
+  let body: Record<string, unknown> = {};
+  try {
+    body = rawBody ? JSON.parse(rawBody) : {};
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
   const amount = Number(body.amount);
   const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 300) : '';
 
-  if (!body.userId || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 500) {
+  if (typeof body.userId !== 'string' || !body.userId || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 500) {
     return NextResponse.json({ error: 'userId and a non-zero integer amount (max 500) are required' }, { status: 400 });
   }
   if (!reason) return NextResponse.json({ error: 'reason is required' }, { status: 400 });

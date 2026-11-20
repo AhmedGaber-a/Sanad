@@ -29,19 +29,49 @@ export async function GET(req: NextRequest) {
   const coursesList = [];
 
   if (offerings.length > 0) {
+    const allProjectIds = Array.from(
+      new Set(offerings.flatMap((off) => off.projects.map((p) => p.id)))
+    );
+
+    const pendingSoloByProject = new Map<string, number>();
+    const pendingTeamByProject = new Map<string, number>();
+
+    if (allProjectIds.length > 0) {
+      const [soloCounts, teamSubs] = await Promise.all([
+        prisma.soloSubmission.groupBy({
+          by: ['projectId'],
+          where: {
+            projectId: { in: allProjectIds },
+            status: 'PENDING',
+          },
+          _count: { _all: true },
+        }),
+        prisma.teamSubmission.findMany({
+          where: {
+            status: 'PENDING',
+            team: { projectId: { in: allProjectIds } },
+          },
+          select: { team: { select: { projectId: true } } },
+        }),
+      ]);
+
+      for (const row of soloCounts) {
+        pendingSoloByProject.set(row.projectId, row._count._all);
+      }
+      for (const row of teamSubs) {
+        const pid = row.team.projectId;
+        if (pid) {
+          pendingTeamByProject.set(pid, (pendingTeamByProject.get(pid) ?? 0) + 1);
+        }
+      }
+    }
+
     for (const off of offerings) {
       const enrolledCount = off.enrollments.filter((e) => e.status === 'ENROLLED').length;
-
-      // Pending project submissions for this offering's projects
-      const projectIds = off.projects.map((p) => p.id);
-      const pendingSubmissions = projectIds.length > 0
-        ? await prisma.soloSubmission.count({
-            where: {
-              projectId: { in: projectIds },
-              status: 'PENDING',
-            },
-          })
-        : 0;
+      const pendingSubmissions = off.projects.reduce(
+        (sum, p) => sum + (pendingSoloByProject.get(p.id) ?? 0) + (pendingTeamByProject.get(p.id) ?? 0),
+        0
+      );
 
       coursesList.push({
         id: off.id,

@@ -5,13 +5,14 @@ import bcrypt from 'bcryptjs';
 import { sendMail } from '@/lib/services/mailer';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
-import { AvatarType } from '@prisma/client';
+import { AvatarType, Prisma } from '@prisma/client';
 import {
   checkRateLimit,
   rateLimitResponse,
   RATE_LIMIT_CONFIG,
 } from '@/lib/services/rateLimit';
 import { isUniversityEmail, normalizeEmail, roleForUniversityEmail } from '@/lib/services/studentEmail';
+import { escapeHtml, sanitizeSafeUrl } from '@/lib/utils/sanitize';
 
 export async function POST(request: Request) {
   try {
@@ -74,6 +75,62 @@ export async function POST(request: Request) {
       );
     }
 
+    // Validate optional URL fields (F-22)
+    const rawResume = cvUrl || resumeUrl || '';
+    let safeResumeUrl: string | null = null;
+    if (typeof rawResume === 'string' && rawResume.trim()) {
+      safeResumeUrl = sanitizeSafeUrl(rawResume);
+      if (!safeResumeUrl) {
+        return NextResponse.json({ error: 'رابط السيرة الذاتية غير صالح' }, { status: 400 });
+      }
+    }
+
+    let safeSocialLinks: Record<string, string> | null = null;
+    if (socialLinks && typeof socialLinks === 'object' && !Array.isArray(socialLinks)) {
+      const cleaned: Record<string, string> = {};
+      for (const [k, v] of Object.entries(socialLinks as Record<string, unknown>)) {
+        if (typeof v === 'string' && v.trim()) {
+          const safe = sanitizeSafeUrl(v);
+          if (!safe) {
+            return NextResponse.json({ error: `رابط ${k} غير صالح` }, { status: 400 });
+          }
+          cleaned[k] = safe;
+        }
+      }
+      safeSocialLinks = Object.keys(cleaned).length > 0 ? cleaned : null;
+    }
+
+    const safePriorProjects: Array<{
+      title: string;
+      desc: string;
+      skill: string;
+      emoji: string;
+      uploadDate: string;
+      source: string;
+      fileUrl: string | null;
+    }> = [];
+    if (Array.isArray(priorProjects)) {
+      for (const p of priorProjects.slice(0, 20)) {
+        if (!p || typeof p !== 'object') continue;
+        let safeFileUrl: string | null = null;
+        if (typeof p.fileUrl === 'string' && p.fileUrl.trim()) {
+          safeFileUrl = sanitizeSafeUrl(p.fileUrl);
+          if (!safeFileUrl) {
+            return NextResponse.json({ error: 'رابط ملف المشروع السابق غير صالح' }, { status: 400 });
+          }
+        }
+        safePriorProjects.push({
+          title: typeof p.title === 'string' && p.title.trim() ? p.title.trim().slice(0, 200) : 'Portfolio Project',
+          desc: typeof p.desc === 'string' && p.desc.trim() ? p.desc.trim().slice(0, 2000) : 'Academic project uploaded during onboarding',
+          skill: typeof p.skill === 'string' && p.skill.trim() ? p.skill.trim().slice(0, 100) : 'General',
+          emoji: typeof p.emoji === 'string' && p.emoji.trim() ? p.emoji.trim().slice(0, 10) : '💼',
+          uploadDate: typeof p.uploadDate === 'string' && p.uploadDate.trim() ? p.uploadDate.trim().slice(0, 30) : new Date().toISOString().split('T')[0],
+          source: 'registration',
+          fileUrl: safeFileUrl,
+        });
+      }
+    }
+
     const uniformSuccessResponse = () =>
       NextResponse.json(
         {
@@ -128,8 +185,12 @@ export async function POST(request: Request) {
             toolSkills: toolSkills ?? existingUser.toolSkills,
             extraSkills: Array.isArray(extraSkills) ? extraSkills : existingUser.extraSkills,
             bio: bio ?? existingUser.bio,
-            resumeUrl: cvUrl || resumeUrl || existingUser.resumeUrl,
-            socialLinks: socialLinks ?? existingUser.socialLinks,
+            resumeUrl: safeResumeUrl || existingUser.resumeUrl,
+            socialLinks: safeSocialLinks
+              ? (safeSocialLinks as Prisma.InputJsonValue)
+              : existingUser.socialLinks === null
+                ? Prisma.JsonNull
+                : (existingUser.socialLinks as Prisma.InputJsonValue),
             avatarType: (avatarType === 'female' || avatarType === 'hijab' || avatarType === 'niqab')
               ? AvatarType.female
               : AvatarType.male,
@@ -169,7 +230,6 @@ export async function POST(request: Request) {
 
     // 3. Hash password and create unverified student
     const hashedPassword = await bcrypt.hash(password, 10);
-    const finalCvUrl = cvUrl || resumeUrl || null;
     const displayName = name || fullName?.split(' ')[0] || 'Student';
 
     const newUser = await prisma.user.create({
@@ -187,8 +247,8 @@ export async function POST(request: Request) {
         toolSkills: toolSkills || null,
         extraSkills: Array.isArray(extraSkills) ? extraSkills : [],
         bio: bio || null,
-        resumeUrl: finalCvUrl,
-        socialLinks: socialLinks || null,
+        resumeUrl: safeResumeUrl,
+        socialLinks: safeSocialLinks ? (safeSocialLinks as Prisma.InputJsonValue) : Prisma.JsonNull,
         avatarType: (avatarType === 'female' || avatarType === 'hijab' || avatarType === 'niqab')
           ? AvatarType.female
           : AvatarType.male,
@@ -197,22 +257,7 @@ export async function POST(request: Request) {
         userRole: roleForUniversityEmail(trimmedEmail),
         isVerified: false,
         priorProjects: {
-          create: (priorProjects || []).map((p: {
-            title: string;
-            desc?: string;
-            skill?: string;
-            emoji?: string;
-            uploadDate?: string;
-            fileUrl?: string;
-          }) => ({
-            title: p.title || 'Portfolio Project',
-            desc: p.desc || 'Academic project uploaded during onboarding',
-            skill: p.skill || 'General',
-            emoji: p.emoji || '💼',
-            uploadDate: p.uploadDate || new Date().toISOString().split('T')[0],
-            source: 'registration',
-            fileUrl: p.fileUrl || null,
-          })),
+          create: safePriorProjects,
         },
       },
     });
@@ -232,7 +277,7 @@ export async function POST(request: Request) {
         subject: 'كود تفعيل حسابك في Elite Synergy',
         html: `
           <div dir="rtl" style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-            <h2>مرحباً ${newUser.name}!</h2>
+            <h2>مرحباً ${escapeHtml(newUser.name)}!</h2>
             <p>شكراً لتسجيلك في منصة Elite Synergy. كود التفعيل الخاص بك هو:</p>
             <h1 style="color: #4F46E5; letter-spacing: 6px; font-size: 32px;">${otp}</h1>
             <p>هذا الكود صالح لمدة 15 دقيقة فقط.</p>

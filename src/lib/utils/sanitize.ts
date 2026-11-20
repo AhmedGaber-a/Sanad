@@ -101,3 +101,71 @@ export function sanitizeSafeUrl(url: unknown): string | null {
   if (!isSafeHttpUrl(url)) return null;
   return (url as string).trim();
 }
+
+/**
+ * Escapes HTML metacharacters for safe interpolation inside HTML templates (e.g. emails).
+ */
+export function escapeHtml(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Sanitizes post-login redirect targets to prevent Open Redirect attacks.
+ * Only permits same-origin relative paths starting with a single '/'.
+ */
+export function safeRedirectPath(raw: unknown, fallback = '/'): string {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  // Reject control characters, backslashes, protocol-relative '//', and any scheme
+  if (/[\r\n\0\\]/.test(trimmed)) return fallback;
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback;
+  try {
+    const parsed = new URL(trimmed, 'https://elite-synergy.local');
+    if (parsed.origin !== 'https://elite-synergy.local') return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Derives the exact allowlisted Vercel Blob hostnames for this deployment.
+ * Never falls back to a wildcard `.blob.vercel-storage.com` suffix.
+ */
+export function resolveAllowedBlobHosts(
+  env: Record<string, string | undefined> = process.env
+): Set<string> {
+  const hosts = new Set<string>();
+
+  const configured = env.BLOB_STORE_HOST;
+  if (configured) {
+    for (const entry of configured.split(',')) {
+      const cleaned = entry
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .replace(/\/.*$/, '');
+      if (cleaned && cleaned.endsWith('.blob.vercel-storage.com')) {
+        hosts.add(cleaned);
+      }
+    }
+  }
+
+  const token = env.BLOB_READ_WRITE_TOKEN || '';
+  // Standard Vercel Blob token format: vercel_blob_rw_<storeId>_<secret>
+  const match = token.match(/^vercel_blob_rw_([a-zA-Z0-9]+)_/);
+  if (match && match[1]) {
+    const storeId = match[1].toLowerCase();
+    hosts.add(`${storeId}.private.blob.vercel-storage.com`);
+    hosts.add(`${storeId}.public.blob.vercel-storage.com`);
+  }
+
+  return hosts;
+}

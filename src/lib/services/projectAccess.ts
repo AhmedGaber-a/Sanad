@@ -19,6 +19,8 @@
  *    - Manage projects linked to course offerings assigned to them (academicOffering.instructorId == authUser.id)
  */
 
+import prisma from '@/lib/prisma';
+
 export type ProjectVisibility = 'COURSE_ENROLLED' | 'PUBLIC';
 
 export interface ProjectAccessTarget {
@@ -40,11 +42,11 @@ export interface ProjectAuthorizationResult {
 
 /**
  * Checks whether an authenticated student is authorized to discover, access, register for,
- * or submit work to a given project.
+ * or submit work to a given project. Always fails closed when fields are missing.
  */
 export function isStudentAuthorizedForProject(
-  user: { id: string; userRole: string } | null | undefined,
-  project: ProjectAccessTarget,
+  user: { id: string; userRole: string; isVerified?: boolean | null } | null | undefined,
+  project: ProjectAccessTarget | null | undefined,
   enrolledOfferingIds: string[] = []
 ): ProjectAuthorizationResult {
   // Rule 8: Unauthenticated user -> DENY (401)
@@ -54,6 +56,24 @@ export function isStudentAuthorizedForProject(
       status: 401,
       error: 'يرجى تسجيل الدخول أولاً للوصول إلى المشروع.',
       reason: 'UNAUTHENTICATED',
+    };
+  }
+
+  if (!project) {
+    return {
+      allowed: false,
+      status: 404,
+      error: 'المشروع غير موجود.',
+      reason: 'PROJECT_NOT_FOUND',
+    };
+  }
+
+  if (user.isVerified === false) {
+    return {
+      allowed: false,
+      status: 403,
+      error: 'يرجى تفعيل حسابك الجامعي أولاً.',
+      reason: 'ACCOUNT_NOT_VERIFIED',
     };
   }
 
@@ -69,8 +89,8 @@ export function isStudentAuthorizedForProject(
 
   // ── 1. Course-Linked Projects ───────────────────────────────────────
   if (project.academicOfferingId) {
-    // Rule: Must be published before students can access it
-    if (project.isPublished === false) {
+    // Fail closed: MUST be explicitly published (isPublished === true)
+    if (project.isPublished !== true) {
       return {
         allowed: false,
         status: 403,
@@ -119,4 +139,75 @@ export function isStudentAuthorizedForProject(
     error: 'غير مصرح بالوصول لهذا المشروع.',
     reason: 'UNKNOWN_ACCESS_CONDITION',
   };
+}
+
+type PrismaDbClient = Pick<typeof prisma, 'academicEnrollment' | 'academicOffering'>;
+
+/**
+ * Authorizes a student against a specific project using live DB enrollment verification.
+ * Always fails closed.
+ */
+export async function authorizeStudentForProjectDb(
+  user: { id: string; userRole: string; isVerified?: boolean | null } | null | undefined,
+  project: ProjectAccessTarget | null | undefined,
+  db: PrismaDbClient = prisma
+): Promise<ProjectAuthorizationResult> {
+  if (!user || !project || user.userRole !== 'STUDENT' || user.isVerified === false) {
+    return isStudentAuthorizedForProject(user, project, []);
+  }
+
+  if (project.academicOfferingId) {
+    if (project.isPublished !== true) {
+      return isStudentAuthorizedForProject(user, project, []);
+    }
+    const enrollment = await db.academicEnrollment.findFirst({
+      where: {
+        studentId: user.id,
+        offeringId: project.academicOfferingId,
+        status: 'ENROLLED',
+      },
+      select: { offeringId: true },
+    });
+    return isStudentAuthorizedForProject(
+      user,
+      project,
+      enrollment ? [project.academicOfferingId] : []
+    );
+  }
+
+  return isStudentAuthorizedForProject(user, project, []);
+}
+
+/**
+ * Returns all AcademicOffering IDs officially assigned to the instructor.
+ */
+export async function getInstructorOfferingIds(
+  instructorId: string,
+  db: Pick<typeof prisma, 'academicOffering'> = prisma
+): Promise<string[]> {
+  const offerings = await db.academicOffering.findMany({
+    where: { instructorId },
+    select: { id: true },
+  });
+  return offerings.map((o) => o.id);
+}
+
+/**
+ * Verifies that an instructor is explicitly assigned to the project's academic offering.
+ * Unlinked projects (academicOfferingId == null) are NOT implicitly owned by any instructor.
+ */
+export async function isInstructorAuthorizedForProject(
+  instructorId: string,
+  project: { academicOfferingId?: string | null } | null | undefined,
+  db: Pick<typeof prisma, 'academicOffering'> = prisma
+): Promise<boolean> {
+  if (!project?.academicOfferingId) return false;
+  const offering = await db.academicOffering.findFirst({
+    where: {
+      id: project.academicOfferingId,
+      instructorId,
+    },
+    select: { id: true },
+  });
+  return Boolean(offering);
 }

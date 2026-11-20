@@ -1,4 +1,5 @@
 // src/app/api/auth/verify/route.ts
+import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { clientIp } from '@/lib/services/ipRisk';
@@ -65,9 +66,13 @@ export async function POST(request: Request) {
       );
     }
 
-    if (latest.token !== trimmedOtp) {
-      await prisma.verificationToken.update({
-        where: { id: latest.id },
+    const tokenBuf = Buffer.from(latest.token, 'utf8');
+    const otpBuf = Buffer.from(trimmedOtp, 'utf8');
+    const otpMatches = tokenBuf.length === otpBuf.length && timingSafeEqual(tokenBuf, otpBuf);
+
+    if (!otpMatches) {
+      await prisma.verificationToken.updateMany({
+        where: { id: latest.id, attempts: { lt: MAX_ATTEMPTS } },
         data: { attempts: { increment: 1 } },
       });
       return NextResponse.json({ error: 'كود التفعيل غير صحيح، برجاء التأكد من الكود المدخل' }, { status: 400 });

@@ -503,12 +503,7 @@ export default function ProfilePage() {
   const loadProfile = useCallback(async () => {
     try {
       setLoading(true);
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
       const res = await fetch('/api/profile', {
-        headers,
         cache: 'no-store',
         credentials: 'include',
       });
@@ -537,13 +532,9 @@ export default function ProfilePage() {
 
   const handleUpdateProfile = async (updates: Partial<ProfileData>): Promise<{ ok: boolean; message?: string }> => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
       const res = await fetch('/api/profile', {
         method: 'PATCH',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
         credentials: 'include',
       });

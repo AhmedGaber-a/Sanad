@@ -41,7 +41,12 @@ export async function POST(req: NextRequest) {
         if (!user) {
           throw new Error('UNAUTHORIZED');
         }
-        if (!pathname || !pathname.startsWith('community/')) {
+        if (
+          !pathname ||
+          !pathname.startsWith('community/') ||
+          pathname.includes('..') ||
+          pathname.includes('\\')
+        ) {
           throw new Error('BAD_PATHNAME');
         }
         const kind = clientPayload as keyof typeof RULES;

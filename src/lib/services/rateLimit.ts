@@ -22,8 +22,17 @@ export interface RateLimitResult {
   resetAt: Date;
 }
 
-// In-memory sliding log cache: scope:key -> array of millisecond timestamps
+// In-memory sliding log cache: scope:key -> array of millisecond timestamps (bounded to prevent OOM DoS)
+const MAX_MEMORY_ENTRIES = 10_000;
 const memoryStore = new Map<string, number[]>();
+
+function setMemoryEntry(key: string, value: number[]): void {
+  if (!memoryStore.has(key) && memoryStore.size >= MAX_MEMORY_ENTRIES) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey !== undefined) memoryStore.delete(oldestKey);
+  }
+  memoryStore.set(key, value);
+}
 
 /**
  * Resets the in-memory rate limit store. Useful for testing.
@@ -32,17 +41,8 @@ export function clearRateLimits(): void {
   memoryStore.clear();
 }
 
-/**
- * Robustly normalizes and extracts client IP from request headers.
- * Strips port numbers, removes IPv4-mapped IPv6 prefixes, handles bracketed IPv6,
- * canonicalizes lowercase, and rejects spoofed formatting.
- */
-export function extractClientIp(headers: Headers): string {
-  const cfIp = headers.get('cf-connecting-ip');
-  const realIp = headers.get('x-real-ip');
-  const forwarded = headers.get('x-forwarded-for');
-
-  let ip = (cfIp || realIp || (forwarded ? forwarded.split(',')[0] : '') || '').trim();
+function normalizeIpValue(raw: string): string {
+  let ip = raw.trim();
 
   // Strip IPv4-mapped IPv6 prefix (e.g. "::ffff:192.168.1.1" -> "192.168.1.1")
   if (ip.startsWith('::ffff:')) {
@@ -60,9 +60,54 @@ export function extractClientIp(headers: Headers): string {
   }
 
   // Canonicalize to lowercase and remove any stray null bytes
-  ip = ip.replace(/\0/g, '').trim().toLowerCase();
+  return ip.replace(/\0/g, '').trim().toLowerCase();
+}
 
-  // Fallback to loopback if empty or unknown
+function isPrivateIp(ip: string): boolean {
+  return (
+    !ip ||
+    ip === '127.0.0.1' ||
+    ip === '::1' ||
+    ip.startsWith('10.') ||
+    ip.startsWith('192.168.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
+  );
+}
+
+/**
+ * Robustly normalizes and extracts client IP from trusted proxy headers.
+ * - Priority 1: `x-vercel-forwarded-for` (platform-verified header on Vercel; cannot be spoofed by clients).
+ * - Priority 2: `cf-connecting-ip` ONLY when `TRUST_CLOUDFLARE=true`.
+ * - Priority 3: `x-forwarded-for` / `x-real-ip` ONLY when `TRUST_PROXY=true` or non-production (dev/test).
+ *   When parsing multi-hop `x-forwarded-for`, ignores trailing private proxy hops to avoid spoofed prefixes.
+ */
+export function extractClientIp(headers: Headers): string {
+  const vercelIp = headers.get('x-vercel-forwarded-for');
+  const trustCloudflare = process.env.TRUST_CLOUDFLARE === 'true';
+  const trustProxy = process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV !== 'production';
+
+  let rawCandidate = '';
+
+  if (vercelIp && vercelIp.trim()) {
+    rawCandidate = vercelIp.split(',')[0].trim();
+  } else if (trustCloudflare && headers.get('cf-connecting-ip')?.trim()) {
+    rawCandidate = headers.get('cf-connecting-ip')!.trim();
+  } else if (trustProxy) {
+    const forwarded = headers.get('x-forwarded-for');
+    if (forwarded && forwarded.trim()) {
+      const hops = forwarded
+        .split(',')
+        .map((h) => normalizeIpValue(h))
+        .filter(Boolean);
+      // Prefer the rightmost non-private hop (appended by the trusted edge proxy), falling back to first hop.
+      const nonPrivate = hops.filter((h) => !isPrivateIp(h));
+      rawCandidate = nonPrivate.length > 0 ? nonPrivate[nonPrivate.length - 1] : (hops[0] || '');
+    } else if (headers.get('x-real-ip')?.trim()) {
+      rawCandidate = headers.get('x-real-ip')!.trim();
+    }
+  }
+
+  const ip = normalizeIpValue(rawCandidate);
   if (!ip || ip === 'unknown') {
     return '127.0.0.1';
   }
@@ -113,7 +158,7 @@ export async function checkRateLimit(options: RateLimitOptions): Promise<RateLim
   if (isOverMemLimit) {
     const oldest = timestamps[0] || (now - windowMs);
     const retryAfter = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
-    memoryStore.set(storeKey, timestamps);
+    setMemoryEntry(storeKey, timestamps);
     return {
       allowed: false,
       limit,
@@ -130,7 +175,7 @@ export async function checkRateLimit(options: RateLimitOptions): Promise<RateLim
     for (let i = 0; i < cost; i++) {
       timestamps.push(now);
     }
-    memoryStore.set(storeKey, timestamps);
+    setMemoryEntry(storeKey, timestamps);
   }
 
   // 2. Distributed shared storage via PostgreSQL (Prisma VerificationToken)

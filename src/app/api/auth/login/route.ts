@@ -126,8 +126,11 @@ export async function POST(req: NextRequest) {
     if (!isValid) {
       await handleLoginFailure();
 
-      // Update per-user failed attempts to defend against distributed attacks across multiple IPs
-      const updatedAttempts = (user.failedLoginAttempts || 0) + 1;
+      // Update per-user failed attempts to defend against distributed attacks across multiple IPs.
+      // If a previous lock already expired, restart the attempt counter from 1.
+      const priorAttempts =
+        user.lockedUntil && user.lockedUntil <= new Date() ? 0 : (user.failedLoginAttempts || 0);
+      const updatedAttempts = priorAttempts + 1;
       const shouldLock = updatedAttempts >= RATE_LIMIT_CONFIG.LOGIN_ACCOUNT_LOCK_ATTEMPTS;
       try {
         await prisma.user.update({
@@ -218,14 +221,17 @@ export async function POST(req: NextRequest) {
       avatarType: userSafe.avatarType,
     };
 
-    const response = NextResponse.json({
-      success: true,
-      message: 'Login successful',
-      token,
-      user: fullUserSafe,
-    });
+    const response = NextResponse.json(
+      {
+        success: true,
+        message: 'Login successful',
+        user: fullUserSafe,
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
 
-    // Set HTTP-only cookie for secure browser sessions (30-day persistent session)
+    // Set HTTP-only cookie for secure browser sessions (30-day persistent session).
+    // JWT is intentionally omitted from the JSON body so client scripts / localStorage cannot exfiltrate it.
     response.cookies.set('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
 import { doctorStudentIds } from '@/lib/services/doctorScope';
+import { getInstructorOfferingIds } from '@/lib/services/projectAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,28 +19,41 @@ export async function GET(req: NextRequest) {
   const view = url.searchParams.get('view'); // 'projects' | 'grading' | null
   const typeParam = url.searchParams.get('type');
   const type = typeParam === 'TEAM' ? 'TEAM' : 'SOLO';
-  const scope = await doctorStudentIds(guard.viewer.id);
+  const [scope, instructorOfferingIds] = await Promise.all([
+    doctorStudentIds(guard.viewer.id),
+    getInstructorOfferingIds(guard.viewer.id),
+  ]);
 
-  if (scope.size === 0) {
-    return NextResponse.json({ type, rows: [], projects: [] });
+  if (scope.size === 0 || instructorOfferingIds.length === 0) {
+    return NextResponse.json({ type, rows: [], projects: [], total: 0 });
   }
 
   const studentIdList = Array.from(scope);
+  const ownedProjectWhere = { academicOfferingId: { in: instructorOfferingIds } };
 
   // If view is 'projects' or 'summary', return aggregate project management data for /instructor/projects
   if (view === 'projects' || view === 'summary') {
-    // Find all projects that authorized students are participating in (solo or team)
+    // Find all projects strictly within this instructor's assigned offerings
     const [soloSaved, teamMembers] = await Promise.all([
       prisma.soloSubmission.findMany({
-        where: { userId: { in: studentIdList }, user: STUDENT_WHERE },
+        where: {
+          userId: { in: studentIdList },
+          user: STUDENT_WHERE,
+          project: ownedProjectWhere,
+        },
         include: {
           project: {
             select: { id: true, title: true, slug: true, domain: true, type: true, description: true, completionTime: true },
           },
         },
+        take: 500,
       }),
       prisma.teamMember.findMany({
-        where: { userId: { in: studentIdList }, user: STUDENT_WHERE, team: { projectId: { not: null } } },
+        where: {
+          userId: { in: studentIdList },
+          user: STUDENT_WHERE,
+          team: { projectId: { not: null }, project: ownedProjectWhere },
+        },
         include: {
           team: {
             include: {
@@ -52,6 +66,7 @@ export async function GET(req: NextRequest) {
             },
           },
         },
+        take: 1000,
       }),
     ]);
 
@@ -143,11 +158,12 @@ export async function GET(req: NextRequest) {
   }
 
   if (type === 'SOLO') {
-    // Scoped strictly at database level to authorized students
+    // Scoped strictly at database level to authorized students AND this instructor's offerings
     const subs = await prisma.soloSubmission.findMany({
       where: {
         userId: { in: studentIdList },
         user: STUDENT_WHERE,
+        project: ownedProjectWhere,
       },
       select: {
         name: true,
@@ -191,12 +207,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ type, rows });
   }
 
-  // TEAM: every member of a team that works on a project, scoped strictly to authorized students
+  // TEAM: every member of a team working on a project strictly inside this instructor's offerings
   const members = await prisma.teamMember.findMany({
     where: {
       userId: { in: studentIdList },
       user: STUDENT_WHERE,
-      team: { projectId: { not: null } },
+      team: { projectId: { not: null }, project: ownedProjectWhere },
     },
     select: {
       user: { select: STUDENT_FIELDS },

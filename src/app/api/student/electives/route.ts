@@ -18,7 +18,7 @@ async function loadStudent(req: NextRequest) {
   if (!viewer) return { error: NextResponse.json({ error: 'سجّل دخولك أولاً' }, { status: 401 }) };
   const user = await prisma.user.findUnique({
     where: { id: viewer.id },
-    select: { id: true, userRole: true, college: true, academicYear: true },
+    select: { id: true, userRole: true, college: true, academicYear: true, isVerified: true },
   });
   if (!user) return { error: NextResponse.json({ error: 'سجّل دخولك أولاً' }, { status: 401 }) };
   return { user };

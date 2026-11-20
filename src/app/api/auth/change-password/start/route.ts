@@ -11,6 +11,7 @@ import { isLoginAllowed, normalizeEmail, GENERIC_AUTH_ERROR } from '@/lib/servic
 import {
   RESET_COOLDOWN_MS, RESET_CODE_TTL_MS, hashCode, newResetCode, resetIdentifier,
 } from '@/lib/services/resetCodes';
+import { escapeHtml } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
         subject: 'كود تأكيد تغيير كلمة المرور في Elite Synergy',
         html: `
           <div dir="rtl" style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-            <h2>مرحباً ${user.name}!</h2>
+            <h2>مرحباً ${escapeHtml(user.name)}!</h2>
             <p>عشان تكمل تغيير كلمة المرور، اكتب الكود ده في الموقع:</p>
             <h1 style="color: #4F46E5; letter-spacing: 6px; font-size: 32px;">${code}</h1>
             <p>الكود صالح 10 دقايق.</p>

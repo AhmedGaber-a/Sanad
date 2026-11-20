@@ -6,8 +6,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -223,6 +224,7 @@ model Project {
   @@index([type, domain])
   @@index([createdAt(sort: Desc)])
   @@index([isPublished, visibility])
+  @@index([academicOfferingId])
 }
 
 model SoloSubmission {
@@ -524,6 +526,8 @@ model VerificationToken {
   createdAt  DateTime @default(now())
 
   @@unique([identifier, token])
+  @@index([identifier, createdAt])
+  @@index([identifier, expires])
 }
 
 enum SubmissionStatus {
@@ -952,4 +956,13 @@ model ErpSyncAudit {
 
   @@index([syncType, createdAt])
   @@index([status])
+}
+
+// Durable multi-instance nonce registry for Company ERP HMAC-SHA256 replay protection (F-11)
+model ErpUsedNonce {
+  nonce     String   @id
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }

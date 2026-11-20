@@ -22,10 +22,29 @@ function gradeLabel(grade: number): string {
 }
 
 export async function POST(req: NextRequest, { params }: { params: { type: string; id: string } }) {
-  const erp = await verifyErpRequest(req);
-  if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  let rawBody = '';
+  try {
+    rawBody = await req.text();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
 
-  const body = await req.json().catch(() => ({}));
+  const erp = await verifyErpRequest(req, {
+    allowedModes: ['HMAC', 'STAFF_JWT'],
+    rawBody,
+  });
+  if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (erp.role !== 'ADMIN' && erp.role !== 'REVIEWER') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  let body: { action?: unknown; feedback?: unknown; grade?: unknown };
+  try {
+    body = rawBody ? JSON.parse(rawBody) : {};
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+  }
+
   const action = body.action;
   const feedback = typeof body.feedback === 'string' ? body.feedback.trim().slice(0, 2000) : null;
   const grade = Number(body.grade);

@@ -339,7 +339,7 @@ Three separate classifications are maintained:
 2. **Migration Application Status**: **NOT APPLIED**
    - The proposed project visibility migration (`isPublished`, `visibility`) has not been executed. Zero pending migrations applied.
 3. **Actual Neon Branch/Environment Isolation**: **NOT VERIFIED**
-   - Connection URL: `ep-muddy-recipe-b90hol0b-pooler.c-7.eu-central-1.aws.neon.tech/neondb` (AWS Frankfurt).
+   - Connection URL: `<redacted-neon-pooler-host>/neondb` (redacted for security).
    - No authoritative evidence (Neon Management API or console branch mapping) proves isolation from production.
    - Zero database writes, migrations, seeds, or credential resets executed.
 

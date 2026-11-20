@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
       data: { isRead: true },
     });
 
-    const messages = await prisma.message.findMany({
+    const messagesDesc = await prisma.message.findMany({
       where: { conversationId },
       include: {
         sender: {
@@ -74,8 +74,10 @@ export async function GET(req: NextRequest) {
           },
         },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
     });
+    const messages = messagesDesc.reverse();
 
     const formatted = messages.map((m) => {
       const times = formatArabicTimeAgo(m.createdAt);
@@ -216,11 +218,11 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Notify other participants
+    // Batch-notify other participants (eliminates sequential N+1 inserts on large group chats)
     const otherParticipants = conversation.participants.filter((p) => p.userId !== authUser.id);
-    for (const p of otherParticipants) {
-      await prisma.notification.create({
-        data: {
+    if (otherParticipants.length > 0) {
+      await prisma.notification.createMany({
+        data: otherParticipants.map((p) => ({
           userId: p.userId,
           senderId: authUser.id,
           category: conversation.category === 'practical' ? 'practical' : 'peers',
@@ -228,7 +230,7 @@ export async function POST(req: NextRequest) {
           message: trimmedText || 'شارك معك منشوراً في المحادثة',
           messageAr: trimmedText || 'شارك معك منشوراً في المحادثة',
           actionUrl: `/messages?id=${conversationId}`,
-        },
+        })),
       });
     }
 

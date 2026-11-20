@@ -9,11 +9,11 @@ const YEAR_REMINDER_TITLE = 'سجّل سنتك الدراسية';
 
 export async function GET(req: NextRequest) {
   try {
-    // Verifies the token AND that it was not revoked by a password reset.
-    const viewer = await getAuthUser(req);
+    // Verifies the token AND that it was not revoked by a password reset or logout.
+    const viewer = await getAuthUser(req, { allowMustChangePassword: true });
 
     if (!viewer) {
-      return NextResponse.json({ user: null }, { status: 401 });
+      return NextResponse.json({ user: null }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
     }
 
     const fullUser = await prisma.user.findUnique({
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!fullUser) {
-      return NextResponse.json({ user: null }, { status: 401 });
+      return NextResponse.json({ user: null }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
     }
 
     // Students without a year get ONE reminder notification (guarded by title, so it never repeats).
@@ -60,14 +60,17 @@ export async function GET(req: NextRequest) {
     const userSafe = { ...fullUser };
     delete (userSafe as { password?: string | null }).password;
 
-    return NextResponse.json({
-      user: {
-        ...userSafe,
-        avatarUrl: userSafe.avatar || null,
-        image: userSafe.avatar || null,
-        avatarType: userSafe.avatarType,
+    return NextResponse.json(
+      {
+        user: {
+          ...userSafe,
+          avatarUrl: userSafe.avatar || null,
+          image: userSafe.avatar || null,
+          avatarType: userSafe.avatarType,
+        },
       },
-    });
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Error in /api/auth/me:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

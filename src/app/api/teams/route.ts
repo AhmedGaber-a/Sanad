@@ -4,43 +4,102 @@ import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
 
+import {
+  authorizeStudentForProjectDb,
+  getInstructorOfferingIds,
+  isStudentAuthorizedForProject,
+} from '@/lib/services/projectAccess';
+
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
     const authUser = await getAuthUser(req);
-    const currentUserId = authUser?.id;
+    if (!authUser) {
+      return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً لعرض فرق العمل' }, { status: 401 });
+    }
+    const currentUserId = authUser.id;
     const { searchParams } = new URL(req.url);
     const projectIdParam = searchParams.get('projectId');
 
+    let enrolledOfferingIds: string[] = [];
+    let scopeWhere: Record<string, unknown> = {};
+
+    if (authUser.userRole === 'STUDENT') {
+      const enrollments = await prisma.academicEnrollment.findMany({
+        where: { studentId: currentUserId, status: 'ENROLLED' },
+        select: { offeringId: true },
+      });
+      enrolledOfferingIds = enrollments.map((e) => e.offeringId);
+      scopeWhere = {
+        project: {
+          isPublished: true,
+          OR: [
+            ...(enrolledOfferingIds.length > 0 ? [{ academicOfferingId: { in: enrolledOfferingIds } }] : []),
+            { academicOfferingId: null, visibility: 'PUBLIC' },
+          ],
+        },
+      };
+    } else if (authUser.userRole === 'INSTRUCTOR') {
+      const offeringIds = await getInstructorOfferingIds(currentUserId);
+      if (offeringIds.length === 0) {
+        return NextResponse.json([]);
+      }
+      scopeWhere = {
+        project: {
+          academicOfferingId: { in: offeringIds },
+        },
+      };
+    } else {
+      return NextResponse.json({ error: 'غير مصرح بالوصول' }, { status: 403 });
+    }
+
     const teams = await prisma.team.findMany({
-      where: projectIdParam
-        ? {
-            OR: [
-              { projectId: projectIdParam },
-              { project: { slug: projectIdParam } },
-            ],
-          }
-        : {},
+      where: {
+        ...scopeWhere,
+        ...(projectIdParam
+          ? {
+              OR: [
+                { projectId: projectIdParam },
+                { project: { slug: projectIdParam } },
+              ],
+            }
+          : {}),
+      },
       include: {
-        project: true,
+        project: {
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            domain: true,
+            isMega: true,
+            maxTeams: true,
+            academicOfferingId: true,
+            isPublished: true,
+            visibility: true,
+          },
+        },
         members: {
           include: {
             user: { select: PUBLIC_USER_SELECT },
           },
         },
-        files: {
-          include: {
-            uploadedBy: true,
-          },
+        _count: {
+          select: { files: true },
         },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
 
-    const formattedTeams = teams.map((team) => {
+    const authorizedTeams = authUser.userRole === 'STUDENT'
+      ? teams.filter((team) => team.project && isStudentAuthorizedForProject(authUser, team.project, enrolledOfferingIds).allowed)
+      : teams;
+
+    const formattedTeams = authorizedTeams.map((team) => {
       const memberNames = team.members.map((m) => m.user.name);
-      const isMyTeam = currentUserId ? team.members.some((m) => m.userId === currentUserId) : false;
+      const isMyTeam = team.members.some((m) => m.userId === currentUserId);
 
       return {
         id: team.slug || team.id,
@@ -73,7 +132,7 @@ export async function GET(req: NextRequest) {
           online: m.online,
           avatarType: m.user.avatarType,
         })),
-        filesCount: team.files.length,
+        filesCount: team._count.files,
       };
     });
 
@@ -121,32 +180,17 @@ export async function POST(req: NextRequest) {
       });
 
       if (!project) {
-        throw new Error('المشروع الأكاديمي غير موجود');
+        const err = new Error('المشروع الأكاديمي غير موجود');
+        (err as { status?: number }).status = 404;
+        throw err;
       }
 
-      // Approved Project Visibility & Authorization Enforcement
-      if (project.academicOfferingId) {
-        if ((project as any).isPublished === false) {
-          const err = new Error('عذراً، هذا المشروع الأكاديمي غير منشور بعد.');
-          (err as any).status = 403;
-          throw err;
-        }
-        const isEnrolled = await tx.academicEnrollment.findFirst({
-          where: { studentId: authUser.id, offeringId: project.academicOfferingId, status: 'ENROLLED' },
-        });
-        if (!isEnrolled) {
-          const err = new Error('عذراً، إنشاء فرق في هذا المشروع مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي');
-          (err as any).status = 403;
-          throw err;
-        }
-      } else {
-        const isPublished = (project as any).isPublished === true;
-        const isPublic = (project as any).visibility === 'PUBLIC';
-        if (!isPublished || !isPublic) {
-          const err = new Error('عذراً، هذا المشروع غير متاح لإنشاء فرق للطلاب بشكل عام');
-          (err as any).status = 403;
-          throw err;
-        }
+      // Approved Project Visibility & Authorization Enforcement (fail closed)
+      const authCheck = await authorizeStudentForProjectDb(authUser, project, tx);
+      if (!authCheck.allowed) {
+        const err = new Error(authCheck.error || 'عذراً، غير مصرح بإنشاء فرق في هذا المشروع');
+        (err as { status?: number }).status = authCheck.status;
+        throw err;
       }
 
       if (project.type !== 'TEAM') {

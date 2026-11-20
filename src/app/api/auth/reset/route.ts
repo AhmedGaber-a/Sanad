@@ -1,5 +1,6 @@
 // src/app/api/auth/reset/route.ts
 // Checks the reset code and sets a new password. Wrong codes void the code after 3 tries.
+import { timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
@@ -54,7 +55,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: BAD_CODE }, { status: 400 });
     }
 
-    if (latest.token !== hashCode(email, code)) {
+    const expectedHash = hashCode(email, code);
+    const aBuf = Buffer.from(latest.token, 'utf8');
+    const bBuf = Buffer.from(expectedHash, 'utf8');
+    const hashMatches = aBuf.length === bBuf.length && timingSafeEqual(aBuf, bBuf);
+
+    if (!hashMatches) {
       const attempts = latest.attempts + 1;
       if (attempts >= RESET_MAX_WRONG) {
         await prisma.verificationToken.deleteMany({ where: { identifier } });
@@ -71,12 +77,18 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Reset is one step: new password, codes gone, the login lock cleared,
+    // Reset is one step: new password, codes gone, the login lock & lockedUntil cleared,
     // and every session issued before this moment revoked (tokenVersion bump).
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: passwordHash, failedLoginAttempts: 0, tokenVersion: { increment: 1 }, mustChangePassword: false },
+        data: {
+          password: passwordHash,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          tokenVersion: { increment: 1 },
+          mustChangePassword: false,
+        },
       }),
       prisma.verificationToken.deleteMany({ where: { identifier } }),
       prisma.loginAttempt.deleteMany({ where: { email } }),

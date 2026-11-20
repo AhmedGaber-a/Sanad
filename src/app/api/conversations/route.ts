@@ -6,6 +6,10 @@ import { ensureYearGroup } from '@/lib/services/yearGroups';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { acceptedPeerIds, areConnected } from '@/lib/services/connections';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
+import {
+  authorizeStudentForProjectDb,
+  isInstructorAuthorizedForProject,
+} from '@/lib/services/projectAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,6 +64,7 @@ export async function GET(req: NextRequest) {
         },
       },
       orderBy: { lastMessageAt: 'desc' },
+      take: 100,
     });
 
     // Only show 1-on-1 chats with students the viewer is actually connected to.
@@ -130,8 +135,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { peerId, projectId, teamId, category = 'peers', name, role } = body;
+    const body = await req.json().catch(() => ({}));
+    const peerId = typeof body?.peerId === 'string' && body.peerId.trim() ? body.peerId.trim() : null;
+    const rawProjectId = typeof body?.projectId === 'string' && body.projectId.trim() ? body.projectId.trim() : null;
+    const rawTeamId = typeof body?.teamId === 'string' && body.teamId.trim() ? body.teamId.trim() : null;
+    const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 120) : undefined;
+    const role = typeof body?.role === 'string' ? body.role.trim().slice(0, 80) : undefined;
 
     // Case 1: 1-on-1 Peer Chat
     if (peerId) {
@@ -181,20 +190,104 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, conversationId: newConv.id }, { status: 201 });
     }
 
-    // Case 2: Project / Practical Group Workspace
-    if (projectId || teamId) {
+    // Case 2: Project / Practical Group Workspace (strict server-side membership & project authorization)
+    if (rawProjectId || rawTeamId) {
+      let resolvedTeamId: string | null = null;
+      let resolvedProjectId: string | null = null;
+
+      if (rawTeamId) {
+        const team = await prisma.team.findFirst({
+          where: { OR: [{ id: rawTeamId }, { slug: rawTeamId }] },
+          select: {
+            id: true,
+            projectId: true,
+            project: {
+              select: {
+                id: true,
+                academicOfferingId: true,
+                isPublished: true,
+                visibility: true,
+              },
+            },
+            members: {
+              where: { userId: authUser.id },
+              select: { userId: true },
+            },
+          },
+        });
+
+        if (!team) {
+          return NextResponse.json({ error: 'الفريق غير موجود' }, { status: 404 });
+        }
+
+        if (rawProjectId && team.projectId && team.projectId !== rawProjectId && team.project?.id !== rawProjectId) {
+          return NextResponse.json({ error: 'بيانات الفريق والمشروع غير متطابقة' }, { status: 400 });
+        }
+
+        if (authUser.userRole === 'STUDENT') {
+          if (team.members.length === 0) {
+            return NextResponse.json({ error: 'غير مصرح: يجب أن تكون عضواً في الفريق للوصول إلى محادثته.' }, { status: 403 });
+          }
+          if (!team.project) {
+            return NextResponse.json({ error: 'غير مصرح بالوصول إلى محادثة هذا الفريق.' }, { status: 403 });
+          }
+          const access = await authorizeStudentForProjectDb(authUser, team.project);
+          if (!access.allowed) {
+            return NextResponse.json({ error: access.error }, { status: access.status });
+          }
+        } else if (authUser.userRole === 'INSTRUCTOR') {
+          const allowed = await isInstructorAuthorizedForProject(authUser.id, team.project);
+          if (!allowed) {
+            return NextResponse.json({ error: 'غير مصرح بالوصول إلى محادثة هذا الفريق.' }, { status: 403 });
+          }
+        } else {
+          return NextResponse.json({ error: 'غير مصرح بالوصول إلى هذه المحادثة.' }, { status: 403 });
+        }
+
+        resolvedTeamId = team.id;
+        resolvedProjectId = team.projectId;
+      } else if (rawProjectId) {
+        const project = await prisma.project.findFirst({
+          where: { OR: [{ id: rawProjectId }, { slug: rawProjectId }] },
+          select: {
+            id: true,
+            academicOfferingId: true,
+            isPublished: true,
+            visibility: true,
+          },
+        });
+
+        if (!project) {
+          return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 });
+        }
+
+        if (authUser.userRole === 'STUDENT') {
+          const access = await authorizeStudentForProjectDb(authUser, project);
+          if (!access.allowed) {
+            return NextResponse.json({ error: access.error }, { status: access.status });
+          }
+        } else if (authUser.userRole === 'INSTRUCTOR') {
+          const allowed = await isInstructorAuthorizedForProject(authUser.id, project);
+          if (!allowed) {
+            return NextResponse.json({ error: 'غير مصرح بالوصول إلى محادثة هذا المشروع.' }, { status: 403 });
+          }
+        } else {
+          return NextResponse.json({ error: 'غير مصرح بالوصول إلى هذه المحادثة.' }, { status: 403 });
+        }
+
+        resolvedProjectId = project.id;
+      }
+
+      // Build strict lookup filter without empty `{}` branches
+      const lookupWhere = resolvedTeamId
+        ? { isGroup: true, teamId: resolvedTeamId }
+        : { isGroup: true, projectId: resolvedProjectId!, teamId: null };
+
       const existingProjectConv = await prisma.conversation.findFirst({
-        where: {
-          isGroup: true,
-          OR: [
-            projectId ? { projectId } : {},
-            teamId ? { teamId } : {},
-          ],
-        },
+        where: lookupWhere,
       });
 
       if (existingProjectConv) {
-        // Ensure authUser is participant
         await prisma.conversationParticipant.upsert({
           where: {
             conversationId_userId: {
@@ -211,14 +304,14 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true, conversationId: existingProjectConv.id });
       }
 
-      // Create new group conversation
+      // Create new group conversation scoped strictly to validated team/project
       const newGroup = await prisma.conversation.create({
         data: {
           name: name || 'Project Workspace',
           isGroup: true,
           category: 'practical',
-          projectId: projectId || null,
-          teamId: teamId || null,
+          projectId: resolvedProjectId,
+          teamId: resolvedTeamId,
           role: role || 'Academic Team Space',
           participants: {
             create: [{ userId: authUser.id }],

@@ -3,8 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
+import { sanitizeSafeUrl, sanitizeUserText, validateTextContent } from '@/lib/utils/sanitize';
+import { classifyCommunityPost } from '@/lib/services/aiModeration';
 
 export const dynamic = 'force-dynamic';
+
+const ALLOWED_MEDIA_TYPES = new Set(['image', 'video', 'file']);
 
 // Files are uploaded straight to Vercel Blob by the browser; the server only stores their URLs.
 // A base64 payload means the client skipped the upload, so it is refused here.
@@ -39,38 +43,124 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    const content = body.content !== undefined ? body.content : body.text;
-    const contentAr = body.contentAr !== undefined ? body.contentAr : undefined;
+    const rawContent = body.content !== undefined ? body.content : body.text;
+    const rawContentAr = body.contentAr !== undefined ? body.contentAr : undefined;
     let mediaType = body.mediaType !== undefined ? body.mediaType : undefined;
     let mediaUrl = body.mediaUrl !== undefined ? body.mediaUrl : undefined;
     let fileName = body.fileName !== undefined ? body.fileName : undefined;
     let fileUrl = body.fileUrl !== undefined ? body.fileUrl : undefined;
 
-    const hasMedia = Boolean(mediaUrl !== undefined ? mediaUrl : (post.mediaUrl || post.fileUrl));
-    const finalContent = content !== undefined ? (typeof content === 'string' ? content.trim() : '') : post.content;
-    const hasContent = Boolean(finalContent && finalContent.trim());
-
-    if (!hasContent && !hasMedia) {
-      return NextResponse.json({ error: 'محتوى المنشور لا يمكن أن يكون فارغاً بدون مرفق' }, { status: 400 });
+    if (mediaType !== undefined && mediaType !== null) {
+      if (typeof mediaType !== 'string' || !ALLOWED_MEDIA_TYPES.has(mediaType)) {
+        return NextResponse.json({ error: 'نوع الوسائط غير صالح' }, { status: 400 });
+      }
     }
 
     if (hasInlineData(mediaUrl, fileUrl)) {
       return NextResponse.json({ error: 'ارفع الملف أولاً ثم انشر المنشور' }, { status: 400 });
     }
 
+    if (mediaUrl !== undefined && mediaUrl !== null && mediaUrl !== '') {
+      const safeMediaUrl = sanitizeSafeUrl(mediaUrl);
+      if (!safeMediaUrl) {
+        return NextResponse.json(
+          { error: 'رابط الوسائط غير صالح أو يحتوي على بروتوكول غير آمن' },
+          { status: 400 }
+        );
+      }
+      mediaUrl = safeMediaUrl;
+    } else if (mediaUrl === '') {
+      mediaUrl = null;
+    }
+
+    if (fileUrl !== undefined && fileUrl !== null && fileUrl !== '') {
+      const safeFileUrl = sanitizeSafeUrl(fileUrl);
+      if (!safeFileUrl) {
+        return NextResponse.json(
+          { error: 'رابط الملف غير صالح أو يحتوي على بروتوكول غير آمن' },
+          { status: 400 }
+        );
+      }
+      fileUrl = safeFileUrl;
+    } else if (fileUrl === '') {
+      fileUrl = null;
+    }
+
+    if (typeof fileName === 'string') {
+      fileName = fileName.trim()
+        ? sanitizeUserText(fileName).replace(/[\\/]+/g, '_').slice(0, 200)
+        : null;
+    }
+
     if (mediaType === 'file' && !fileUrl && mediaUrl) {
       fileUrl = mediaUrl;
+    }
+
+    const effectiveMediaUrl = mediaUrl !== undefined ? mediaUrl : post.mediaUrl;
+    const effectiveFileUrl = fileUrl !== undefined ? fileUrl : post.fileUrl;
+    const hasMedia = Boolean(effectiveMediaUrl || effectiveFileUrl);
+
+    let sanitizedContent: string | undefined;
+    if (rawContent !== undefined) {
+      const validation = validateTextContent(rawContent, {
+        maxLength: 5000,
+        required: !hasMedia,
+        fieldName: 'محتوى المنشور',
+      });
+      if (!validation.valid) {
+        return NextResponse.json({ error: validation.error }, { status: 400 });
+      }
+      sanitizedContent = validation.sanitized;
+    }
+
+    let sanitizedContentAr: string | null | undefined;
+    if (rawContentAr !== undefined) {
+      if (rawContentAr === null || (typeof rawContentAr === 'string' && !rawContentAr.trim())) {
+        sanitizedContentAr = null;
+      } else {
+        const arValidation = validateTextContent(rawContentAr, {
+          maxLength: 5000,
+          required: false,
+          fieldName: 'النص العربي للمنشور',
+        });
+        if (!arValidation.valid) {
+          return NextResponse.json({ error: arValidation.error }, { status: 400 });
+        }
+        sanitizedContentAr = arValidation.sanitized;
+      }
+    }
+
+    const finalContent = sanitizedContent !== undefined ? sanitizedContent : post.content;
+    const hasContent = Boolean(finalContent && finalContent.trim());
+
+    if (!hasContent && !hasMedia) {
+      return NextResponse.json({ error: 'محتوى المنشور لا يمكن أن يكون فارغاً بدون مرفق' }, { status: 400 });
+    }
+
+    // Re-run AI moderation when post text is edited so edits cannot bypass moderation
+    let moderationUpdate: { moderationStatus?: 'PENDING' | 'APPROVED' | 'REMOVED'; moderationNote?: string | null } = {};
+    if (sanitizedContent !== undefined && sanitizedContent !== post.content) {
+      const screening = sanitizedContent
+        ? await classifyCommunityPost(sanitizedContent)
+        : { verdict: 'UNCERTAIN' as const, reason: '' };
+      if (screening.verdict === 'NOT_SCIENTIFIC') {
+        moderationUpdate = {
+          moderationStatus: 'PENDING',
+          moderationNote: (screening.reason || 'AI: not academic').slice(0, 500),
+        };
+      }
     }
 
     const updated = await prisma.post.update({
       where: { id: params.id },
       data: {
-        content: content !== undefined ? (typeof content === 'string' ? content.trim() : '') : undefined,
-        contentAr: contentAr !== undefined ? (contentAr ? contentAr.trim() : null) : undefined,
+        content: sanitizedContent,
+        contentAr: sanitizedContentAr,
         mediaType: mediaType !== undefined ? mediaType : undefined,
         mediaUrl: mediaUrl !== undefined ? mediaUrl : undefined,
         fileName: fileName !== undefined ? fileName : undefined,
         fileUrl: fileUrl !== undefined ? fileUrl : undefined,
+        ...moderationUpdate,
       },
       include: {
         author: { select: PUBLIC_USER_SELECT },

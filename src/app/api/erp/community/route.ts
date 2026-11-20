@@ -6,7 +6,7 @@ import { verifyErpRequest } from '@/lib/services/erpAuth';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const erp = await verifyErpRequest(req);
+  const erp = await verifyErpRequest(req, { allowedModes: ['HMAC', 'STAFF_JWT'] });
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
@@ -29,5 +29,8 @@ export async function GET(req: NextRequest) {
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
-  return NextResponse.json({ items: posts });
+  return NextResponse.json(
+    { items: posts },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  );
 }

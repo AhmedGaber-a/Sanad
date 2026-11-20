@@ -6,7 +6,7 @@ import { getAuthUser } from '@/lib/services/authService';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { canUseCommunity, departmentOf, GENERAL_COMMUNITY, isCommunityKey } from '@/lib/departments';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
-import { validateTextContent } from '@/lib/utils/sanitize';
+import { sanitizeSafeUrl, sanitizeUserText, validateTextContent } from '@/lib/utils/sanitize';
 import { classifyCommunityPost } from '@/lib/services/aiModeration';
 
 // Only the fields the feed shows. Never load password hashes or private columns into list responses.
@@ -352,6 +352,26 @@ export async function POST(req: NextRequest) {
 
     if (hasInlineData(mediaUrl, fileUrl)) {
       return NextResponse.json({ error: 'ارفع الملف أولاً ثم انشر المنشور' }, { status: 400 });
+    }
+
+    if (mediaUrl !== null && mediaUrl !== '') {
+      const safeMediaUrl = sanitizeSafeUrl(mediaUrl);
+      if (!safeMediaUrl) {
+        return NextResponse.json({ error: 'رابط الوسائط غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+      }
+      mediaUrl = safeMediaUrl;
+    }
+
+    if (fileUrl !== null && fileUrl !== '') {
+      const safeFileUrl = sanitizeSafeUrl(fileUrl);
+      if (!safeFileUrl) {
+        return NextResponse.json({ error: 'رابط الملف غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+      }
+      fileUrl = safeFileUrl;
+    }
+
+    if (typeof fileName === 'string' && fileName.trim()) {
+      fileName = sanitizeUserText(fileName).replace(/[\\/]+/g, '_').slice(0, 200);
     }
 
     if (mediaType === 'file' && !fileUrl && mediaUrl) {

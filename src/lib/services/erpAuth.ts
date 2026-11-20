@@ -1,10 +1,10 @@
 // src/lib/services/erpAuth.ts
-// Secure authentication layer for Company ERP integration (Sections 4 & 16).
+// Secure authentication layer for Company ERP integration (F-09, F-11).
 // Supports:
-//  1. Server-to-server authenticated requests via timing-safe API keys (with secondary key rotation support).
-//  2. Request replay defense via timestamp verification (5-minute maximum clock skew).
-//  3. Optional HMAC-SHA256 signature verification via x-erp-signature.
-//  4. Staff session tokens via Bearer JWT with immediate database revocation checks.
+//  1. Cryptographic M2M HMAC-SHA256 authentication (with secondary secret rotation).
+//  2. Replay defense: 5-minute timestamp window + atomic nonce persistence (DB-backed in production, bounded memory in test).
+//  3. Human staff session tokens via Bearer JWT with immediate DB active-status checks.
+//  4. Static x-erp-key is NEVER accepted by default or on mutating endpoints.
 import { NextRequest } from 'next/server';
 import { createHmac, createHash, timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -12,25 +12,88 @@ import prisma from '@/lib/prisma';
 
 export const ERP_TOKEN_TTL = '8h';
 export const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000; // 5 minutes
+const MAX_MEMORY_NONCES = 10_000;
+const TIMESTAMP_PATTERN = /^\d{10,16}$/;
 
-// In-memory cache for replay defense against reused nonces within 5-minute skew window
+// Bounded in-memory nonce cache (used in test/local fallback when DB nonce table is unavailable)
 const seenNonces = new Map<string, number>();
 
 export function checkAndRecordNonce(nonce: string, now: number = Date.now()): boolean {
-  if (!nonce) return true;
-  // Prune expired nonces
+  const trimmed = typeof nonce === 'string' ? nonce.trim() : '';
+  if (!trimmed || trimmed.length > 128) return false;
+
+  // Prune expired entries first
   for (const [key, exp] of seenNonces.entries()) {
     if (exp <= now) seenNonces.delete(key);
   }
-  if (seenNonces.has(nonce)) {
+  if (seenNonces.has(trimmed)) {
     return false; // Replay attack detected via duplicate nonce
   }
-  seenNonces.set(nonce, now + MAX_CLOCK_SKEW_MS);
+  // Enforce hard memory cap to prevent DoS exhaustion
+  if (seenNonces.size >= MAX_MEMORY_NONCES) {
+    const oldestKey = seenNonces.keys().next().value;
+    if (oldestKey !== undefined) seenNonces.delete(oldestKey);
+  }
+  seenNonces.set(trimmed, now + MAX_CLOCK_SKEW_MS);
   return true;
+}
+
+/**
+ * Durable atomic nonce recording for production multi-instance deployments.
+ * Uses ErpUsedNonce table via Prisma unique primary key so concurrent replays across
+ * serverless instances fail atomically with P2002.
+ * Fails closed in production if persistent storage is unavailable.
+ */
+async function recordDurableNonce(nonce: string, now: number = Date.now()): Promise<boolean> {
+  const nonceHash = createHash('sha256').update(nonce).digest('hex');
+  const expiresAt = new Date(now + MAX_CLOCK_SKEW_MS);
+
+  const erpUsedNonceModel = (prisma as unknown as {
+    erpUsedNonce?: {
+      create: (args: { data: { nonce: string; expiresAt: Date } }) => Promise<unknown>;
+      deleteMany?: (args: { where: { expiresAt: { lte: Date } } }) => Promise<unknown>;
+    };
+  }).erpUsedNonce;
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const hasDatabase = Boolean(process.env.DATABASE_URL);
+
+  if (erpUsedNonceModel && typeof erpUsedNonceModel.create === 'function' && (isProd || hasDatabase)) {
+    try {
+      await erpUsedNonceModel.create({
+        data: { nonce: nonceHash, expiresAt },
+      });
+      // Opportunistic cleanup of expired nonces (~5% of requests)
+      if (erpUsedNonceModel.deleteMany && Math.random() < 0.05) {
+        erpUsedNonceModel.deleteMany({ where: { expiresAt: { lte: new Date(now) } } }).catch(() => {});
+      }
+      return true;
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'P2002') {
+        return false; // Atomic replay rejection across all instances
+      }
+      if (isProd) {
+        // Fail closed in production rather than degrading to single-process memory
+        console.error('ERP durable nonce storage failure in production:', code || 'UNKNOWN');
+        return false;
+      }
+      // In local dev/test without a migrated table, fall back to bounded in-memory store
+    }
+  } else if (isProd) {
+    console.error('ERP durable nonce store is not configured in production');
+    return false;
+  }
+
+  return checkAndRecordNonce(nonce, now);
 }
 
 export function resetSeenNoncesForTesting(): void {
   seenNonces.clear();
+}
+
+export function getSeenNoncesCountForTesting(): number {
+  return seenNonces.size;
 }
 
 export function computeCanonicalRequestString(
@@ -70,6 +133,17 @@ export function getErpJwtSecret(): string | null {
   return secret && secret.length >= 32 ? secret : null;
 }
 
+function getErpHmacSecrets(): string[] {
+  const candidates = [
+    process.env.ERP_HMAC_SECRET,
+    process.env.ERP_HMAC_SECRET_SECONDARY,
+    // Backwards-compatible env var names for HMAC signing only (static x-erp-key is disabled)
+    process.env.ERP_API_KEY,
+    process.env.ERP_API_KEY_SECONDARY,
+  ];
+  return candidates.filter((s): s is string => typeof s === 'string' && s.length >= 32);
+}
+
 function safeCompare(aStr: string, bStr: string): boolean {
   if (typeof aStr !== 'string' || typeof bStr !== 'string') return false;
   const a = Buffer.from(aStr);
@@ -77,20 +151,7 @@ function safeCompare(aStr: string, bStr: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function keyMatches(provided: string): boolean {
-  const primary = process.env.ERP_API_KEY;
-  const secondary = process.env.ERP_API_KEY_SECONDARY; // Supports zero-downtime key rotation
-
-  if (primary && primary.length >= 32 && safeCompare(provided, primary)) {
-    return true;
-  }
-  if (secondary && secondary.length >= 32 && safeCompare(provided, secondary)) {
-    return true;
-  }
-  return false;
-}
-
-export type ErpAuthMode = 'HMAC' | 'API_KEY' | 'STAFF_JWT';
+export type ErpAuthMode = 'HMAC' | 'STAFF_JWT';
 
 export interface ErpAuthResult {
   actor: string;
@@ -99,23 +160,23 @@ export interface ErpAuthResult {
 }
 
 export interface VerifyErpOptions {
-  /** Explicitly allowed authentication modes for this endpoint */
+  /** Explicitly allowed authentication modes for this endpoint (defaults to HMAC + STAFF_JWT; static API_KEY removed) */
   allowedModes?: ErpAuthMode[];
   /** Require x-idempotency-key for state-mutating requests */
   requireIdempotencyKey?: boolean;
+  /** Optional pre-read exact raw request body string */
+  rawBody?: string;
 }
 
 /**
  * Validates request timestamp to protect against replay attacks.
- * Returns true if valid or if not provided (for backwards compatibility),
- * returns false if timestamp is expired or outside the allowable window.
  */
 export function isTimestampValid(req: NextRequest): boolean {
-  const tsHeader = req.headers.get('x-erp-timestamp') || req.headers.get('x-timestamp');
-  if (!tsHeader) return true; // Optional for basic requests, strictly validated when provided
+  const tsHeader = (req.headers.get('x-erp-timestamp') || req.headers.get('x-timestamp') || '').trim();
+  if (!tsHeader || !TIMESTAMP_PATTERN.test(tsHeader)) return false;
 
-  const ts = parseInt(tsHeader, 10);
-  if (isNaN(ts)) return false;
+  const ts = Number(tsHeader);
+  if (!Number.isSafeInteger(ts)) return false;
 
   const now = Date.now();
   return Math.abs(now - ts) <= MAX_CLOCK_SKEW_MS;
@@ -123,76 +184,93 @@ export function isTimestampValid(req: NextRequest): boolean {
 
 /**
  * Machine-to-Machine (M2M) Cryptographic Request Verification
- * MANDATORY for all data-changing operations (sync, evaluations).
+ * MANDATORY for all automated integration mutations (sync, evaluations).
  * Strictly requires:
- *  - Valid HMAC-SHA256 signature in x-erp-signature
+ *  - Valid HMAC-SHA256 signature in x-erp-signature (verified BEFORE recording nonce!)
  *  - Fresh timestamp in x-erp-timestamp within 5-minute skew window
- *  - Unique nonce in x-erp-nonce
+ *  - Unique nonce in x-erp-nonce (recorded atomically AFTER signature verification)
  *  - Idempotency key in x-idempotency-key (when requireIdempotencyKey is true)
  *  - Canonical binding to HTTP method, request path, and exact raw-body SHA-256
- * 
- * ZERO fallback to API-key-only or staff Bearer JWT.
+ *
+ * ZERO fallback to static API key or staff Bearer JWT.
  */
 export async function verifyErpM2mRequest(
   req: NextRequest,
-  options?: { requireIdempotencyKey?: boolean }
+  options?: { requireIdempotencyKey?: boolean; rawBody?: string }
 ): Promise<ErpAuthResult | null> {
-  // 1. Mandatory timestamp verification (no optional pass)
-  const tsHeader = req.headers.get('x-erp-timestamp');
-  if (!tsHeader) return null;
-  const ts = parseInt(tsHeader, 10);
-  if (isNaN(ts)) return null;
+  // 1. Mandatory timestamp verification (strict numeric format + 5-minute skew window)
+  const tsHeader = (req.headers.get('x-erp-timestamp') || '').trim();
+  if (!tsHeader || !TIMESTAMP_PATTERN.test(tsHeader)) return null;
+  const ts = Number(tsHeader);
+  if (!Number.isSafeInteger(ts)) return null;
   const now = Date.now();
   if (Math.abs(now - ts) > MAX_CLOCK_SKEW_MS) return null;
 
-  // 2. Mandatory Nonce verification
-  const nonce = req.headers.get('x-erp-nonce');
-  if (!nonce || !nonce.trim()) return null;
-  if (!checkAndRecordNonce(nonce)) {
-    return null; // Replay attack detected via duplicate nonce
-  }
+  // 2. Mandatory Nonce format check (do NOT record before signature verification!)
+  const nonce = (req.headers.get('x-erp-nonce') || '').trim();
+  if (!nonce || nonce.length > 128) return null;
 
   // 3. Mandatory Idempotency Key (when required for mutations)
-  const idempotencyKey = req.headers.get('x-idempotency-key') || req.headers.get('idempotency-key') || '';
-  if (options?.requireIdempotencyKey && (!idempotencyKey || !idempotencyKey.trim())) {
-    return null; // Missing required idempotency key on mutating operation
+  const idempotencyKey = (
+    req.headers.get('x-idempotency-key') ||
+    req.headers.get('idempotency-key') ||
+    ''
+  ).trim();
+  if (options?.requireIdempotencyKey && !idempotencyKey) {
+    return null;
   }
 
-  // 4. Mandatory HMAC Signature Verification
-  const signature = req.headers.get('x-erp-signature');
-  if (!signature) return null;
+  // 4. Mandatory HMAC Signature Verification BEFORE mutating nonce store (prevents unauthenticated nonce OOM DoS)
+  const signature = (req.headers.get('x-erp-signature') || '').trim();
+  if (!signature || !/^[a-fA-F0-9]{64}$/.test(signature)) return null;
+
+  const secrets = getErpHmacSecrets();
+  if (secrets.length === 0) return null;
 
   const pathname = req.nextUrl?.pathname || new URL(req.url).pathname;
   const method = req.method.toUpperCase();
 
   let rawBody = '';
-  try {
-    if (req.body) {
-      rawBody = await req.clone().text();
+  if (typeof options?.rawBody === 'string') {
+    rawBody = options.rawBody;
+  } else {
+    try {
+      if (req.body) {
+        rawBody = await req.clone().text();
+      }
+    } catch {
+      return null;
     }
-  } catch {
-    rawBody = '';
   }
-
-  const primarySecret = process.env.ERP_API_KEY;
-  const secondarySecret = process.env.ERP_API_KEY_SECONDARY;
 
   let matched = false;
-  if (primarySecret && primarySecret.length >= 32) {
-    const expected = computeErpSignature(primarySecret, method, pathname, tsHeader, nonce, idempotencyKey, rawBody);
-    if (safeCompare(signature, expected)) matched = true;
-  }
-  if (!matched && secondarySecret && secondarySecret.length >= 32) {
-    const expectedSec = computeErpSignature(secondarySecret, method, pathname, tsHeader, nonce, idempotencyKey, rawBody);
-    if (safeCompare(signature, expectedSec)) matched = true;
+  for (const secret of secrets) {
+    const expected = computeErpSignature(
+      secret,
+      method,
+      pathname,
+      tsHeader,
+      nonce,
+      idempotencyKey,
+      rawBody
+    );
+    if (safeCompare(signature.toLowerCase(), expected)) {
+      matched = true;
+      break;
+    }
   }
 
-  if (matched) {
-    return { actor: 'erp-m2m-gateway', role: 'ADMIN', mode: 'HMAC' };
+  if (!matched) {
+    return null;
   }
 
-  // Cryptographic signature check failed — strictly reject (NO fallback to key or JWT)
-  return null;
+  // 5. Record nonce atomically AFTER cryptographic authentication succeeds
+  const acceptedNonce = await recordDurableNonce(nonce, now);
+  if (!acceptedNonce) {
+    return null; // Replay detected or durable store failed closed in production
+  }
+
+  return { actor: 'erp-m2m-gateway', role: 'ADMIN', mode: 'HMAC' };
 }
 
 /**
@@ -217,40 +295,33 @@ export async function verifyErpStaffRequest(req: NextRequest): Promise<ErpAuthRe
 
 /**
  * General ERP Verification Router
- * Configurable via options.allowedModes:
- *  - ['HMAC']: Only accepts cryptographically signed M2M requests (zero fallback).
- *  - ['STAFF_JWT']: Only accepts verified human company staff sessions.
- *  - ['API_KEY']: Only accepts server API key (isolated to read-only/status checks).
+ * Default allowedModes: ['HMAC', 'STAFF_JWT'] — static x-erp-key authentication is permanently disabled (F-09).
  */
 export async function verifyErpRequest(
   req: NextRequest,
   options?: VerifyErpOptions
 ): Promise<ErpAuthResult | null> {
-  const allowed = options?.allowedModes || ['HMAC', 'API_KEY', 'STAFF_JWT'];
+  const allowed = options?.allowedModes || ['HMAC', 'STAFF_JWT'];
 
-  // 1. If HMAC is allowed and signature is present (or HMAC is exclusively required)
+  // 1. Cryptographic M2M HMAC Verification
   if (allowed.includes('HMAC')) {
     if (allowed.length === 1 && allowed[0] === 'HMAC') {
-      // Exclusively HMAC: strictly enforce M2M rules
-      return verifyErpM2mRequest(req, { requireIdempotencyKey: options?.requireIdempotencyKey });
+      return verifyErpM2mRequest(req, {
+        requireIdempotencyKey: options?.requireIdempotencyKey,
+        rawBody: options?.rawBody,
+      });
     }
 
     const signature = req.headers.get('x-erp-signature');
     if (signature) {
-      return verifyErpM2mRequest(req, { requireIdempotencyKey: options?.requireIdempotencyKey });
+      return verifyErpM2mRequest(req, {
+        requireIdempotencyKey: options?.requireIdempotencyKey,
+        rawBody: options?.rawBody,
+      });
     }
   }
 
-  // 2. Server API Key Check (Timing-safe + Key Rotation)
-  if (allowed.includes('API_KEY')) {
-    if (!isTimestampValid(req)) return null;
-    const key = req.headers.get('x-erp-key');
-    if (key && keyMatches(key)) {
-      return { actor: 'erp-server', role: 'ADMIN', mode: 'API_KEY' };
-    }
-  }
-
-  // 3. Staff Bearer JWT Check
+  // 2. Staff Bearer JWT Verification
   if (allowed.includes('STAFF_JWT')) {
     return verifyErpStaffRequest(req);
   }

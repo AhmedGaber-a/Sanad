@@ -113,18 +113,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  // Hydrate user session from /api/auth/me on initial mount
+  // Hydrate user session from /api/auth/me on initial mount using HttpOnly cookie
   const refreshUser = useCallback(async () => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
+      if (typeof window !== 'undefined') {
+        // Purge any legacy token stored in localStorage prior to HttpOnly-only hardening
+        localStorage.removeItem('token');
       }
 
       const res = await fetch('/api/auth/me', {
         method: 'GET',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         credentials: 'include',
       });
@@ -217,9 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.user || null);
       if (typeof window !== 'undefined') {
         localStorage.setItem('elite_user', JSON.stringify(data.user));
-        if (data.token) {
-          localStorage.setItem('token', data.token);
-        }
+        localStorage.removeItem('token');
       }
       return { success: true, role: data.user?.userRole };
     } catch (err) {

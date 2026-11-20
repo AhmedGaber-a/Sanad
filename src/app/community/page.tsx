@@ -170,9 +170,7 @@ function CreatePostModal({
       return;
     }
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
 
     const saveToFeed = async (mediaUrl: string | null) => {
       const res = await fetch('/api/community', {
@@ -429,9 +427,7 @@ function EditPostModal({
     if (!text.trim() && !filePreview) return;
     setError('');
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
 
     const saveEdit = async (mediaUrl: string | null) => {
       const res = await fetch(`/api/community/${post.id}`, {
@@ -878,13 +874,8 @@ function PostCard({
     setLikesCount((c) => (newLiked ? c + 1 : Math.max(0, c - 1)));
 
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
       const res = await fetch(`/api/community/posts/${post.id}/like`, {
         method: 'POST',
-        headers,
         credentials: 'include',
       });
       if (res.ok) {
@@ -919,13 +910,9 @@ function PostCard({
     setCommenting(true);
 
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
       const res = await fetch(`/api/community/posts/${post.id}/comments`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ text: commentText }),
       });
@@ -950,13 +937,9 @@ function PostCard({
     setSubmittingReply(true);
 
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
       const res = await fetch(`/api/community/posts/${post.id}/comments`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
           text: textToSubmit,

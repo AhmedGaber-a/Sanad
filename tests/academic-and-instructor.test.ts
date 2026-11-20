@@ -1,4 +1,6 @@
 // tests/academic-and-instructor.test.ts
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-for-academic-and-instructor-suite-32chars';
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -221,6 +223,8 @@ describe('PHASE C: INSTRUCTOR AUTHORIZATION, EVALUATION & DATA ISOLATION', () =>
     });
 
     const originalFindUnique = prisma.user.findUnique;
+    const originalOfferingFindMany = prisma.academicOffering.findMany;
+    const originalProjectFindMany = prisma.project.findMany;
     (prisma.user as any).findUnique = async ({ where }: any) => {
       if (where.id === 'doc-projects-test') {
         return {
@@ -236,6 +240,8 @@ describe('PHASE C: INSTRUCTOR AUTHORIZATION, EVALUATION & DATA ISOLATION', () =>
       }
       return originalFindUnique({ where });
     };
+    (prisma.academicOffering as any).findMany = async () => [{ id: 'off_doc_1' }];
+    (prisma.project as any).findMany = async () => [];
 
     try {
       const req = new NextRequest('http://localhost:3000/api/instructor/projects?view=projects', {
@@ -247,11 +253,13 @@ describe('PHASE C: INSTRUCTOR AUTHORIZATION, EVALUATION & DATA ISOLATION', () =>
       assert.ok(Array.isArray(data.projects));
     } finally {
       prisma.user.findUnique = originalFindUnique;
+      prisma.academicOffering.findMany = originalOfferingFindMany;
+      prisma.project.findMany = originalProjectFindMany;
     }
   });
 
   it('configures active modern Gemini model for project assistant & team matching', () => {
-    assert.ok(GEMINI_MODEL.includes('gemini-3.8-flash') || GEMINI_MODEL.includes('gemini-'), 'Must configure modern Gemini model');
+    assert.match(GEMINI_MODEL, /^gemini-[0-9]/, 'Must configure a valid versioned Gemini model identifier');
   });
 
   it('guarantees zero uncaught exceptions in academic data fallback queries', async () => {
@@ -304,12 +312,18 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
   });
 
   it('rejects ERP requests with expired timestamps outside the 5-minute replay window', async () => {
-    process.env.ERP_API_KEY = 'a'.repeat(32);
-    const expiredTimestamp = Date.now() - (10 * 60 * 1000); // 10 minutes ago
-    const req = new NextRequest('http://localhost:3000/api/erp/v1/academic/status', {
+    resetSeenNoncesForTesting();
+    const secret = 'a'.repeat(32);
+    process.env.ERP_API_KEY = secret;
+    const expiredTimestamp = (Date.now() - (10 * 60 * 1000)).toString(); // 10 minutes ago
+    const nonce = 'nonce-expired-ts-001';
+    const pathname = '/api/erp/v1/academic/status';
+    const sig = computeErpSignature(secret, 'GET', pathname, expiredTimestamp, nonce, '', '');
+    const req = new NextRequest(`http://localhost:3000${pathname}`, {
       headers: {
-        'x-erp-key': 'a'.repeat(32),
-        'x-erp-timestamp': expiredTimestamp.toString(),
+        'x-erp-signature': sig,
+        'x-erp-timestamp': expiredTimestamp,
+        'x-erp-nonce': nonce,
       },
     });
 
@@ -317,18 +331,44 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
     assert.equal(res.status, 401, 'Request with expired timestamp must be rejected with 401');
   });
 
-  it('accepts ERP requests with valid fresh timestamps within the 5-minute replay window', async () => {
-    process.env.ERP_API_KEY = 'a'.repeat(32);
-    const freshTimestamp = Date.now() - 30000; // 30 seconds ago
-    const req = new NextRequest('http://localhost:3000/api/erp/v1/academic/status', {
-      headers: {
-        'x-erp-key': 'a'.repeat(32),
-        'x-erp-timestamp': freshTimestamp.toString(),
-      },
-    });
+  it('accepts signed HMAC ERP requests with valid fresh timestamps within the 5-minute replay window', async () => {
+    resetSeenNoncesForTesting();
+    const secret = 'a'.repeat(32);
+    process.env.ERP_API_KEY = secret;
+    const origFacCount = prisma.academicFaculty.count;
+    const origCourseCount = prisma.academicCourse.count;
+    const origOffCount = prisma.academicOffering.count;
+    const origEnrCount = prisma.academicEnrollment.count;
+    const origAuditFindMany = prisma.erpSyncAudit.findMany;
 
-    const res = await handleSyncStatusGet(req);
-    assert.equal(res.status, 200, 'Request with fresh timestamp must be accepted');
+    (prisma.academicFaculty as any).count = async () => 5;
+    (prisma.academicCourse as any).count = async () => 10;
+    (prisma.academicOffering as any).count = async () => 12;
+    (prisma.academicEnrollment as any).count = async () => 100;
+    (prisma.erpSyncAudit as any).findMany = async () => [];
+
+    try {
+      const freshTimestamp = (Date.now() - 30000).toString(); // 30 seconds ago
+      const nonce = 'nonce-fresh-ts-001';
+      const pathname = '/api/erp/v1/academic/status';
+      const sig = computeErpSignature(secret, 'GET', pathname, freshTimestamp, nonce, '', '');
+      const req = new NextRequest(`http://localhost:3000${pathname}`, {
+        headers: {
+          'x-erp-signature': sig,
+          'x-erp-timestamp': freshTimestamp,
+          'x-erp-nonce': nonce,
+        },
+      });
+
+      const res = await handleSyncStatusGet(req);
+      assert.equal(res.status, 200, 'Signed HMAC request with fresh timestamp must be accepted');
+    } finally {
+      prisma.academicFaculty.count = origFacCount;
+      prisma.academicCourse.count = origCourseCount;
+      prisma.academicOffering.count = origOffCount;
+      prisma.academicEnrollment.count = origEnrCount;
+      prisma.erpSyncAudit.findMany = origAuditFindMany;
+    }
   });
 
   it('enforces batch size limits and returns 413 Payload Too Large when exceeded', async () => {
@@ -371,20 +411,36 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
 
     const signature = computeErpSignature(secret, method, pathname, timestamp, nonce, idempotencyKey, rawBody);
 
-    const req = new NextRequest(`http://localhost:3000${pathname}`, {
-      method,
-      headers: {
-        'x-erp-signature': signature,
-        'x-erp-timestamp': timestamp,
-        'x-erp-nonce': nonce,
-        'x-idempotency-key': idempotencyKey,
-        'Content-Type': 'application/json',
-      },
-      body: rawBody,
-    });
+    const origFindUnique = prisma.erpSyncAudit.findUnique;
+    const origTransaction = prisma.$transaction;
+    (prisma.erpSyncAudit as any).findUnique = async () => null;
+    (prisma as any).$transaction = async (cb: any) =>
+      cb({
+        academicFaculty: { findMany: async () => [] },
+        user: { findMany: async () => [] },
+        academicOffering: { findMany: async () => [] },
+        erpSyncAudit: { create: async ({ data }: any) => ({ id: 'audit-sync-1', ...data }) },
+      });
 
-    const res = await handleSyncPost(req);
-    assert.notEqual(res.status, 401, 'Valid signature binding all fields must not be rejected with 401');
+    try {
+      const req = new NextRequest(`http://localhost:3000${pathname}`, {
+        method,
+        headers: {
+          'x-erp-signature': signature,
+          'x-erp-timestamp': timestamp,
+          'x-erp-nonce': nonce,
+          'x-idempotency-key': idempotencyKey,
+          'Content-Type': 'application/json',
+        },
+        body: rawBody,
+      });
+
+      const res = await handleSyncPost(req);
+      assert.equal(res.status, 200, 'Valid signature binding all fields must succeed with 200');
+    } finally {
+      prisma.erpSyncAudit.findUnique = origFindUnique;
+      (prisma as any).$transaction = origTransaction;
+    }
   });
 
   it('rejects signature when request body is tampered (401 Unauthorized)', async () => {
@@ -493,32 +549,52 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
 
     const sig = computeErpSignature(secret, 'GET', pathname, timestamp, reusedNonce, idempotencyKey, '');
 
-    const req1 = new NextRequest(`http://localhost:3000${pathname}`, {
-      method: 'GET',
-      headers: {
-        'x-erp-signature': sig,
-        'x-erp-timestamp': timestamp,
-        'x-erp-nonce': reusedNonce,
-        'x-idempotency-key': idempotencyKey,
-      },
-    });
+    const origFacCount = prisma.academicFaculty.count;
+    const origCourseCount = prisma.academicCourse.count;
+    const origOffCount = prisma.academicOffering.count;
+    const origEnrCount = prisma.academicEnrollment.count;
+    const origAuditFindMany = prisma.erpSyncAudit.findMany;
 
-    const res1 = await handleSyncStatusGet(req1);
-    assert.equal(res1.status, 200, 'First request with fresh nonce must succeed');
+    (prisma.academicFaculty as any).count = async () => 5;
+    (prisma.academicCourse as any).count = async () => 10;
+    (prisma.academicOffering as any).count = async () => 12;
+    (prisma.academicEnrollment as any).count = async () => 100;
+    (prisma.erpSyncAudit as any).findMany = async () => [];
 
-    // Second request with IDENTICAL nonce (replay attempt)
-    const req2 = new NextRequest(`http://localhost:3000${pathname}`, {
-      method: 'GET',
-      headers: {
-        'x-erp-signature': sig,
-        'x-erp-timestamp': timestamp,
-        'x-erp-nonce': reusedNonce,
-        'x-idempotency-key': idempotencyKey,
-      },
-    });
+    try {
+      const req1 = new NextRequest(`http://localhost:3000${pathname}`, {
+        method: 'GET',
+        headers: {
+          'x-erp-signature': sig,
+          'x-erp-timestamp': timestamp,
+          'x-erp-nonce': reusedNonce,
+          'x-idempotency-key': idempotencyKey,
+        },
+      });
 
-    const res2 = await handleSyncStatusGet(req2);
-    assert.equal(res2.status, 401, 'Replay of same nonce within window must be rejected with 401');
+      const res1 = await handleSyncStatusGet(req1);
+      assert.equal(res1.status, 200, 'First request with fresh nonce must succeed');
+
+      // Second request with IDENTICAL nonce (replay attempt)
+      const req2 = new NextRequest(`http://localhost:3000${pathname}`, {
+        method: 'GET',
+        headers: {
+          'x-erp-signature': sig,
+          'x-erp-timestamp': timestamp,
+          'x-erp-nonce': reusedNonce,
+          'x-idempotency-key': idempotencyKey,
+        },
+      });
+
+      const res2 = await handleSyncStatusGet(req2);
+      assert.equal(res2.status, 401, 'Replay of same nonce within window must be rejected with 401');
+    } finally {
+      prisma.academicFaculty.count = origFacCount;
+      prisma.academicCourse.count = origCourseCount;
+      prisma.academicOffering.count = origOffCount;
+      prisma.academicEnrollment.count = origEnrCount;
+      prisma.erpSyncAudit.findMany = origAuditFindMany;
+    }
   });
 
   it('enforces durable idempotency: duplicate key with different payload returns 409 Conflict', async () => {
@@ -663,6 +739,9 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
   it('Company ERP evaluation enforces durable idempotency and duplicate delivery protection with raw body hash', async () => {
     process.env.ERP_API_KEY = 'a'.repeat(32);
     const origFindUnique = prisma.erpSyncAudit.findUnique;
+    const origProjectFindUnique = prisma.project.findUnique;
+    const origUserFindFirst = prisma.user.findFirst;
+    const origTransaction = prisma.$transaction;
 
     const evalPayload = {
       projectId: 'proj_eval_dup',
@@ -673,7 +752,7 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
     const rawBody = JSON.stringify(evalPayload);
     const payloadHash = createHash('sha256').update(rawBody).digest('hex');
 
-    (prisma.erpSyncAudit as any).findUnique = async ({ where }: any) => {
+    const mockAuditFindUnique = async ({ where }: any) => {
       if (where.idempotencyKey === 'eval-idemp-key-100') {
         return {
           id: 'audit_eval_100',
@@ -694,6 +773,15 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
       }
       return null;
     };
+
+    (prisma.erpSyncAudit as any).findUnique = mockAuditFindUnique;
+    (prisma.project as any).findUnique = async () => ({ id: 'proj_eval_dup', title: 'Dup Case' });
+    (prisma.user as any).findFirst = async () => ({ id: 'st_100', email: '20210042@fa-hists.edu.eg', userRole: 'STUDENT' });
+    (prisma as any).$transaction = async (cb: any) =>
+      cb({
+        erpSyncAudit: { findUnique: mockAuditFindUnique },
+        companyProjectEvaluation: { findUnique: async () => null },
+      });
 
     try {
       // 1. Same key, identical payload -> 200 idempotent replay
@@ -724,6 +812,9 @@ describe('PHASE E: COMPANY ERP INTEGRATION READINESS & SECURITY', () => {
       assert.ok(dataDiff.error.includes('Idempotency Conflict'));
     } finally {
       prisma.erpSyncAudit.findUnique = origFindUnique;
+      prisma.project.findUnique = origProjectFindUnique;
+      prisma.user.findFirst = origUserFindFirst;
+      (prisma as any).$transaction = origTransaction;
     }
   });
 });
@@ -770,6 +861,8 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
           teams: [],
           domain: 'BIS',
           academicOfferingId: 'offering_eis',
+          isPublished: true,
+          visibility: 'COURSE_ENROLLED',
           academicOffering: { course: { nameAr: 'أنظمة معلومات المؤسسات', code: 'BIS401' } },
           _count: { soloSubmissions: 0 },
           phases: [],
@@ -807,6 +900,7 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
     const origFindUnique = prisma.user.findUnique;
     const origProjectFindFirst = prisma.project.findFirst;
     const origEnrollmentFindFirst = prisma.academicEnrollment.findFirst;
+    const origEnrollmentFindMany = prisma.academicEnrollment.findMany;
 
     (prisma.user as any).findUnique = async () => ({
       id: 'st_unauthorized',
@@ -822,6 +916,8 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       slug: 'course-b-project',
       title: 'مشروع مقرر ب',
       academicOfferingId: 'offering_course_b',
+      isPublished: true,
+      visibility: 'COURSE_ENROLLED',
       type: 'SOLO',
       teams: [],
       soloSubmissions: [],
@@ -831,6 +927,7 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
 
     // Student is NOT enrolled in offering_course_b
     (prisma.academicEnrollment as any).findFirst = async () => null;
+    (prisma.academicEnrollment as any).findMany = async () => [];
 
     try {
       const req = new NextRequest('http://localhost:3000/api/projects/proj_course_b', {
@@ -844,6 +941,7 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       prisma.user.findUnique = origFindUnique;
       prisma.project.findFirst = origProjectFindFirst;
       prisma.academicEnrollment.findFirst = origEnrollmentFindFirst;
+      prisma.academicEnrollment.findMany = origEnrollmentFindMany;
     }
   });
 
@@ -1011,6 +1109,10 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
 
     const origFindUnique = prisma.user.findUnique;
     const origOfferingFindMany = prisma.academicOffering.findMany;
+    const origOfferingFindFirst = prisma.academicOffering.findFirst;
+    const origProjectFindUnique = prisma.project.findUnique;
+    const origProjectFindFirst = prisma.project.findFirst;
+    const origEnrollmentFindFirst = prisma.academicEnrollment.findFirst;
     const origUserFindFirst = prisma.user.findFirst;
     const origTeamMemberFindFirst = prisma.teamMember.findFirst;
     const origSoloSubmissionFindFirst = prisma.soloSubmission.findFirst;
@@ -1027,8 +1129,20 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
     });
 
     (prisma.academicOffering as any).findMany = async () => [
-      { enrollments: [{ studentId: 'st_score_test' }] },
+      { id: 'off_1', enrollments: [{ studentId: 'st_score_test' }] },
     ];
+    (prisma.academicOffering as any).findFirst = async () => ({ id: 'off_1' });
+    (prisma.project as any).findUnique = async () => ({
+      id: 'p1',
+      academicOfferingId: 'off_1',
+      academicOffering: { instructorId: 'doc_score_validator' },
+    });
+    (prisma.project as any).findFirst = async () => ({
+      id: 'p1',
+      academicOfferingId: 'off_1',
+      academicOffering: { instructorId: 'doc_score_validator' },
+    });
+    (prisma.academicEnrollment as any).findFirst = async () => ({ id: 'enr_1' });
     (prisma.user as any).findFirst = async () => ({ id: 'st_score_test' });
     (prisma.teamMember as any).findFirst = async () => null;
     (prisma.soloSubmission as any).findFirst = async () => ({ id: 'solo_sub_1' });
@@ -1101,6 +1215,10 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
     } finally {
       prisma.user.findUnique = origFindUnique;
       prisma.academicOffering.findMany = origOfferingFindMany;
+      prisma.academicOffering.findFirst = origOfferingFindFirst;
+      prisma.project.findUnique = origProjectFindUnique;
+      prisma.project.findFirst = origProjectFindFirst;
+      prisma.academicEnrollment.findFirst = origEnrollmentFindFirst;
       prisma.user.findFirst = origUserFindFirst;
       prisma.teamMember.findFirst = origTeamMemberFindFirst;
       prisma.soloSubmission.findFirst = origSoloSubmissionFindFirst;
@@ -1219,21 +1337,32 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
 
     const origProjectFindUnique = prisma.project.findUnique;
     const origUserFindFirst = prisma.user.findFirst;
-    const origCompanyEvalUpsert = prisma.companyProjectEvaluation.upsert;
+    const origAuditFindUnique = prisma.erpSyncAudit.findUnique;
+    const origTransaction = prisma.$transaction;
     let academicGradeTouched = false;
 
+    (prisma.erpSyncAudit as any).findUnique = async () => null;
     (prisma.project as any).findUnique = async () => ({ id: 'proj_target', title: 'ERP Case' });
     (prisma.user as any).findFirst = async () => ({ id: 'st_target', email: '20210042@fa-hists.edu.eg', userRole: 'STUDENT' });
-
-    (prisma.companyProjectEvaluation as any).upsert = async ({ create }: any) => ({
-      id: 'comp_eval_1',
-      projectId: create.projectId,
-      studentId: create.studentId,
-      status: create.status,
-      solutionQuality: create.solutionQuality,
-      isPublished: true,
-      evaluatedAt: new Date(),
-    });
+    (prisma as any).$transaction = async (cb: any) =>
+      cb({
+        erpSyncAudit: {
+          findUnique: async () => null,
+          create: async ({ data }: any) => ({ id: 'audit_eval_1', ...data }),
+        },
+        companyProjectEvaluation: {
+          findUnique: async () => null,
+          upsert: async ({ create }: any) => ({
+            id: 'comp_eval_1',
+            projectId: create.projectId,
+            studentId: create.studentId,
+            status: create.status,
+            solutionQuality: create.solutionQuality,
+            isPublished: create.isPublished,
+            evaluatedAt: new Date(),
+          }),
+        },
+      });
 
     try {
       const evalPayload = {
@@ -1256,11 +1385,13 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       const data = await res.json();
       assert.equal(data.success, true);
       assert.equal(data.evaluation.status, 'APPROVED');
+      assert.equal(data.evaluation.isPublished, false, 'Company evaluation must default to unpublished draft');
       assert.equal(academicGradeTouched, false, 'Company ERP must NEVER mutate ProjectGrade');
     } finally {
       prisma.project.findUnique = origProjectFindUnique;
       prisma.user.findFirst = origUserFindFirst;
-      prisma.companyProjectEvaluation.upsert = origCompanyEvalUpsert;
+      prisma.erpSyncAudit.findUnique = origAuditFindUnique;
+      (prisma as any).$transaction = origTransaction;
     }
   });
 
@@ -1274,6 +1405,8 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
     });
 
     const origFindUnique = prisma.user.findUnique;
+    const origProjectFindFirst = prisma.project.findFirst;
+    const origEnrollmentFindMany = prisma.academicEnrollment.findMany;
     const origProjectGradeFindUnique = prisma.projectGrade.findUnique;
     const origCompanyEvalFindUnique = prisma.companyProjectEvaluation.findUnique;
 
@@ -1285,6 +1418,14 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       tokenVersion: 0,
       isVerified: true,
     });
+    (prisma.project as any).findFirst = async () => ({
+      id: 'proj_dual_eval',
+      academicOfferingId: null,
+      isPublished: true,
+      visibility: 'PUBLIC',
+      academicOffering: null,
+    });
+    (prisma.academicEnrollment as any).findMany = async () => [];
 
     (prisma.projectGrade as any).findUnique = async () => ({
       id: 'pg_1',
@@ -1330,6 +1471,8 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       assert.equal(data.combinedScore, undefined, 'Must NEVER produce an automatic combined score');
     } finally {
       prisma.user.findUnique = origFindUnique;
+      prisma.project.findFirst = origProjectFindFirst;
+      prisma.academicEnrollment.findMany = origEnrollmentFindMany;
       prisma.projectGrade.findUnique = origProjectGradeFindUnique;
       prisma.companyProjectEvaluation.findUnique = origCompanyEvalFindUnique;
     }
@@ -1345,6 +1488,8 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
     });
 
     const origFindUnique = prisma.user.findUnique;
+    const origProjectFindFirst = prisma.project.findFirst;
+    const origEnrollmentFindMany = prisma.academicEnrollment.findMany;
     const origProjectGradeFindUnique = prisma.projectGrade.findUnique;
     const origCompanyEvalFindUnique = prisma.companyProjectEvaluation.findUnique;
 
@@ -1356,6 +1501,14 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       tokenVersion: 0,
       isVerified: true,
     });
+    (prisma.project as any).findFirst = async () => ({
+      id: 'proj_pending',
+      academicOfferingId: null,
+      isPublished: true,
+      visibility: 'PUBLIC',
+      academicOffering: null,
+    });
+    (prisma.academicEnrollment as any).findMany = async () => [];
 
     // Neither evaluation is submitted or published yet
     (prisma.projectGrade as any).findUnique = async () => null;
@@ -1378,6 +1531,8 @@ describe('PHASE 3 & 4: PROJECT ENROLLMENT SCOPING & DUAL INDEPENDENT EVALUATIONS
       assert.ok(data.companyEvaluation.message.includes('قيد المراجعة'));
     } finally {
       prisma.user.findUnique = origFindUnique;
+      prisma.project.findFirst = origProjectFindFirst;
+      prisma.academicEnrollment.findMany = origEnrollmentFindMany;
       prisma.projectGrade.findUnique = origProjectGradeFindUnique;
       prisma.companyProjectEvaluation.findUnique = origCompanyEvalFindUnique;
     }
@@ -1607,6 +1762,7 @@ describe('APPROVED STUDENT PROJECT VISIBILITY POLICY SUITE (11 MANDATORY VERIFIC
     const origFindUnique = prisma.user.findUnique;
     const origProjectFindFirst = prisma.project.findFirst;
     const origEnrollmentFindMany = prisma.academicEnrollment.findMany;
+    const origEnrollmentFindFirst = prisma.academicEnrollment.findFirst;
     const origTransaction = prisma.$transaction;
 
     (prisma.user as any).findUnique = async () => ({
@@ -1618,11 +1774,14 @@ describe('APPROVED STUDENT PROJECT VISIBILITY POLICY SUITE (11 MANDATORY VERIFIC
       isVerified: true,
     });
     (prisma.academicEnrollment as any).findMany = async () => [{ offeringId: 'offering_mine' }];
+    (prisma.academicEnrollment as any).findFirst = async () => null;
 
     try {
       (prisma.project as any).findFirst = async () => ({
         id: 'proj_foreign',
         academicOfferingId: 'offering_OTHER',
+        isPublished: true,
+        visibility: 'COURSE_ENROLLED',
         type: 'SOLO',
         maxTeams: 1,
       });
@@ -1651,10 +1810,14 @@ describe('APPROVED STUDENT PROJECT VISIBILITY POLICY SUITE (11 MANDATORY VERIFIC
             findUnique: async () => ({
               id: 'proj_foreign_team',
               academicOfferingId: 'offering_OTHER',
+              isPublished: true,
+              visibility: 'COURSE_ENROLLED',
+              type: 'TEAM',
             }),
           },
           academicEnrollment: {
             findFirst: async () => null,
+            findMany: async () => [{ offeringId: 'offering_mine' }],
           },
         };
         return cb(fakeTx);
@@ -1670,6 +1833,7 @@ describe('APPROVED STUDENT PROJECT VISIBILITY POLICY SUITE (11 MANDATORY VERIFIC
       prisma.user.findUnique = origFindUnique;
       prisma.project.findFirst = origProjectFindFirst;
       prisma.academicEnrollment.findMany = origEnrollmentFindMany;
+      prisma.academicEnrollment.findFirst = origEnrollmentFindFirst;
       (prisma as any).$transaction = origTransaction;
     }
   });

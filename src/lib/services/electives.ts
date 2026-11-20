@@ -28,8 +28,13 @@ export class ElectiveError extends Error {
   }
 }
 
-export function isEligibleStudent(user: { userRole: string; college: string; academicYear: number | null }) {
-  return user.userRole === 'STUDENT' && user.college === BIS_COLLEGE && user.academicYear === ELECTIVE_YEAR;
+export function isEligibleStudent(user: { userRole: string; college: string; academicYear: number | null; isVerified?: boolean }) {
+  return (
+    user.isVerified !== false &&
+    user.userRole === 'STUDENT' &&
+    user.college === BIS_COLLEGE &&
+    user.academicYear === ELECTIVE_YEAR
+  );
 }
 
 const termWhere = {
@@ -78,37 +83,49 @@ export async function getElectiveState(studentId: string) {
 }
 
 export async function chooseElective(studentId: string, offeringId: string) {
-  return prisma.$transaction(async (tx) => {
-    const offering = await tx.academicOffering.findFirst({
-      where: { id: offeringId, ...termWhere },
-      select: { id: true, course: { select: { nameAr: true } } },
-    });
-    if (!offering) throw new ElectiveError('هذه المادة غير متاحة للاختيار', 404);
-    if (!(ELECTIVE_COURSES as readonly string[]).includes(offering.course.nameAr)) {
-      throw new ElectiveError('هذه المادة ليست من المواد الاختيارية', 400);
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const offering = await tx.academicOffering.findFirst({
+          where: { id: offeringId, ...termWhere },
+          select: { id: true, course: { select: { nameAr: true } } },
+        });
+        if (!offering) throw new ElectiveError('هذه المادة غير متاحة للاختيار', 404);
+        if (!(ELECTIVE_COURSES as readonly string[]).includes(offering.course.nameAr)) {
+          throw new ElectiveError('هذه المادة ليست من المواد الاختيارية', 400);
+        }
+
+        const already = await tx.academicEnrollment.findFirst({
+          where: {
+            studentId,
+            offering: {
+              ...termWhere,
+              course: { nameAr: { in: [...ELECTIVE_COURSES] } },
+            },
+          },
+          select: { id: true },
+        });
+        if (already) throw new ElectiveError('سبق أن اخترت مادة اختيارية لهذا الترم', 409);
+
+        return tx.academicEnrollment.create({
+          data: {
+            studentId,
+            offeringId: offering.id,
+            status: 'ENROLLED',
+            isOfficial: false,
+            sourceSystem: 'MANUAL',
+          },
+          select: { id: true },
+        });
+      },
+      { isolationLevel: 'Serializable' }
+    );
+  } catch (err: unknown) {
+    if (err instanceof ElectiveError) throw err;
+    const code = (err as { code?: string })?.code;
+    if (code === 'P2002' || code === 'P2034') {
+      throw new ElectiveError('سبق أن اخترت مادة اختيارية لهذا الترم', 409);
     }
-
-    const already = await tx.academicEnrollment.findFirst({
-      where: {
-        studentId,
-        offering: {
-          ...termWhere,
-          course: { nameAr: { in: [...ELECTIVE_COURSES] } },
-        },
-      },
-      select: { id: true },
-    });
-    if (already) throw new ElectiveError('سبق أن اخترت مادة اختيارية لهذا الترم', 409);
-
-    return tx.academicEnrollment.create({
-      data: {
-        studentId,
-        offeringId: offering.id,
-        status: 'ENROLLED',
-        isOfficial: false,
-        sourceSystem: 'MANUAL',
-      },
-      select: { id: true },
-    });
-  });
+    throw err;
+  }
 }

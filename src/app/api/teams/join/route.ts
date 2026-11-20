@@ -4,6 +4,8 @@ import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
 
+import { authorizeStudentForProjectDb } from '@/lib/services/projectAccess';
+
 export async function POST(req: NextRequest) {
   try {
     const authUser = await getAuthUser(req);
@@ -35,7 +37,9 @@ export async function POST(req: NextRequest) {
       });
 
       if (!team) {
-        throw new Error('الفريق غير موجود');
+        const err = new Error('الفريق غير موجود');
+        (err as { status?: number }).status = 404;
+        throw err;
       }
 
       // 2. Prevent joining the same team twice
@@ -56,43 +60,39 @@ export async function POST(req: NextRequest) {
         throw new Error('انت في مشروع شغال حالياً. لازم تسلّمه الأول قبل ما تنضم لفريق تاني');
       }
 
-      // 2b. Prevent joining multiple teams within the exact same project & verify project authorization
-      if (team.projectId) {
-        const project = await tx.project.findUnique({
-          where: { id: team.projectId },
-          select: { id: true, academicOfferingId: true },
-        });
+      // 2b. Teams must belong to a valid, authorized project (fail closed)
+      if (!team.projectId) {
+        const err = new Error('عذراً، هذا الفريق غير مرتبط بمشروع معتمد ولا يمكن الانضمام إليه');
+        (err as { status?: number }).status = 403;
+        throw err;
+      }
 
-        if (project?.academicOfferingId) {
-          const isEnrolled = await tx.academicEnrollment.findFirst({
-            where: { studentId: authUser.id, offeringId: project.academicOfferingId, status: 'ENROLLED' },
-          });
-          if (!isEnrolled) {
-            const err = new Error('عذراً، الانضمام لفرق هذا المشروع مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي');
-            (err as any).status = 403;
-            throw err;
-          }
-        } else if (project) {
-          const isPublished = (project as any).isPublished === true;
-          const isPublic = (project as any).visibility === 'PUBLIC';
-          if (!isPublished || !isPublic) {
-            const err = new Error('عذراً، هذا المشروع غير متاح للانضمام العام للطلاب');
-            (err as any).status = 403;
-            throw err;
-          }
-        }
+      const project = await tx.project.findUnique({
+        where: { id: team.projectId },
+        select: { id: true, academicOfferingId: true, isPublished: true, visibility: true, type: true },
+      });
 
-        const existingProjectMembership = await tx.teamMember.findFirst({
-          where: {
-            userId: authUser.id,
-            team: {
-              projectId: team.projectId,
-            },
+      const authCheck = await authorizeStudentForProjectDb(authUser, project, tx);
+      if (!authCheck.allowed) {
+        const err = new Error(authCheck.error || 'غير مصرح بالانضمام لفرق هذا المشروع');
+        (err as { status?: number }).status = authCheck.status;
+        throw err;
+      }
+
+      if (project?.type && project.type !== 'TEAM') {
+        throw new Error('هذا المشروع فردي (SOLO) ولا يسمح بالانضمام لفرق داخله');
+      }
+
+      const existingProjectMembership = await tx.teamMember.findFirst({
+        where: {
+          userId: authUser.id,
+          team: {
+            projectId: team.projectId,
           },
-        });
-        if (existingProjectMembership) {
-          throw new Error('أنت مسجل بالفعل في فريق عمل ضمن هذا المشروع الأكاديمي');
-        }
+        },
+      });
+      if (existingProjectMembership) {
+        throw new Error('أنت مسجل بالفعل في فريق عمل ضمن هذا المشروع الأكاديمي');
       }
 
       // 3. Automated slot control: prevent joining if full (slots <= 0 or members >= maxSlots)

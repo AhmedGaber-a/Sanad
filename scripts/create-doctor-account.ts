@@ -4,11 +4,9 @@
 // and assigns provisional course offerings (Enterprise Information Systems, Systems Analysis & Design).
 // Usage:
 //   DOCTOR_EMAIL=romany.shafik@fa-hists.edu.eg DOCTOR_PASSWORD="TemporarySecurePassword123!" npx tsx scripts/create-doctor-account.ts
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import prisma from '../src/lib/prisma';
 import { provisionKnownInstructor, KNOWN_PROVISIONAL_INSTRUCTOR } from '../src/lib/services/academicData';
-
-const prisma = new PrismaClient();
 
 async function main() {
   const email = (process.env.DOCTOR_EMAIL || KNOWN_PROVISIONAL_INSTRUCTOR.email).trim().toLowerCase();

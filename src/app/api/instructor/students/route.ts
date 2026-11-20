@@ -3,8 +3,9 @@
 // No emails, no passwords, no private messages. Instructors cannot change grades or points here.
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getAuthUser } from '@/lib/services/authService';
+import { requireInstructor } from '@/lib/services/instructorAuth';
 import { doctorStudentIds } from '@/lib/services/doctorScope';
+import { getInstructorOfferingIds } from '@/lib/services/projectAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,18 +20,19 @@ function studentNumber(universityId: string | null, email: string): string | nul
 
 export async function GET(req: NextRequest) {
   try {
-    const viewer = await getAuthUser(req);
-    if (!viewer) {
-      return NextResponse.json({ error: 'سجّل دخولك أولاً' }, { status: 401 });
-    }
-    if (viewer.userRole !== 'INSTRUCTOR') {
-      return NextResponse.json({ error: 'هذه الصفحة للدكاترة فقط' }, { status: 403 });
-    }
+    const guard = await requireInstructor(req);
+    if (guard.error) return guard.error;
+    const viewer = guard.viewer;
 
     const college = new URL(req.url).searchParams.get('college') || '';
 
-    const scope = await doctorStudentIds(viewer.id);
-    if (scope.size === 0) return NextResponse.json({ students: [] });
+    const [scope, instructorOfferingIds] = await Promise.all([
+      doctorStudentIds(viewer.id),
+      getInstructorOfferingIds(viewer.id),
+    ]);
+    if (scope.size === 0 || instructorOfferingIds.length === 0) {
+      return NextResponse.json({ students: [] });
+    }
 
     const students = await prisma.user.findMany({
       where: {
@@ -54,7 +56,10 @@ export async function GET(req: NextRequest) {
           orderBy: { createdAt: 'desc' },
         },
         soloSubmissions: {
-          where: { status: 'APPROVED' },
+          where: {
+            status: 'APPROVED',
+            project: { academicOfferingId: { in: instructorOfferingIds } },
+          },
           select: { id: true, name: true, grade: true, reviewedAt: true, project: { select: { title: true } } },
           orderBy: { reviewedAt: 'desc' },
         },

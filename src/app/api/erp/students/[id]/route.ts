@@ -7,7 +7,8 @@ import { logErpAction } from '@/lib/services/points';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  if (!await verifyErpRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const erp = await verifyErpRequest(req, { allowedModes: ['HMAC', 'STAFF_JWT'] });
+  if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const student = await prisma.user.findUnique({
     where: { id: params.id },
@@ -22,17 +23,35 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     },
   });
   if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 });
-  return NextResponse.json({ student });
+  return NextResponse.json(
+    { student },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  );
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const erp = await verifyErpRequest(req);
+  let rawBody = '';
+  try {
+    rawBody = await req.text();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
+
+  const erp = await verifyErpRequest(req, {
+    allowedModes: ['HMAC', 'STAFF_JWT'],
+    rawBody,
+  });
   if (!erp) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   // Only administrators may change roles. Ordinary ERP staff can read but not promote.
   if (erp.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   try {
-    const body = await req.json();
+    let body: { userRole?: unknown };
+    try {
+      body = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+    }
     const { userRole } = body;
 
     if (userRole !== 'STUDENT' && userRole !== 'INSTRUCTOR') {

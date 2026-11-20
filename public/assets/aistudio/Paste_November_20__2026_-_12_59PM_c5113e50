@@ -1,0 +1,1052 @@
+# ELITE SYNERGY — FULL CODEBASE, SECURITY, ARCHITECTURE & NEON DATABASE AUDIT
+
+## 1. YOUR ROLE
+
+Act as an independent senior software auditing team composed of:
+
+1. Principal Software Architect.
+2. Senior Next.js and TypeScript Engineer.
+3. Senior Backend Engineer.
+4. Cybersecurity and Application Security Specialist.
+5. PostgreSQL and Neon Database Architect.
+6. API Security and Enterprise Integration Specialist.
+7. QA Automation and Software Testing Engineer.
+8. DevOps and Production Readiness Engineer.
+
+Your mission is to perform a comprehensive, evidence-based technical audit of the existing Elite Synergy project.
+
+You are NOT being asked to redesign the product or build new features.
+
+You are being asked to determine whether the existing implementation is correct, secure, consistent, maintainable, and ready for controlled deployment.
+
+**IMPORTANT: This is an AUDIT-ONLY task. Do not modify anything.**
+
+---
+
+# 2. PROJECT CONTEXT
+
+Elite Synergy is an educational collaboration and practical-learning platform.
+
+It is NOT a University Management System (UMS), and it is NOT a Student Information System (SIS).
+
+The platform connects students with practical projects, instructors, peer learning, skill exchange, collaboration, and independent professional evaluation.
+
+The current architecture consists of:
+
+### A. Elite Synergy Web Application
+
+- Next.js App Router.
+- TypeScript.
+- Shared backend and authentication system.
+- PostgreSQL database hosted on Neon.
+- Two primary experiences:
+  - Student Platform.
+  - Instructor Platform.
+
+### B. Elite Synergy Company ERP
+
+- Separate Flutter application.
+- Separate repository and development team.
+- Independent company-side workflows.
+- Communicates with the Web Application through secure, documented APIs.
+
+**Never merge the two applications or assume they share the same database.**
+
+The Web Application and Company ERP must communicate through a defined integration contract.
+
+---
+
+# 3. CRITICAL BUSINESS RULES
+
+Understand these rules before auditing the code.
+
+## 3.1 Academic Data Ownership
+
+The college is the ultimate authority and source of truth for official academic data.
+
+The Company ERP acts as an approved channel for receiving, organizing, preparing, and synchronizing academic data.
+
+Elite Synergy Web receives and validates the data through its integration API.
+
+Do not treat manually entered company data as an independent source of official academic truth.
+
+## 3.2 Academic Entities
+
+The academic data model should distinguish between:
+
+- Student.
+- Instructor.
+- Faculty.
+- Course.
+- Course Offering.
+- Student Enrollment.
+- Instructor Assignment.
+
+A Course is reusable.
+
+A Course Offering represents a specific delivery of a course within an academic context.
+
+Student Enrollment connects a student to a specific Course Offering.
+
+Instructor Assignment connects an instructor to a specific Course Offering.
+
+Audit whether the database relationships correctly represent these concepts.
+
+Do not introduce unnecessary academic entities or rules.
+
+## 3.3 Email and Account Roles
+
+Both students and instructors use the same college email domain:
+
+`@fa-hists.edu.eg`
+
+The email local-part represents the college ID.
+
+Public registration must always create a STUDENT account.
+
+Instructor accounts must be provisioned through an authorized administrative process.
+
+Never allow a user to select or assign themselves the INSTRUCTOR role during public registration.
+
+## 3.4 Instructor Permissions
+
+An instructor must only access:
+
+- Their assigned Course Offerings.
+- Students enrolled in those assigned offerings.
+- Projects and submissions within their authorized academic scope.
+- Evaluations they are authorized to create or manage.
+
+Check every backend endpoint independently.
+
+Hiding unauthorized records in the frontend is NOT sufficient authorization.
+
+## 3.5 Project Access Rules
+
+There are two independent project visibility cases.
+
+### Course-linked projects
+
+A course-linked project must:
+
+- Have a non-null academicOfferingId.
+- Be published.
+- Be accessible only to authenticated STUDENT accounts actively enrolled in that offering.
+
+### Public projects
+
+A public project must:
+
+- Have academicOfferingId = null.
+- Have isPublished = true.
+- Have visibility = PUBLIC.
+- Be accessible to authenticated active STUDENT accounts.
+
+IMPORTANT:
+
+An unlinked project does NOT automatically become public.
+
+Existing unlinked projects must not be automatically classified as public.
+
+Draft and restricted projects must never be exposed to ordinary students.
+
+All authorization rules must be enforced again when accessing:
+
+- Project details.
+- Project registration.
+- Team joining.
+- Project workspace.
+- File uploads and downloads.
+- Submissions.
+- Any related API endpoint.
+
+## 3.6 Independent Evaluation Systems
+
+The system contains two separate evaluation authorities.
+
+### Academic Evaluation
+
+Owned by the instructor.
+
+Current known rules:
+
+- Project evaluation: maximum 20 points per student.
+- Skill Exchange evaluation: maximum 10 points.
+
+### Professional Evaluation
+
+Owned by Elite Synergy Company.
+
+It is performed independently through the Company ERP integration.
+
+Its scoring rubric and weights have not been finalized.
+
+Do not invent professional evaluation weights or scoring rules.
+
+The student must see the two evaluations independently.
+
+There must be:
+
+- No automatic merging of the two scores.
+- No overwriting one evaluation with the other.
+- No unauthorized modification of published evaluations.
+- No exposure of unpublished evaluation drafts.
+
+Check that the API response correctly separates:
+
+`academicEvaluation`
+
+`companyEvaluation`
+
+## 3.7 Academic Restrictions
+
+Do not introduce:
+
+- GPA requirements.
+- Passing-grade requirements.
+- Academic progression calculations.
+- Course prerequisites.
+- Pass/fail eligibility logic.
+
+Project eligibility is determined by the approved enrollment and visibility rules only.
+
+---
+
+# 4. PART ONE — COMPLETE CODEBASE AUDIT
+
+Inspect the entire accessible repository.
+
+Start by identifying:
+
+- Project structure.
+- Next.js version.
+- TypeScript configuration.
+- Package dependencies.
+- App Router structure.
+- API routes.
+- Authentication implementation.
+- Authorization middleware.
+- Database access layer.
+- Prisma schema or other ORM schema.
+- Database migrations.
+- Server actions.
+- Shared utilities.
+- Validation schemas.
+- Error handling.
+- Logging.
+- Test suites.
+- Environment variable usage.
+
+Do not assume that a file exists just because it is referenced in documentation.
+
+Verify actual implementation.
+
+Check for:
+
+1. Broken imports.
+2. Circular dependencies.
+3. Duplicated business logic.
+4. Inconsistent data models.
+5. Unused or abandoned code.
+6. Insecure defaults.
+7. Missing validation.
+8. Incorrect asynchronous handling.
+9. Incorrect transaction boundaries.
+10. Unhandled exceptions.
+11. Incorrect API response structures.
+12. Race conditions.
+13. Memory leaks or inefficient operations.
+14. Performance bottlenecks.
+15. Incorrect environment configuration.
+
+Identify the exact file and line number for every finding whenever possible.
+
+---
+
+# 5. PART TWO — NEON DATABASE DEEP AUDIT
+
+This is one of the most important parts of the assignment.
+
+Act as a senior PostgreSQL and Neon Database Architect.
+
+Do not limit your review to reading the Prisma schema.
+
+Audit the relationship between:
+
+- Application data models.
+- Prisma schema.
+- Migration files.
+- Actual database schema, if safely accessible.
+- SQL queries.
+- Transactions.
+- Indexes.
+- Constraints.
+- Connection management.
+- Neon configuration.
+- Database deployment workflow.
+
+## 5.1 Neon Environment Identification
+
+First determine what database environment the application is configured to use.
+
+Inspect:
+
+- DATABASE_URL.
+- DIRECT_URL, if present.
+- Connection strings.
+- Neon project and branch configuration, if available.
+- Environment variable references.
+- Prisma datasource configuration.
+- Connection pooling settings.
+- Deployment environment variables.
+
+NEVER print complete connection strings or credentials in the report.
+
+Mask all secrets and sensitive values.
+
+Determine whether the application uses:
+
+- Neon pooled connection.
+- Neon direct connection.
+- Separate development and production branches.
+- Separate test and production databases.
+
+If you cannot verify branch isolation, explicitly mark it:
+
+UNVERIFIED — DATABASE ENVIRONMENT IS NOT PROVEN TO BE ISOLATED.
+
+Do not assume that a database is safe to test simply because its name contains "dev", "test", or "staging".
+
+## 5.2 Neon Branch Safety
+
+Before performing any database inspection, establish which Neon branch is connected.
+
+The following operations are STRICTLY PROHIBITED:
+
+- DROP DATABASE.
+- DROP TABLE.
+- TRUNCATE.
+- DELETE.
+- UPDATE.
+- INSERT.
+- ALTER TABLE.
+- CREATE INDEX.
+- Applying migrations.
+- Resetting the database.
+- Restoring a backup.
+- Changing database credentials.
+- Creating or deleting Neon branches.
+- Changing production configuration.
+- Modifying production data.
+
+Do not execute any write query.
+
+Do not execute migrations.
+
+Do not use Prisma db push.
+
+Do not use Prisma migrate reset.
+
+Do not use destructive database tooling.
+
+If database access cannot be proven read-only and isolated, inspect the schema and migration files statically instead.
+
+If a live inspection is possible, use only verified read-only methods and explicitly report the environment and limitations.
+
+## 5.3 Schema Consistency
+
+Check every model and relationship.
+
+Inspect:
+
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Nullable fields.
+- Default values.
+- Enum definitions.
+- Cascade deletion behavior.
+- Referential integrity.
+- One-to-one relationships.
+- One-to-many relationships.
+- Many-to-many relationships.
+
+Check for:
+
+- Missing foreign keys.
+- Incorrect relationship cardinality.
+- Duplicate records.
+- Orphan records.
+- Invalid nullable relationships.
+- Inconsistent naming.
+- Fields that should be unique but are not.
+- Fields that are unique but should not be.
+- Missing database constraints.
+- Incorrect deletion behavior.
+
+Pay special attention to Student Enrollment and Instructor Assignment relationships.
+
+Verify that Course Offering is modeled independently from Course.
+
+## 5.4 Neon Connection Management
+
+Audit:
+
+- Connection pooling.
+- Prisma connection handling.
+- Serverless compatibility.
+- Connection leaks.
+- Too many concurrent connections.
+- Long-running queries.
+- Transaction timeouts.
+- Pool exhaustion.
+- Connection retry logic.
+- Cold-start behavior.
+- Database connection behavior during deployment.
+
+Check whether the application incorrectly creates multiple Prisma clients.
+
+Check whether the application uses the appropriate Neon connection endpoint for its runtime and migration workflow.
+
+Do not recommend a configuration change without explaining its technical reason.
+
+## 5.5 Index and Query Performance
+
+Inspect important database queries.
+
+Look for missing indexes on:
+
+- Foreign keys.
+- academicOfferingId.
+- studentId.
+- instructorId.
+- projectId.
+- enrollment relationships.
+- status fields used in filtering.
+- timestamps used for sorting.
+- integration idempotency keys.
+- frequently queried combinations.
+
+Evaluate:
+
+- N+1 queries.
+- Full table scans.
+- Unnecessary joins.
+- Excessive nested queries.
+- Missing pagination.
+- Inefficient sorting.
+- Large unbounded result sets.
+- Expensive count queries.
+- Repeated queries inside loops.
+
+Recommend indexes only when supported by actual query patterns.
+
+Do not create or apply them.
+
+If execution plans are unavailable, clearly state that performance conclusions are static estimates rather than measured database results.
+
+## 5.6 Migration Audit
+
+Inspect all migration files.
+
+Determine:
+
+- Whether migrations are ordered correctly.
+- Whether migrations match the current Prisma schema.
+- Whether migration history is consistent.
+- Whether any migration is destructive.
+- Whether any migration could cause data loss.
+- Whether production deployment could fail.
+- Whether a rollback strategy exists.
+- Whether migration assumptions are valid.
+
+Specifically investigate whether the Project model actually contains persistent database fields for:
+
+- isPublished.
+- visibility.
+
+Check whether the application code references these fields while the actual database schema or migration history does not contain them.
+
+Do not assume that mocked tests prove the real Neon schema supports a feature.
+
+If a migration is missing, report it as a finding.
+
+Do not apply it.
+
+## 5.7 Concurrency and Transaction Safety
+
+Inspect operations involving:
+
+- Academic synchronization.
+- Enrollment synchronization.
+- Instructor assignments.
+- Project registration.
+- Team membership.
+- Evaluation publishing.
+- Idempotency.
+- Duplicate request handling.
+
+Look for race conditions.
+
+Determine whether operations that must be atomic are protected by transactions.
+
+Check whether unique constraints provide real database-level protection.
+
+Check whether the application relies only on application-level checks that could fail under concurrent requests.
+
+Where possible, distinguish between:
+
+- Application-level correctness.
+- Database-level correctness.
+- Proven concurrency safety.
+
+Do not claim concurrency safety without evidence.
+
+---
+
+# 6. PART THREE — SECURITY AUDIT
+
+Perform a thorough security review using OWASP principles.
+
+## 6.1 Authentication
+
+Inspect:
+
+- Login.
+- Registration.
+- Password hashing.
+- Password reset.
+- Session management.
+- Token expiration.
+- Refresh behavior.
+- Logout.
+- Account activation.
+- mustChangePassword enforcement.
+
+Check for:
+
+- Weak password handling.
+- Session fixation.
+- Insecure cookies.
+- Missing expiration.
+- Token leakage.
+- Insecure password reset flows.
+- Role escalation.
+
+## 6.2 Authorization and RBAC
+
+Audit all role-based permissions.
+
+At minimum, verify:
+
+- STUDENT.
+- INSTRUCTOR.
+- Authorized administrative roles, if implemented.
+
+Check IDOR vulnerabilities.
+
+Test conceptually whether a student could access another student's:
+
+- Profile.
+- Submissions.
+- Files.
+- Evaluation.
+- Project workspace.
+- Private data.
+
+Check whether an instructor could access another instructor's assigned courses or students.
+
+Every sensitive endpoint must enforce server-side authorization.
+
+## 6.3 API Security
+
+Audit:
+
+- Authentication requirements.
+- Authorization requirements.
+- Input validation.
+- Output filtering.
+- Rate limiting.
+- Request size limits.
+- Error responses.
+- CORS configuration.
+- CSRF protections where relevant.
+- SSRF risks.
+- SQL injection.
+- NoSQL injection if relevant.
+- Path traversal.
+- File upload security.
+- Sensitive data exposure.
+
+Check whether internal endpoints are accidentally exposed to public users.
+
+## 6.4 Secrets Management
+
+Search for:
+
+- Hardcoded passwords.
+- API keys.
+- Database URLs.
+- JWT secrets.
+- HMAC secrets.
+- Private keys.
+- Tokens.
+- Debug credentials.
+
+Never print the actual values.
+
+Report only the file location, variable name, and risk.
+
+Never suggest putting a master HMAC secret inside the distributed Flutter application.
+
+The signing operation must occur server-side through the Company-owned backend or integration gateway.
+
+## 6.5 File Security
+
+Inspect file uploads and downloads.
+
+Check:
+
+- Allowed MIME types.
+- File extensions.
+- File size limits.
+- File content validation.
+- Storage access controls.
+- Authorization before download.
+- Public URL exposure.
+- Malware risks.
+- Filename sanitization.
+- Path traversal.
+- Unauthorized file replacement.
+
+## 6.6 Security Logging
+
+Check whether sensitive actions are audited.
+
+Inspect:
+
+- Authentication events.
+- Failed login attempts.
+- Role changes.
+- Evaluation changes.
+- Academic synchronization.
+- Project publication.
+- File access.
+- Administrative actions.
+
+Ensure logs do not expose passwords, tokens, database credentials, or unnecessary personal data.
+
+---
+
+# 7. PART FOUR — COMPANY ERP INTEGRATION AUDIT
+
+The Company ERP is a separate Flutter application.
+
+The Web Application must expose a secure, documented, versioned integration API.
+
+Review the Web-side integration implementation.
+
+Important endpoints to investigate include:
+
+- POST /api/erp/v1/academic/sync
+- GET /api/erp/v1/academic/status
+- POST /api/erp/v1/evaluations
+
+Verify actual routes and contracts instead of assuming these names are implemented correctly.
+
+## 7.1 HMAC Authentication
+
+Inspect the request signature implementation.
+
+Check whether the signed data correctly includes:
+
+- HTTP method.
+- Request path.
+- Timestamp.
+- Nonce.
+- Idempotency key.
+- Raw request body hash.
+
+Check:
+
+- Canonicalization.
+- Encoding.
+- Signature comparison.
+- Timestamp tolerance.
+- Nonce uniqueness.
+- Replay protection.
+- Request body integrity.
+- Key rotation considerations.
+
+Never expose or embed the master secret in Flutter.
+
+## 7.2 Replay Protection
+
+Investigate whether nonce protection uses an in-memory Map or other process-local storage.
+
+If replay protection is implemented using in-memory state:
+
+- Determine whether it works only within a single process.
+- Determine what happens after a restart.
+- Determine what happens across multiple application instances.
+- Determine whether distributed replay protection exists.
+
+Do not describe in-memory nonce storage as production-safe distributed replay protection.
+
+Evaluate a durable database-backed or Redis-backed design, but do not implement it.
+
+## 7.3 Idempotency
+
+Check:
+
+- Idempotency key uniqueness.
+- Same key and same body behavior.
+- Same key and different body behavior.
+- Concurrent duplicate requests.
+- Database unique constraints.
+- Transaction boundaries.
+- Retry behavior.
+- Audit trail.
+
+Investigate whether the application correctly handles PostgreSQL unique constraint errors such as P2002.
+
+Do not claim real database concurrency safety based only on mocked tests.
+
+## 7.4 Data Synchronization
+
+Inspect:
+
+- Payload validation.
+- Schema versioning.
+- Duplicate records.
+- Partial synchronization.
+- Transaction safety.
+- Failure handling.
+- Retry behavior.
+- Audit logs.
+- Error reporting.
+- Data reconciliation.
+
+Determine whether the integration can accidentally overwrite authoritative academic data with invalid or outdated information.
+
+---
+
+# 8. PART FIVE — FRONTEND AND BACKEND CONSISTENCY
+
+Audit the Student and Instructor experiences.
+
+Check whether frontend behavior matches backend permissions and business rules.
+
+Inspect:
+
+- Dashboard data.
+- Course pages.
+- Project pages.
+- Submission workflows.
+- Academic evaluation.
+- Skill Exchange.
+- Company evaluation display.
+- Notifications.
+- Profile.
+- Instructor management pages.
+
+Look for:
+
+- Fake data.
+- Mocked API responses.
+- Hardcoded permissions.
+- Incorrect status handling.
+- Incorrect empty states.
+- Missing loading states.
+- Missing error states.
+- Data that disappears after refresh.
+- Forms that accept invalid data.
+- UI elements that expose unauthorized actions.
+
+Do not confuse a successful page redirect with successful visual verification.
+
+If authenticated Instructor credentials are unavailable, mark the visual audit as BLOCKED rather than pretending to have tested it.
+
+---
+
+# 9. PART SIX — TESTING AND QUALITY ASSURANCE
+
+Inspect all available tests.
+
+Identify:
+
+- Unit tests.
+- Integration tests.
+- API tests.
+- Database tests.
+- Authentication tests.
+- Authorization tests.
+- End-to-end tests.
+- Mock-based tests.
+
+Check whether tests actually validate production-relevant behavior.
+
+Pay special attention to tests that use:
+
+- In-memory databases.
+- Mock Prisma clients.
+- Mocked Neon responses.
+- Fake authentication sessions.
+- Simulated concurrency.
+
+Separate test results into:
+
+1. Tests executed successfully.
+2. Tests that exist but were not executed.
+3. Tests that pass only with mocks.
+4. Tests requiring a real isolated database.
+5. Tests blocked by missing credentials or infrastructure.
+
+Do not claim that the entire application is verified because unit tests pass.
+
+If tools are available, safe commands may include:
+
+- npm test.
+- npm run lint.
+- npx tsc --noEmit.
+- npx next build.
+
+Only execute commands that are safe and do not modify user data, database state, or project files.
+
+Do not install packages or change dependencies.
+
+Do not run database migrations.
+
+---
+
+# 10. PART SEVEN — PERFORMANCE AND PRODUCTION READINESS
+
+Review:
+
+- Next.js rendering strategy.
+- Server Components and Client Components usage.
+- API response times where measurable.
+- Database query efficiency.
+- Pagination.
+- Caching.
+- Image optimization.
+- Bundle size.
+- Unnecessary client-side JavaScript.
+- Error monitoring.
+- Logging.
+- Environment configuration.
+- Deployment readiness.
+- Production security headers.
+- Rate limiting.
+- Backup and recovery considerations.
+
+Distinguish measured performance problems from potential risks.
+
+Do not invent benchmark numbers.
+
+---
+
+# 11. KNOWN RISK AREAS THAT REQUIRE VERIFICATION
+
+These are investigation targets, NOT confirmed defects.
+
+Verify each one independently:
+
+1. Whether the Neon database branch is truly isolated from production.
+2. Whether the Project model has persistent isPublished and visibility fields in the real database.
+3. Whether nonce replay protection depends on an in-memory Map.
+4. Whether idempotency works correctly under real PostgreSQL concurrency.
+5. Whether database migrations are consistent with the actual schema.
+6. Whether Instructor authorization is enforced by every backend endpoint.
+7. Whether mocked tests are hiding database integration problems.
+8. Whether the Company ERP HMAC secret is protected from exposure in Flutter.
+9. Whether public projects are explicitly published and authorized.
+10. Whether unpublished evaluations are properly hidden from students.
+
+For each item, provide evidence and a clear verification status.
+
+---
+
+# 12. STRICT AUDIT RULES
+
+These rules are mandatory.
+
+1. Do not modify source code.
+2. Do not create, edit, or delete files.
+3. Do not install packages.
+4. Do not change dependencies.
+5. Do not edit environment variables.
+6. Do not modify Neon configuration.
+7. Do not create or delete Neon branches.
+8. Do not run database migrations.
+9. Do not execute write queries.
+10. Do not reset or seed any database.
+11. Do not commit, push, reset, or clean Git changes.
+12. Do not access or modify the separate Company ERP repository.
+13. Do not invent missing requirements.
+14. Do not invent evaluation scoring rules.
+15. Do not assume mocked tests prove real database correctness.
+16. Do not report an issue without evidence.
+17. Do not claim a task was verified if you could not actually execute or inspect it.
+
+If you cannot access a file, database, endpoint, credential, or authenticated session, clearly report the limitation.
+
+Preserve all existing files and user changes.
+
+---
+
+# 13. REQUIRED FINAL AUDIT REPORT
+
+Produce a professional technical report with the following sections.
+
+## A. Executive Summary
+
+Explain the overall technical condition of Elite Synergy.
+
+Give separate assessments for:
+
+- Architecture.
+- Code Quality.
+- Security.
+- Neon Database.
+- API Integration.
+- Business Rules.
+- Testing.
+- Production Readiness.
+
+Do not provide a misleading overall score without explaining its basis.
+
+## B. Critical Findings
+
+Create a table containing:
+
+| ID | Finding | Severity | File / Location | Evidence | Impact |
+|---|---|---|---|---|---|
+
+Use these severity levels:
+
+- CRITICAL.
+- HIGH.
+- MEDIUM.
+- LOW.
+- INFORMATIONAL.
+
+## C. Neon Database Report
+
+Include:
+
+- Confirmed database environment.
+- Branch isolation status.
+- Schema consistency.
+- Prisma consistency.
+- Migration safety.
+- Missing constraints.
+- Missing indexes.
+- Connection management.
+- Query performance risks.
+- Transaction safety.
+- Concurrency risks.
+- Backup and recovery considerations.
+
+Clearly separate verified findings from unverified assumptions.
+
+## D. Security Report
+
+Include:
+
+- Authentication.
+- Authorization.
+- RBAC.
+- API security.
+- Secrets management.
+- HMAC.
+- Replay protection.
+- Idempotency.
+- File security.
+- Data exposure.
+- Logging.
+
+## E. Business Rules Verification
+
+For every important rule in this prompt, report one of:
+
+- PASS — Verified in implementation.
+- FAIL — Implementation violates the rule.
+- PARTIAL — Some parts are implemented.
+- UNVERIFIED — Evidence is insufficient.
+- BLOCKED — Required access is unavailable.
+
+## F. Test and Verification Results
+
+List exact commands executed and their actual outcomes.
+
+Separate mocked tests from real database integration tests.
+
+Never fabricate execution results.
+
+## G. Remediation Plan
+
+Classify recommended fixes into:
+
+### Priority 0 — Critical Security or Data Integrity
+Issues that must be resolved before deployment.
+
+### Priority 1 — High-Risk Correctness
+Issues that could cause incorrect access, data corruption, or broken workflows.
+
+### Priority 2 — Reliability and Performance
+Issues affecting scalability, maintainability, or operational stability.
+
+### Priority 3 — Improvements
+Non-critical technical improvements.
+
+For every recommendation include:
+
+- Exact file or component.
+- Root cause.
+- Why it matters.
+- Recommended correction.
+- Potential side effects.
+- Required tests.
+- Whether a database migration is required.
+
+## H. Final Deployment Assessment
+
+Choose exactly one:
+
+- NOT READY FOR DEPLOYMENT.
+- READY FOR CONTROLLED STAGING TESTING.
+- READY FOR LIMITED PRODUCTION DEPLOYMENT.
+- READY FOR PRODUCTION DEPLOYMENT.
+
+Explain the evidence behind your decision.
+
+Do not mark the system production-ready if critical database isolation, migration safety, authorization, or integration security remains unverified.
+
+---
+
+# 14. FINAL INSTRUCTION
+
+Start with repository discovery and architecture mapping.
+
+Then perform the audit systematically, following the sections above.
+
+Do not rush to conclusions.
+
+Do not immediately suggest rewriting the application.
+
+Do not create a new architecture just because you prefer a different design.
+
+The objective is to evaluate the EXISTING Elite Synergy implementation and identify the smallest set of necessary corrections.
+
+**Your final output must be an evidence-based audit report, not a generic list of best practices.**
+
+Remember:
+
+THIS IS A READ-ONLY AUDIT.
+
+DO NOT CHANGE THE CODE.
+
+DO NOT CHANGE NEON.
+
+DO NOT TOUCH PRODUCTION DATA.

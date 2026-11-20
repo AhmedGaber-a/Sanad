@@ -175,12 +175,19 @@ export function getAuthUserId(req: NextRequest): string | null {
   return payload?.userId || null;
 }
 
+export interface GetAuthUserOptions {
+  /** Allow users with mustChangePassword=true (strictly for logout, /me, change-password, or requireInstructor 403 handling). */
+  allowMustChangePassword?: boolean;
+  /** Allow unverified users (default false). */
+  allowUnverified?: boolean;
+}
+
 /**
  * Extracts and verifies the authenticated user from an incoming Next.js API Request
  * Supports 'Authorization: Bearer <token>' header or HTTP-only 'token' cookie.
- * Returns null if not authenticated or if the token was revoked.
+ * Returns null if not authenticated, revoked, unverified, or blocked by mustChangePassword.
  */
-export async function getAuthUser(req: NextRequest) {
+export async function getAuthUser(req: NextRequest, options?: GetAuthUserOptions) {
   const token = readToken(req);
   if (!token) {
     return null;
@@ -203,6 +210,14 @@ export async function getAuthUser(req: NextRequest) {
   // Server-side identity validation: token claim MUST match the actual database userRole.
   // Protects against role changes during active sessions or mismatched claims.
   if (payload.userRole !== user.userRole) {
+    return null;
+  }
+  // Reject explicitly unverified accounts on protected endpoints
+  if (user.isVerified === false && !options?.allowUnverified) {
+    return null;
+  }
+  // Reject accounts required to rotate their temporary password unless the route handles it explicitly
+  if (user.mustChangePassword === true && !options?.allowMustChangePassword) {
     return null;
   }
   return user;

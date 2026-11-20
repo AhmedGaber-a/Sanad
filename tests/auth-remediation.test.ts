@@ -38,6 +38,7 @@ import prisma from '@/lib/prisma';
 import { PATCH as profilePatch } from '@/app/api/profile/route';
 import { PATCH as erpStudentPatch } from '@/app/api/erp/students/[id]/route';
 import { POST as registerPost } from '@/app/api/auth/register/route';
+import { computeErpSignature, resetSeenNoncesForTesting } from '@/lib/services/erpAuth';
 
 describe('PHASE 1 AUTH & ROLE REMEDIATION TEST SUITE', () => {
 
@@ -680,7 +681,22 @@ describe('PHASE 1 AUTH & ROLE REMEDIATION TEST SUITE', () => {
       assert.equal(res.status, 401);
     });
 
-    it('Authorized ERP administrator can promote student to instructor and invalidate previous sessions', async () => {
+    it('Static x-erp-key header is permanently rejected with 401 on ERP role update (F-09)', async () => {
+      const req = new NextRequest('http://localhost:3000/api/erp/students/target-student-1', {
+        method: 'PATCH',
+        headers: {
+          'content-type': 'application/json',
+          'x-erp-key': process.env.ERP_API_KEY!,
+        },
+        body: JSON.stringify({ userRole: 'INSTRUCTOR' }),
+      });
+
+      const res = await erpStudentPatch(req, { params: { id: 'target-student-1' } });
+      assert.equal(res.status, 401, 'Static API key mode must be rejected');
+    });
+
+    it('Authorized ERP administrator can promote student to instructor via signed HMAC and invalidate previous sessions', async () => {
+      resetSeenNoncesForTesting();
       const originalFindUnique = prisma.user.findUnique;
       const originalUpdate = prisma.user.update;
       const originalErpAuditLog = (prisma as any).erpAuditLog;
@@ -700,7 +716,7 @@ describe('PHASE 1 AUTH & ROLE REMEDIATION TEST SUITE', () => {
         return null;
       };
 
-      (prisma.user as any).update = async ({ where, data, select }: any) => {
+      (prisma.user as any).update = async ({ where, data }: any) => {
         updatedData = data;
         return {
           id: where.id,
@@ -717,13 +733,21 @@ describe('PHASE 1 AUTH & ROLE REMEDIATION TEST SUITE', () => {
       };
 
       try {
-        const req = new NextRequest('http://localhost:3000/api/erp/students/target-student-1', {
+        const pathname = '/api/erp/students/target-student-1';
+        const rawBody = JSON.stringify({ userRole: 'INSTRUCTOR' });
+        const timestamp = Date.now().toString();
+        const nonce = 'nonce-promote-student-001';
+        const sig = computeErpSignature(process.env.ERP_API_KEY!, 'PATCH', pathname, timestamp, nonce, '', rawBody);
+
+        const req = new NextRequest(`http://localhost:3000${pathname}`, {
           method: 'PATCH',
           headers: {
             'content-type': 'application/json',
-            'x-erp-key': process.env.ERP_API_KEY!,
+            'x-erp-signature': sig,
+            'x-erp-timestamp': timestamp,
+            'x-erp-nonce': nonce,
           },
-          body: JSON.stringify({ userRole: 'INSTRUCTOR' }),
+          body: rawBody,
         });
 
         const res = await erpStudentPatch(req, { params: { id: 'target-student-1' } });
@@ -748,13 +772,22 @@ describe('PHASE 1 AUTH & ROLE REMEDIATION TEST SUITE', () => {
     });
 
     it('Authorized ERP administrator rejects invalid roles', async () => {
-      const req = new NextRequest('http://localhost:3000/api/erp/students/target-student-1', {
+      resetSeenNoncesForTesting();
+      const pathname = '/api/erp/students/target-student-1';
+      const rawBody = JSON.stringify({ userRole: 'ADMIN' });
+      const timestamp = Date.now().toString();
+      const nonce = 'nonce-reject-admin-role-002';
+      const sig = computeErpSignature(process.env.ERP_API_KEY!, 'PATCH', pathname, timestamp, nonce, '', rawBody);
+
+      const req = new NextRequest(`http://localhost:3000${pathname}`, {
         method: 'PATCH',
         headers: {
           'content-type': 'application/json',
-          'x-erp-key': process.env.ERP_API_KEY!,
+          'x-erp-signature': sig,
+          'x-erp-timestamp': timestamp,
+          'x-erp-nonce': nonce,
         },
-        body: JSON.stringify({ userRole: 'ADMIN' }), // ADMIN is not allowed on university platform
+        body: rawBody, // ADMIN is not allowed on university platform
       });
 
       const res = await erpStudentPatch(req, { params: { id: 'target-student-1' } });

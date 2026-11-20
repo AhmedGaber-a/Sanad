@@ -17,6 +17,7 @@ import { DualEvaluationDisplay } from '@/components/project/DualEvaluationDispla
 import { useAuth } from '@/lib/context/AuthContext';
 import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
+import { checkUploadSize, uploadCommunityFile, communityFileSrc } from '@/lib/utils/communityUpload';
 
 interface ProjectDetails {
   id: string;
@@ -254,6 +255,7 @@ export default function ProjectWorkspacePage() {
   const [mySubmissions, setMySubmissions] = useState<SoloSubmissionItem[]>([]);
   const [availableTeamsCount, setAvailableTeamsCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState<'unauthorized' | 'forbidden' | 'not_found' | null>(null);
 
   // Tabs for Team Workspace
   const [teamTab, setTeamTab] = useState<'overview' | 'chat' | 'files' | 'members'>('overview');
@@ -275,7 +277,11 @@ export default function ProjectWorkspacePage() {
   const loadProjectData = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/projects/${projectId}`, { cache: 'no-store' });
+      setAccessError(null);
+      const res = await fetch(`/api/projects/${projectId}`, {
+        cache: 'no-store',
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setProject(data.project);
@@ -285,9 +291,18 @@ export default function ProjectWorkspacePage() {
         setAvailableTeamsCount(data.project?.availableTeamsCount ?? 0);
       } else {
         setProject(null);
+        if (res.status === 401) {
+          setAccessError('unauthorized');
+        } else if (res.status === 403) {
+          setAccessError('forbidden');
+        } else {
+          setAccessError('not_found');
+        }
       }
     } catch (err) {
       console.error('Failed to load project details:', err);
+      setProject(null);
+      setAccessError('not_found');
     } finally {
       setLoading(false);
     }
@@ -365,65 +380,87 @@ export default function ProjectWorkspacePage() {
     }
   };
 
-  // Upload team deliverable file (TeamFile)
+  // Upload team deliverable file (TeamFile) — uploads actual file bytes to private Vercel Blob first (F-21)
   const handleUploadTeamFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f || !myTeam) return;
+
+    const sizeErr = checkUploadSize(f, 'file');
+    if (sizeErr) {
+      setStatusMessage(sizeErr);
+      if (teamFileInputRef.current) teamFileInputRef.current.value = '';
+      return;
+    }
 
     setUploadingTeamFile(true);
     const sizeStr = `${(f.size / 1024).toFixed(0)} KB`;
     const ext = f.name.split('.').pop() || 'doc';
 
     try {
+      const uploadedUrl = await uploadCommunityFile(f, 'file');
       const res = await fetch(`/api/teams/${myTeam.id}`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'file',
           fileName: f.name,
           fileSize: sizeStr,
           fileType: ext,
+          fileUrl: uploadedUrl,
         }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.file) {
-          setMyTeam((prev) =>
-            prev ? { ...prev, files: [data.file, ...prev.files] } : prev
-          );
-          setStatusMessage(t('team.outputOk'));
-        }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.file) {
+        setMyTeam((prev) =>
+          prev ? { ...prev, files: [data.file, ...prev.files] } : prev
+        );
+        setStatusMessage(t('team.outputOk'));
+      } else {
+        setStatusMessage(data.error || t('sub.fail'));
       }
     } catch (err) {
       console.error('Failed to upload deliverable file:', err);
+      setStatusMessage(err instanceof Error ? err.message : t('sub.error'));
     } finally {
       setUploadingTeamFile(false);
+      if (teamFileInputRef.current) teamFileInputRef.current.value = '';
     }
   };
 
-  // Submit Solo Project File (SoloSubmission)
+  // Submit Solo Project File (SoloSubmission) — uploads actual file bytes to private Vercel Blob first (F-21)
   const handleUploadSoloFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f || !project) return;
+
+    const sizeErr = checkUploadSize(f, 'file');
+    if (sizeErr) {
+      setStatusMessage(sizeErr);
+      if (soloFileInputRef.current) soloFileInputRef.current.value = '';
+      return;
+    }
 
     setSubmittingSolo(true);
     const sizeStr = `${(f.size / 1024).toFixed(0)} KB`;
     const ext = f.name.split('.').pop() || 'pdf';
 
     try {
+      const uploadedUrl = await uploadCommunityFile(f, 'file');
       const res = await fetch(`/api/projects/${project.id}/submissions`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fileName: f.name,
           fileSize: sizeStr,
           fileType: ext,
+          fileUrl: uploadedUrl,
           notes: soloNote,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setMySubmissions((prev) => [data.submission, ...prev]);
         setSoloNote('');
@@ -431,10 +468,11 @@ export default function ProjectWorkspacePage() {
       } else {
         setStatusMessage(data.error || t('sub.fail'));
       }
-    } catch {
-      setStatusMessage(t('sub.error'));
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : t('sub.error'));
     } finally {
       setSubmittingSolo(false);
+      if (soloFileInputRef.current) soloFileInputRef.current.value = '';
     }
   };
 
@@ -456,14 +494,38 @@ export default function ProjectWorkspacePage() {
       <AppLayout>
         <div className="bg-bg-cream min-h-screen flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md text-center shadow-sm border border-gray-100">
-            <div className="text-5xl mb-3">📂</div>
-            <h2 className="text-xl font-extrabold text-text-primary mb-2">{t('proj.notFound')}</h2>
-            <p className="text-xs text-text-muted mb-6">{t('proj.notFoundSub')}</p>
-            <Link href="/practical">
-              <Button variant="primary" className="rounded-xl font-bold">
-                {t('proj.backToList')}
-              </Button>
-            </Link>
+            <div className="text-5xl mb-3">
+              {accessError === 'unauthorized' || accessError === 'forbidden' ? '🔒' : '📂'}
+            </div>
+            <h2 className="text-xl font-extrabold text-text-primary mb-2">
+              {accessError === 'unauthorized'
+                ? 'يرجى تسجيل الدخول'
+                : accessError === 'forbidden'
+                ? 'غير مصرح لك بعرض هذا المشروع'
+                : t('proj.notFound')}
+            </h2>
+            <p className="text-xs text-text-muted mb-6">
+              {accessError === 'unauthorized'
+                ? 'سجّل دخولك للوصول إلى هذا المشروع الأكاديمي أو العملي.'
+                : accessError === 'forbidden'
+                ? 'هذا المشروع مقيد بالطلاب المسجلين في الشعبة الدراسية أو المحاضر المعيّن فقط.'
+                : t('proj.notFoundSub')}
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              {accessError === 'unauthorized' ? (
+                <Link href={`/auth/login?redirect=${encodeURIComponent(`/practical/${projectId}`)}`}>
+                  <Button variant="primary" className="rounded-xl font-bold">
+                    {t('solo.loginSubmit')}
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/practical">
+                  <Button variant="primary" className="rounded-xl font-bold">
+                    {t('proj.backToList')}
+                  </Button>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </AppLayout>
@@ -553,9 +615,6 @@ export default function ProjectWorkspacePage() {
                     </span>
                   )}
                 </div>
-
-                {/* Dual Independent Evaluation System (Section 6) */}
-                <DualEvaluationDisplay projectId={project.id} />
               </div>
 
               {/* Header Action Button for TEAM */}
@@ -800,28 +859,43 @@ export default function ProjectWorkspacePage() {
                           {t('files.empty')}
                         </div>
                       ) : (
-                        myTeam.files.map((file) => (
-                          <div
-                            key={file.id}
-                            className="flex items-center justify-between p-4 bg-gray-50/70 rounded-2xl border border-gray-100 hover:border-brand-orange/40 transition-colors"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-lg flex-shrink-0">
-                                📄
-                              </span>
-                              <div className="min-w-0">
-                                <p className="font-bold text-sm text-text-primary truncate">{file.name}</p>
-                                <p className="text-[11px] text-text-muted">
-                                  {file.size} · {t('pj.by')} {file.uploadedBy} · {file.time}
-                                </p>
+                        myTeam.files.map((file) => {
+                          const safeHref = communityFileSrc(file.url);
+                          return (
+                            <div
+                              key={file.id}
+                              className="flex items-center justify-between p-4 bg-gray-50/70 rounded-2xl border border-gray-100 hover:border-brand-orange/40 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-lg flex-shrink-0">
+                                  📄
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="font-bold text-sm text-text-primary truncate">{file.name}</p>
+                                  <p className="text-[11px] text-text-muted">
+                                    {file.size} · {t('pj.by')} {file.uploadedBy} · {file.time}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                {safeHref && (
+                                  <a
+                                    href={safeHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs font-bold text-brand-blue hover:text-brand-orange flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-gray-200"
+                                  >
+                                    <Download size={13} />
+                                  </a>
+                                )}
+                                <span className="text-xs font-bold text-green-700 bg-green-50 px-3 py-1 rounded-full border border-green-200">
+                                  {t('files.logged')}
+                                </span>
                               </div>
                             </div>
-
-                            <span className="text-xs font-bold text-green-700 bg-green-50 px-3 py-1 rounded-full border border-green-200">
-                              {t('files.logged')}
-                            </span>
-                          </div>
-                        ))
+                          );
+                        })
                       )}
                     </div>
                   </div>
@@ -1035,11 +1109,6 @@ export default function ProjectWorkspacePage() {
                         ))}
                       </div>
                     )}
-
-                    {/* Dual Independent Evaluation System (Section 6) */}
-                    <div className="pt-4 border-t border-gray-100">
-                      <DualEvaluationDisplay projectId={project.id} />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1206,9 +1275,6 @@ export default function ProjectWorkspacePage() {
                     </div>
                   )}
                 </div>
-
-                {/* Dual Independent Evaluation System (Section 6) */}
-                <DualEvaluationDisplay projectId={project.id} />
               </div>
             </div>
           </div>

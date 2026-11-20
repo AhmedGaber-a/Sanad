@@ -2,7 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
-import { sanitizeSafeUrl } from '@/lib/utils/sanitize';
+import { authorizeStudentForProjectDb } from '@/lib/services/projectAccess';
+import { sanitizeSafeUrl, sanitizeUserText } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,39 +24,26 @@ export async function POST(
       where: {
         OR: [{ slug: params.id }, { id: params.id }],
       },
+      select: {
+        id: true,
+        academicOfferingId: true,
+        isPublished: true,
+        visibility: true,
+        type: true,
+      },
     });
 
     if (!project) {
       return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 });
     }
 
-    // Approved Project Visibility & Authorization Enforcement
-    if (project.academicOfferingId) {
-      if ((project as any).isPublished === false) {
-        return NextResponse.json({ error: 'عذراً، هذا المشروع الأكاديمي غير منشور بعد.' }, { status: 403 });
-      }
-      const isEnrolled = await prisma.academicEnrollment.findFirst({
-        where: {
-          studentId: authUser.id,
-          offeringId: project.academicOfferingId,
-          status: 'ENROLLED',
-        },
-      });
-      if (!isEnrolled) {
-        return NextResponse.json(
-          { error: 'عذراً، رفع الحلول مخصص للطلاب المسجلين رسمياً في هذا المقرر الدراسي.' },
-          { status: 403 }
-        );
-      }
-    } else {
-      const isPublished = (project as any).isPublished === true;
-      const isPublic = (project as any).visibility === 'PUBLIC';
-      if (!isPublished || !isPublic) {
-        return NextResponse.json(
-          { error: 'عذراً، هذا المشروع غير متاح للوصول العام للطلاب.' },
-          { status: 403 }
-        );
-      }
+    // Fail-closed project visibility & enrollment authorization (F-10)
+    const authCheck = await authorizeStudentForProjectDb(authUser, project);
+    if (!authCheck.allowed) {
+      return NextResponse.json(
+        { error: authCheck.error || 'عذراً، غير مصرح لك برفع حلول لهذا المشروع.' },
+        { status: authCheck.status }
+      );
     }
 
     if (project.type !== 'SOLO') {
@@ -65,27 +53,35 @@ export async function POST(
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { fileName, fileSize, fileType = 'pdf', fileUrl, notes } = body;
 
-    if (!fileName || !fileName.trim()) {
+    if (typeof fileName !== 'string' || !fileName.trim()) {
       return NextResponse.json({ error: 'اسم الملف مطلوب' }, { status: 400 });
     }
+    const cleanFileName = fileName.trim().replace(/[\\/\0]/g, '_').slice(0, 200);
 
-    const safeUrl = sanitizeSafeUrl(fileUrl);
-    if (fileUrl && !safeUrl) {
-      return NextResponse.json({ error: 'رابط الملف غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+    let safeUrl: string | null = null;
+    if (fileUrl !== undefined && fileUrl !== null && fileUrl !== '') {
+      safeUrl = sanitizeSafeUrl(fileUrl);
+      if (!safeUrl) {
+        return NextResponse.json({ error: 'رابط الملف غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+      }
     }
+
+    const safeNotes = typeof notes === 'string' && notes.trim()
+      ? sanitizeUserText(notes).slice(0, 4000)
+      : null;
 
     const submission = await prisma.soloSubmission.create({
       data: {
         projectId: project.id,
         userId: authUser.id,
-        name: fileName.trim(),
-        size: fileSize || '1.2 MB',
-        type: fileType || 'pdf',
+        name: cleanFileName,
+        size: typeof fileSize === 'string' && fileSize.trim() ? fileSize.trim().slice(0, 40) : '0 KB',
+        type: typeof fileType === 'string' && fileType.trim() ? fileType.trim().slice(0, 20) : 'pdf',
         url: safeUrl,
-        notes: notes ? notes.trim() : null,
+        notes: safeNotes,
       },
       include: {
         user: {

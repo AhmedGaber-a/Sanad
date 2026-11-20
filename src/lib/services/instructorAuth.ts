@@ -10,7 +10,7 @@ type Viewer = NonNullable<Awaited<ReturnType<typeof getAuthUser>>>;
 export async function requireInstructor(
   req: NextRequest
 ): Promise<{ viewer: Viewer; error?: undefined } | { viewer?: undefined; error: NextResponse }> {
-  const viewer = await getAuthUser(req);
+  const viewer = await getAuthUser(req, { allowMustChangePassword: true });
   if (!viewer) {
     return { error: NextResponse.json({ error: 'سجّل دخولك أولاً' }, { status: 401 }) };
   }

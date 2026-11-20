@@ -2,7 +2,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { requireInstructor } from '@/lib/services/instructorAuth';
 import { isStudentAuthorizedForProject } from '@/lib/services/projectAccess';
+import { sanitizeUserText } from '@/lib/utils/sanitize';
 import { ProjectType } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +54,6 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const typeParam = searchParams.get('type');
     const domain = searchParams.get('domain');
-    const assignedOnly = searchParams.get('assignedOnly') === 'true';
 
     const authUser = await getAuthUser(req);
     if (!authUser) {
@@ -69,14 +70,14 @@ export async function GET(req: NextRequest) {
     }
 
     // Approved Project Visibility Scoping (Course-Linked & Explicit Public Access)
-    let offeringFilter: any = {};
+    let offeringFilter: Record<string, unknown> = {};
     let enrolledOfferingsCount = 0;
     let enrolledOfferingIds: string[] = [];
 
     if (authUser.userRole === 'STUDENT') {
-      // Students only see projects linked to courses they are officially enrolled in, plus explicitly published PUBLIC projects.
-      // Business Rule: A project must NEVER become public simply because academicOfferingId is null!
-      const currentStudentId = authUser.id || (authUser as any).userId;
+      // Students only see published projects linked to courses they are officially enrolled in,
+      // plus explicitly published PUBLIC projects.
+      const currentStudentId = authUser.id;
       const enrollments = await prisma.academicEnrollment.findMany({
         where: {
           studentId: currentStudentId,
@@ -88,17 +89,19 @@ export async function GET(req: NextRequest) {
       enrolledOfferingIds = enrollments.map((e) => e.offeringId);
 
       offeringFilter = {
+        isPublished: true,
         OR: [
           ...(enrolledOfferingIds.length > 0 ? [{ academicOfferingId: { in: enrolledOfferingIds } }] : []),
-          { academicOfferingId: null },
+          { academicOfferingId: null, visibility: 'PUBLIC' },
         ],
       };
-    } else if (authUser.userRole === 'INSTRUCTOR' && assignedOnly) {
-      // Instructors requesting only their assigned course projects
-      const currentInstructorId = authUser.id || (authUser as any).userId;
+    } else if (authUser.userRole === 'INSTRUCTOR') {
+      // Instructors ALWAYS only see projects within their assigned course offerings (never foreign drafts).
       offeringFilter = {
-        academicOffering: { instructorId: currentInstructorId },
+        academicOffering: { instructorId: authUser.id },
       };
+    } else {
+      return NextResponse.json({ error: 'غير مصرح بالوصول إلى المشاريع' }, { status: 403 });
     }
 
     const projects = await prisma.project.findMany({
@@ -136,6 +139,7 @@ export async function GET(req: NextRequest) {
         },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
 
     // Enforce centralized visibility policy: course projects must be enrolled,
@@ -196,18 +200,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const authUser = await getAuthUser(req);
-    if (!authUser) {
-      return NextResponse.json({ error: 'يرجى تسجيل الدخول أولاً' }, { status: 401 });
-    }
-
-    // STRICT RULE: Only doctors (INSTRUCTOR) can create practical projects.
-    if (authUser.userRole !== 'INSTRUCTOR') {
-      return NextResponse.json(
-        { error: 'عذراً، صلاحية إضافة المشاريع العملية مخصصة للأساتذة والمشرفين الأكاديميين فقط.' },
-        { status: 403 }
-      );
-    }
+    const guard = await requireInstructor(req);
+    if (guard.error) return guard.error;
+    const authUser = guard.viewer;
 
     const body = await req.json();
     const {
@@ -273,30 +268,46 @@ export async function POST(req: NextRequest) {
       ? doctor.trim()
       : (authUser.fullName || authUser.name || 'Professor');
 
+    const cleanTitle = sanitizeUserText(title).slice(0, 200);
+    const cleanDescription =
+      typeof description === 'string' && description.trim()
+        ? sanitizeUserText(description).slice(0, 5000)
+        : 'Academic practical challenge uploaded by faculty professor.';
+
     const newProject = await prisma.project.create({
       data: {
         slug,
-        title: title.trim(),
-        description: description || 'Academic practical challenge uploaded by faculty professor.',
-        type: type.toUpperCase() === 'SOLO' ? ProjectType.SOLO : ProjectType.TEAM,
+        title: cleanTitle,
+        description: cleanDescription,
+        type: String(type).toUpperCase() === 'SOLO' ? ProjectType.SOLO : ProjectType.TEAM,
         maxTeams: safeMaxTeams,
         domain,
         forStudents,
         level: safeLevel,
-        doctor: professorName,        // set both doctor …
+        doctor: professorName,
         score: safeScore,
         completionTime,
-        maxSlots: safeMaxSlots,        // … and maxSlots for schema consistency
+        maxSlots: safeMaxSlots,
         isMega: Boolean(isMega),
         phases: safePhases,
-        companyBackground: companyBackground || null,
-        businessProblem: businessProblem || null,
+        companyBackground:
+          typeof companyBackground === 'string' && companyBackground.trim()
+            ? sanitizeUserText(companyBackground).slice(0, 5000)
+            : null,
+        businessProblem:
+          typeof businessProblem === 'string' && businessProblem.trim()
+            ? sanitizeUserText(businessProblem).slice(0, 5000)
+            : null,
         relevantData: safeRelevantData,
         tasksToSolve: safeTasksToSolve,
         expectedDeliverables: safeExpectedDeliverables,
         category,
         isPublished: Boolean(body.isPublished ?? false),
-        visibility: body.visibility === 'PUBLIC' ? 'PUBLIC' : 'COURSE_ENROLLED',
+        visibility: validatedOfferingId
+          ? 'COURSE_ENROLLED'
+          : body.visibility === 'PUBLIC'
+            ? 'PUBLIC'
+            : 'COURSE_ENROLLED',
         academicOfferingId: validatedOfferingId,
       },
     });

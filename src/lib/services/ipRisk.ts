@@ -4,7 +4,23 @@
 import { extractClientIp } from './rateLimit';
 
 const TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 10_000;
 const cache = new Map<string, { blocked: boolean; at: number }>();
+
+function setCacheEntry(ip: string, blocked: boolean): void {
+  const now = Date.now();
+  if (!cache.has(ip) && cache.size >= MAX_CACHE_ENTRIES) {
+    // Prune expired entries first, then evict oldest FIFO key if still at capacity
+    for (const [k, v] of cache) {
+      if (now - v.at >= TTL_MS) cache.delete(k);
+    }
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) cache.delete(oldestKey);
+    }
+  }
+  cache.set(ip, { blocked, at: now });
+}
 
 export function clientIp(headers: Headers): string {
   return extractClientIp(headers);
@@ -41,7 +57,7 @@ export async function isBlockedIp(ip: string): Promise<boolean> {
     const data = await res.json();
     const s = data?.security || {};
     const blocked = !!(s.vpn || s.proxy || s.tor || s.relay);
-    cache.set(ip, { blocked, at: Date.now() });
+    setCacheEntry(ip, blocked);
     return blocked;
   } catch {
     return false;

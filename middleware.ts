@@ -4,6 +4,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { clientIp, isBlockedIp } from '@/lib/services/ipRisk';
 
 export async function middleware(req: NextRequest) {
+  // Server-to-server ERP APIs authenticate via HMAC-SHA256 / Staff JWT and may originate from cloud gateways.
+  if (req.nextUrl.pathname.startsWith('/api/erp/')) {
+    return NextResponse.next();
+  }
+
   const ip = clientIp(req.headers);
   if (await isBlockedIp(ip)) {
     return new NextResponse(

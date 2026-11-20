@@ -10,17 +10,24 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   try {
     const authUser = await getAuthUser(req);
+    if (!authUser) {
+      return NextResponse.json({ error: 'سجّل دخولك أولاً لعرض الزملاء' }, { status: 401 });
+    }
     const { searchParams } = new URL(req.url);
 
-    // Safe pagination with limit = 20 by default
-    const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 20, 1), 100);
+    // Safe bounded pagination with limit = 20 by default (max 50)
+    const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 20, 1), 50);
     const page = Math.max(Number(searchParams.get('page')) || 1, 1);
-    const skip = searchParams.get('skip') ? Math.max(Number(searchParams.get('skip')), 0) : (page - 1) * limit;
+    const skip = Math.min(
+      searchParams.get('skip') ? Math.max(Number(searchParams.get('skip')) || 0, 0) : (page - 1) * limit,
+      5000
+    );
 
-    const search = searchParams.get('search') || '';
-    const collegeParam = searchParams.get('college') || searchParams.get('discipline') || '';
-    const skill = searchParams.get('skill') || '';
-    const currentUserId = authUser?.id || searchParams.get('currentUserId') || null;
+    const search = (searchParams.get('search') || '').slice(0, 100);
+    const collegeParam = (searchParams.get('college') || searchParams.get('discipline') || '').slice(0, 100);
+    const skill = (searchParams.get('skill') || '').slice(0, 80);
+    // Security (F-18): Never trust client-supplied currentUserId query parameter
+    const currentUserId = authUser.id;
     // Department split: exact match on the registered college value. "ALL" or empty = every department.
     const department = getDepartment(searchParams.get('department'));
 
@@ -147,7 +154,10 @@ export async function GET(req: NextRequest) {
     }
     const withState = peers.map((p) => ({ ...p, connection: connectionWith.get(p.id) ?? 'NONE' }));
 
-    return NextResponse.json({ peers: withState, departmentCounts });
+    return NextResponse.json(
+      { peers: withState, departmentCounts },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('Fetch peers error:', error);
     return NextResponse.json({ error: 'Failed to fetch peers' }, { status: 500 });

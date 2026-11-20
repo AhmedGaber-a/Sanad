@@ -16,10 +16,10 @@ import { verifyErpRequest } from '@/lib/services/erpAuth';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const erpAuth = await verifyErpRequest(req);
+  const erpAuth = await verifyErpRequest(req, { allowedModes: ['HMAC', 'STAFF_JWT'] });
   if (!erpAuth) {
     return NextResponse.json(
-      { error: 'Unauthorized: Valid ERP Bearer token or x-erp-key required' },
+      { error: 'Unauthorized: Valid ERP HMAC signature or Staff Bearer token required' },
       { status: 401 }
     );
   }

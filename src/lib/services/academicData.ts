@@ -53,8 +53,7 @@ export async function ensureFaculties() {
             nameAr: fac.nameAr,
             nameEn: fac.nameEn,
             isOfficial: false,
-            sourceSystem: 'PROVISIONAL',
-          } as any,
+          },
         });
         results.push(created);
       } else {
@@ -62,7 +61,8 @@ export async function ensureFaculties() {
       }
     }
     return results;
-  } catch {
+  } catch (err) {
+    console.error('ensureFaculties failed:', err);
     return [];
   }
 }

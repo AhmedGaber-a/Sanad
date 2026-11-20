@@ -14,6 +14,7 @@ import {
   normalizeEmail,
   GENERIC_CODE_MESSAGE,
 } from '@/lib/services/studentEmail';
+import { escapeHtml } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
         subject: 'كود تفعيل حسابك الجديد في Elite Synergy',
         html: `
           <div dir="rtl" style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-            <h2>مرحباً ${user.name}!</h2>
+            <h2>مرحباً ${escapeHtml(user.name)}!</h2>
             <p>طلبك لكود تفعيل جديد في منصة Elite Synergy. الكود الخاص بك هو:</p>
             <h1 style="color: #4F46E5; letter-spacing: 6px; font-size: 32px;">${otp}</h1>
             <p>هذا الكود صالح لمدة 15 دقيقة فقط.</p>

@@ -25,6 +25,7 @@ type Student = {
   id: string;
   name: string;
   fullName: string;
+  universityId: string | null;
   college: string;
   academicYear: number | null;
   specialty: string;
@@ -72,6 +73,7 @@ function StudentListContent() {
       const displayName = s.fullName || s.name || '';
       const matchSearch =
         displayName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (s.universityId ?? '').includes(searchTerm.trim()) ||
         s.college.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.specialty.toLowerCase().includes(searchTerm.toLowerCase());
       const matchYear = selectedYear === 'ALL' || s.academicYear === selectedYear;
@@ -193,6 +195,18 @@ function StudentListContent() {
                         <Pill tone="blue">
                           {s.points} نقطة
                         </Pill>
+                      </div>
+
+                      {/* Student number (رقم الطالب) */}
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-brand-navy/15 bg-brand-navy/5 px-3 py-2">
+                        <span className="text-xs font-bold text-slate-500">رقم الطالب</span>
+                        {s.universityId ? (
+                          <span className="font-mono text-sm font-black tracking-wider text-brand-navy tabular-nums select-all" dir="ltr">
+                            {s.universityId}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-amber-600">غير مسجل</span>
+                        )}
                       </div>
 
                       {/* Academic Specialty */}

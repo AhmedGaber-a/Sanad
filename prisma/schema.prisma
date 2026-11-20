@@ -43,6 +43,7 @@ model User {
   role        String     @default("Student") // Display title (e.g. "Cloud Architect & Software Engineer")
   userRole    UserRole   @default(STUDENT) // System permission
   academicYear Int?      // 1..5, the year (فرقة) the student is in
+  universityId String?   @unique // University student number (رقم الطالب), shown to the doctor
   college     String     @default("Computer Science") // e.g. "Computer Science", "BIS", "Accounting"
   specialty   String     @default("Cloud Architecture & Software Engineering")
   discipline  String? // For peer filtering (e.g. "Computer Science", "Business Information System")

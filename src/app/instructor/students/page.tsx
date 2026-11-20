@@ -221,7 +221,7 @@ function StudentListContent() {
                     {/* Bottom Action */}
                     <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                       <span className="text-[11px] font-bold text-slate-400">
-                        طالب معتمد في شعبة رسمية
+                        طالب معتمد رسمياً
                       </span>
                     </div>
                   </Card>

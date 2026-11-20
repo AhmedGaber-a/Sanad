@@ -127,7 +127,7 @@ export async function provisionKnownInstructor(temporaryPasswordHash: string) {
           courseId: course.id,
           academicYear: c.year,
           term: c.term,
-          groupName: 'شعبة 1',
+          groupName: 'عام',
         },
       },
       create: {
@@ -136,7 +136,7 @@ export async function provisionKnownInstructor(temporaryPasswordHash: string) {
         term: c.term,
         department: c.department,
         facultyId: bisFaculty?.id ?? null,
-        groupName: 'شعبة 1',
+        groupName: 'عام',
         instructorId: instructor.id,
         yearCalendar: '2026-2027',
         isOfficial: false,
@@ -157,7 +157,7 @@ export async function provisionKnownInstructor(temporaryPasswordHash: string) {
           academicYear: c.year,
           term: c.term,
           courseName: c.nameAr,
-          groupName: 'شعبة 1',
+          groupName: 'عام',
         },
       },
       create: {
@@ -165,7 +165,7 @@ export async function provisionKnownInstructor(temporaryPasswordHash: string) {
         academicYear: c.year,
         term: c.term,
         courseName: c.nameAr,
-        groupName: 'شعبة 1',
+        groupName: 'عام',
         doctorId: instructor.id,
       },
       update: {
@@ -222,7 +222,7 @@ export async function getInstructorOfferings(instructorId: string) {
  * Get all authorized student IDs that this instructor may access.
  * Scoped strictly to:
  * 1. Students enrolled in the instructor's assigned course offerings.
- * 2. Transitional fallback: students in the instructor's assigned sections.
+ * (Section-based fallback removed: a doctor sees only students of his own offerings.)
  * Returns an empty set if the instructor has no assigned offerings or sections.
  * Protected with graceful error handling so pending cloud migrations never cause runtime crashes.
  */
@@ -250,38 +250,6 @@ export async function getAuthorizedStudentIdsForInstructor(instructorId: string)
     }
   } catch {
     // AcademicOffering table not yet available or query failed; proceed to transitional fallback
-  }
-
-  // 2. Transitional support for existing sections (while official enrollments are synchronizing)
-  try {
-    const sections = await prisma.section.findMany({
-      where: { doctorId: instructorId },
-      select: { dept: true, academicYear: true },
-    });
-
-    if (sections.length > 0) {
-      const years = Array.from(new Set(sections.map((s) => s.academicYear)));
-      const deptYearPairs = new Set(sections.map((s) => `${s.dept}|${s.academicYear}`));
-
-      const sectionStudents = await prisma.user.findMany({
-        where: {
-          userRole: 'STUDENT',
-          isVerified: true,
-          academicYear: { in: years },
-        },
-        select: { id: true, college: true, academicYear: true },
-      });
-
-      const { departmentOf } = await import('@/lib/departments');
-      for (const st of sectionStudents) {
-        const dept = departmentOf(st.college);
-        if (dept && st.academicYear && deptYearPairs.has(`${dept}|${st.academicYear}`)) {
-          studentIds.add(st.id);
-        }
-      }
-    }
-  } catch {
-    // Section table not yet available or query failed
   }
 
   return studentIds;

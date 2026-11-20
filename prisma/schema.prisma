@@ -883,7 +883,7 @@ model AcademicOffering {
   academicYear Int                      // 1..5
   term         Int                      // 1 or 2
   yearCalendar String?                  @default("2026-2027") // Academic year calendar
-  groupName    String?                  @default("شعبة 1")
+  groupName    String?                  @default("عام")
   instructorId String?
   instructor   User?                    @relation("OfferingInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
   isOfficial   Boolean                  @default(false)

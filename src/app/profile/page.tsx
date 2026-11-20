@@ -9,6 +9,7 @@ import {
   FileText, Briefcase, AlertCircle, Camera, Upload, Trash2
 } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { ElectiveChoice } from '@/components/student/ElectiveChoice';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -642,6 +643,9 @@ export default function ProfilePage() {
     <AppLayout>
       <div className="bg-bg-cream min-h-screen pb-16">
         <div className="section-container py-8">
+          <div className="mb-8">
+            <ElectiveChoice />
+          </div>
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             
             {/* ─── Left Sidebar Profile Card ────────────────────────────── */}

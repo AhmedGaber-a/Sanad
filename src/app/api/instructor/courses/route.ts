@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
         department: off.course.department ?? 'BIS',
         academicYear: off.academicYear,
         term: off.term,
-        groupName: off.groupName ?? 'شعبة 1',
+        groupName: off.groupName ?? 'عام',
         yearCalendar: off.yearCalendar ?? '2026-2027',
         isOfficial: off.isOfficial,
         sourceSystem: off.sourceSystem,

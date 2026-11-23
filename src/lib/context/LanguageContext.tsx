@@ -32,7 +32,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true)
-    const stored = localStorage.getItem('elite-lang') as Lang | null
+    const stored = localStorage.getItem('elite-lang-v2') as Lang | null
     if (stored === 'ar' || stored === 'en') {
       setLang(stored)
     }
@@ -57,7 +57,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       document.body.classList.remove('font-cairo')
     }
 
-    localStorage.setItem('elite-lang', lang)
+    localStorage.setItem('elite-lang-v2', lang)
   }, [lang, mounted])
 
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))

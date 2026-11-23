@@ -128,10 +128,12 @@ function LoginForm() {
             <Input
               label={t('login.email')}
               type="email"
+              dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t('login.emailPh')}
               leftIcon={<Mail size={16} />}
+              className="text-left"
               autoComplete="email"
             />
             <Input

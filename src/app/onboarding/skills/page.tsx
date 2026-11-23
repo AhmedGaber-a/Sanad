@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { Search, ArrowRight, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useOnboarding } from '@/lib/context/OnboardingContext'
+import { useLanguage } from '@/lib/context/LanguageContext'
 
 const SKILLS = [
   { id: 'prog', label: 'Programming', icon: '💻', color: 'border-blue-400 text-blue-600' },
@@ -25,6 +26,7 @@ const SKILLS = [
 
 export default function SkillsPage() {
   const router = useRouter()
+  const { t } = useLanguage()
   const { state, updateState } = useOnboarding()
   const [selected, setSelected] = useState<string[]>(state.skills)
   const [query, setQuery] = useState('')
@@ -47,9 +49,9 @@ export default function SkillsPage() {
     <div className="min-h-screen bg-bg-cream flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-4xl">
         <div className="mb-8">
-          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">Step 2 of 5</p>
-          <h1 className="text-3xl md:text-5xl font-extrabold text-text-primary mb-4">What are your skills?</h1>
-          <p className="text-text-body">Select the areas you are most interested in or experienced with.</p>
+          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">{t('onb.step2Of5')}</p>
+          <h1 className="text-3xl md:text-5xl font-extrabold text-text-primary mb-4">{t('onb.skillsTitle')}</h1>
+          <p className="text-text-body">{t('onb.skillsSub')}</p>
         </div>
 
         {/* Search */}
@@ -58,7 +60,7 @@ export default function SkillsPage() {
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange text-sm"
-              placeholder="Search skills..."
+              placeholder={t('onb.searchSkillsPh')}
               value={query}
               onChange={e => setQuery(e.target.value)}
             />
@@ -95,11 +97,11 @@ export default function SkillsPage() {
 
         {/* Custom Skill */}
         <div className="mb-12 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-          <label className="block text-sm font-semibold text-text-primary mb-2">Other / Custom Skill</label>
+          <label className="block text-sm font-semibold text-text-primary mb-2">{t('onb.customSkillLabel')}</label>
           <input
             type="text"
             className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-orange text-sm"
-            placeholder="Type any other skill you have..."
+            placeholder={t('onb.customSkillPh')}
             value={customSkill}
             onChange={e => setCustomSkill(e.target.value)}
           />
@@ -108,18 +110,18 @@ export default function SkillsPage() {
         {/* Nav */}
         <div className="flex flex-wrap justify-between items-center gap-3 border-t border-gray-200 pt-6">
           <Button variant="ghost" onClick={() => router.push('/onboarding/register')}>
-            <ArrowLeft size={16} className="me-2 rtl:rotate-180" /> Back
+            <ArrowLeft size={16} className="me-2 rtl:rotate-180" /> {t('common.back')}
           </Button>
           <div className="flex items-center gap-3">
             <Button variant="outline" onClick={handleSkip}>
-              Skip
+              {t('onboarding.skip')}
             </Button>
             <Button
               variant="primary"
               onClick={handleNext}
               disabled={selected.length === 0 && !customSkill.trim()}
             >
-              Continue <ArrowRight size={16} className="ms-2 rtl:rotate-180" />
+              {t('onboarding.continue')} <ArrowRight size={16} className="ms-2 rtl:rotate-180" />
             </Button>
           </div>
         </div>

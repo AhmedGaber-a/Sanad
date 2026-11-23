@@ -293,7 +293,7 @@ export default function NotificationPage() {
                     <button
                       onClick={() => dismiss(n.id)}
                       className="text-gray-300 hover:text-gray-500 transition-colors p-1"
-                      aria-label="Dismiss notification"
+                      aria-label={t('notifications.dismiss')}
                     >
                       <X size={15} />
                     </button>

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Card, EmptyState, Pill, useDoctorGate } from '@/components/doctor/gradingShared';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 
 type NotificationItem = {
@@ -37,6 +38,7 @@ type NotificationItem = {
 
 export default function InstructorNotificationsPage() {
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
+  const { t } = useLanguage();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -101,15 +103,15 @@ export default function InstructorNotificationsPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-black text-brand-navy md:text-3xl">الإشعارات والتنبيهات</h1>
+                <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.notif.title')}</h1>
                 {unreadCount > 0 && (
                   <span className="rounded-full bg-brand-orange px-2.5 py-0.5 text-xs font-black text-white">
-                    {unreadCount} جديد
+                    {unreadCount} {t('instr.notif.unread')}
                   </span>
                 )}
               </div>
               <p className="mt-1 text-sm text-slate-500">
-                متابعة تسليمات الطلاب، التحديثات الأكاديمية، والتنبيهات المباشرة.
+                {t('instr.notif.subtitle')}
               </p>
             </div>
 
@@ -121,7 +123,7 @@ export default function InstructorNotificationsPage() {
                   className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50"
                 >
                   <CheckCheck className="h-4 w-4 text-emerald-600" />
-                  تحديد الكل كمقروء
+                  {t('instr.notif.markAllRead')}
                 </button>
               )}
               {notifications.length > 0 && (
@@ -131,7 +133,7 @@ export default function InstructorNotificationsPage() {
                   className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-rose-600 ring-1 ring-rose-200 transition hover:bg-rose-50"
                 >
                   <Trash2 className="h-4 w-4" />
-                  مسح الكل
+                  {t('instr.notif.clearAll')}
                 </button>
               )}
             </div>
@@ -146,7 +148,7 @@ export default function InstructorNotificationsPage() {
                 activeTab === 'all' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
               }`}
             >
-              الكل ({notifications.length})
+              {t('instr.notif.allTab')} ({notifications.length})
             </button>
             <button
               type="button"
@@ -155,7 +157,7 @@ export default function InstructorNotificationsPage() {
                 activeTab === 'practical' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
               }`}
             >
-              المشاريع والتسليمات
+              {t('instr.notif.practicalTab')}
             </button>
             <button
               type="button"
@@ -164,7 +166,7 @@ export default function InstructorNotificationsPage() {
                 activeTab === 'peers' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
               }`}
             >
-              تبادل المهارات
+              {t('instr.notif.peersTab')}
             </button>
             <button
               type="button"
@@ -173,7 +175,7 @@ export default function InstructorNotificationsPage() {
                 activeTab === 'community' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
               }`}
             >
-              المجتمع
+              {t('instr.notif.communityTab')}
             </button>
           </div>
 
@@ -197,8 +199,8 @@ export default function InstructorNotificationsPage() {
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={Bell}
-              title="لا توجد إشعارات حالياً"
-              description="أنت مطلع على كل المستجدات! ستظهر الإشعارات والتنبيهات المباشرة فور حدوث أي نشاط جديد من الطلاب في مقرراتك."
+              title={t('instr.notif.empty')}
+              description={t('instr.notif.empty')}
             />
           ) : (
             <div className="flex flex-col gap-3">
@@ -231,14 +233,14 @@ export default function InstructorNotificationsPage() {
                           {item.timeAgo}
                         </span>
                         {item.sender && (
-                          <span>· بواسطة {item.sender.fullName || item.sender.name}</span>
+                          <span>· {item.sender.fullName || item.sender.name}</span>
                         )}
                         {item.link && (
                           <Link
                             href={item.link.startsWith('/instructor') ? item.link : `/instructor${item.link}`}
                             className="flex items-center gap-1 font-bold text-brand-orange hover:underline"
                           >
-                            عرض التفاصيل
+                            {t('instr.notif.openLink')}
                             <ExternalLink className="h-3 w-3" />
                           </Link>
                         )}
@@ -250,8 +252,8 @@ export default function InstructorNotificationsPage() {
                     type="button"
                     onClick={() => dismissOne(item.id)}
                     className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                    title="تجاهل الإشعار"
-                    aria-label="تجاهل الإشعار"
+                    title={t('common.cancel')}
+                    aria-label={t('common.cancel')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

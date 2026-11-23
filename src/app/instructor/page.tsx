@@ -18,6 +18,7 @@ import {
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Avatar, Card, NoticeBar, Pill, studentName, useDoctorGate, type Student } from '@/components/doctor/gradingShared';
 import { useAuth } from '@/lib/context/AuthContext';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 
 type WorkRow = {
@@ -45,6 +46,7 @@ async function getJson(url: string) {
 
 export default function DoctorDashboardPage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -82,10 +84,10 @@ export default function DoctorDashboardPage() {
     .slice(0, 5);
 
   const stats = [
-    { label: 'المقررات المسندة', value: coursesCount, href: '/instructor/courses', icon: BookOpen, tone: 'navy' as const },
-    { label: 'الطلاب في نطاقك', value: studentCount, href: '/instructor/students', icon: Users, tone: 'blue' as const },
-    { label: 'تسليمات قيد التقييم', value: pending, href: '/instructor/grading/projects', icon: Clock, tone: 'orange' as const },
-    { label: 'مشاريع تم تقييمها', value: graded, href: '/instructor/grading/projects', icon: CheckCircle2, tone: 'green' as const },
+    { label: t('instr.dash.statCourses'), value: coursesCount, href: '/instructor/courses', icon: BookOpen, tone: 'navy' as const },
+    { label: t('instr.dash.statStudents'), value: studentCount, href: '/instructor/students', icon: Users, tone: 'blue' as const },
+    { label: t('instr.dash.statPending'), value: pending, href: '/instructor/grading/projects', icon: Clock, tone: 'orange' as const },
+    { label: t('instr.dash.statGraded'), value: graded, href: '/instructor/grading/projects', icon: CheckCircle2, tone: 'green' as const },
   ];
 
   return (
@@ -100,14 +102,14 @@ export default function DoctorDashboardPage() {
                 <div className="flex items-center gap-2">
                   <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-brand-orange backdrop-blur">
                     <GraduationCap className="h-3.5 w-3.5" />
-                    البوابة الأكاديمية الرسمية
+                    {t('instr.dash.badgeLabel')}
                   </span>
                 </div>
                 <h1 className="mt-2 text-2xl font-black md:text-3xl text-white">
-                  أهلاً بك، {user?.name || 'دكتور'}!
+                  {t('instr.dash.welcome')} {user?.name || ''}!
                 </h1>
                 <p className="mt-1.5 max-w-xl text-xs md:text-sm text-slate-300 leading-relaxed">
-                  مرحباً بك في مساحة الإشراف والتقييم الأكاديمي. يمكنك من هنا متابعة مشاريع الطلاب، رصد درجات أعمال السنة (20 درجة للمشروع، 10 درجات لتبادل المهارات).
+                  {t('instr.dash.subtitle')}
                 </p>
               </div>
 
@@ -116,7 +118,7 @@ export default function DoctorDashboardPage() {
                   href="/instructor/grading/projects"
                   className="rounded-xl bg-brand-orange px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-brand-orange/90"
                 >
-                  بدء رصد الدرجات
+                  {t('instr.courses.grades')}
                 </Link>
               </div>
             </div>
@@ -150,26 +152,25 @@ export default function DoctorDashboardPage() {
             <Card className="lg:col-span-2 p-6">
               <div className="mb-4 flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h2 className="text-base font-extrabold text-brand-navy">أحدث التسليمات الميدانية</h2>
-                  <p className="text-xs text-slate-400">آخر مشاريع تم رفعها من طلاب مقرراتك</p>
+                  <h2 className="text-base font-extrabold text-brand-navy">{t('instr.dash.recentTitle')}</h2>
+                  <p className="text-xs text-slate-400">{t('instr.submissions.subtitle')}</p>
                 </div>
                 <Link
                   href="/instructor/submissions"
                   className="flex items-center gap-1 text-xs font-bold text-brand-orange hover:underline"
                 >
-                  عرض سجل التسليمات <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('instr.projects.submissions')} <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
 
               {loading && (
-                <div className="py-8 text-center text-xs text-slate-400">جاري تحميل أحدث التسليمات...</div>
+                <div className="py-8 text-center text-xs text-slate-400">{t('common.loading')}</div>
               )}
 
               {!loading && recent.length === 0 && (
                 <div className="py-10 text-center">
                   <FileCheck className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                  <p className="text-sm font-bold text-slate-600">لا توجد تسليمات معلقة</p>
-                  <p className="text-xs text-slate-400 mt-1">ستظهر تسليمات الطلاب فور رفعها على المشاريع المعتمدة.</p>
+                  <p className="text-sm font-bold text-slate-600">{t('instr.dash.noRecent')}</p>
                 </div>
               )}
 
@@ -183,15 +184,15 @@ export default function DoctorDashboardPage() {
                         <div className="min-w-0">
                           <p className="truncate font-extrabold text-sm text-text-primary">{studentName(r.student)}</p>
                           <p className="truncate text-xs text-slate-500">
-                            {r.project.title} · <span className="text-brand-navy font-semibold">{r.mode === 'TEAM' ? 'مشروع جماعي' : 'حالة فردية'}</span>
+                            {r.project.title} · <span className="text-brand-navy font-semibold">{r.mode === 'TEAM' ? t('instr.dash.teamMode') : t('instr.dash.soloMode')}</span>
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         {r.grade ? (
-                          <Pill tone="green">تم التقييم ({r.grade.grade}/20)</Pill>
+                          <Pill tone="green">{t('instr.grading.graded')} ({r.grade.grade}/20)</Pill>
                         ) : (
-                          <Pill tone="amber">بانتظار التقييم</Pill>
+                          <Pill tone="amber">{t('instr.dash.pendingReview')}</Pill>
                         )}
                         <span className="text-[11px] text-slate-400 tabular-nums">{time.relative}</span>
                       </div>
@@ -205,7 +206,7 @@ export default function DoctorDashboardPage() {
             <Card className="p-6 flex flex-col justify-between">
               <div>
                 <h2 className="text-base font-extrabold text-brand-navy pb-3 border-b border-slate-100">
-                  الإجراءات الأكاديمية السريعة
+                  {t('instr.dash.quickActionsTitle')}
                 </h2>
                 <div className="mt-4 flex flex-col gap-2.5">
                   <Link
@@ -214,9 +215,9 @@ export default function DoctorDashboardPage() {
                   >
                     <span className="flex items-center gap-2">
                       <FolderKanban className="h-4 w-4 text-brand-orange" />
-                      تقييم المشاريع العملية (20 درجة)
+                      {t('instr.dash.gradeProjects')}
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
                   </Link>
 
                   <Link
@@ -225,9 +226,9 @@ export default function DoctorDashboardPage() {
                   >
                     <span className="flex items-center gap-2">
                       <FileCheck className="h-4 w-4 text-emerald-600" />
-                      فحص التسليمات والملفات
+                      {t('instr.dash.reviewSubmissions')}
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
                   </Link>
 
                   <Link
@@ -236,9 +237,9 @@ export default function DoctorDashboardPage() {
                   >
                     <span className="flex items-center gap-2">
                       <ArrowLeftRight className="h-4 w-4 text-blue-600" />
-                      تقييم تبادل المهارات (10 درجات)
+                      {t('instr.dash.gradeSkills')}
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
                   </Link>
 
                   <Link
@@ -247,9 +248,9 @@ export default function DoctorDashboardPage() {
                   >
                     <span className="flex items-center gap-2">
                       <BookOpen className="h-4 w-4 text-slate-600" />
-                      المقررات الدراسية والخطة
+                      {t('instr.dash.myCourses')}
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
                   </Link>
 
                   <Link
@@ -258,16 +259,16 @@ export default function DoctorDashboardPage() {
                   >
                     <span className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-slate-600" />
-                      قائمة الطلاب في نطاقك
+                      {t('instr.dash.studentRoster')}
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
                   </Link>
                 </div>
               </div>
 
               <div className="mt-6 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 border border-slate-200/60 leading-relaxed">
-                <p className="font-bold text-slate-700 mb-0.5">ضمان النزاهة الأكاديمية:</p>
-                درجات أعمال السنة ملك حصري لمنظومة التقييم الأكاديمي ولا يمكن لنظام ERP تعديلها آلياً.
+                <p className="font-bold text-slate-700 mb-0.5">{t('instr.dash.integrityTitle')}</p>
+                {t('instr.dash.integrityBody')}
               </div>
             </Card>
           </div>

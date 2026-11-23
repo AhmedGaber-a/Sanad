@@ -43,7 +43,7 @@ export function Footer() {
               <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-brand-orange hover:text-white transition-all" aria-label="Facebook">
                 <Facebook size={20} />
               </a>
-              <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-brand-orange hover:text-white transition-all" aria-label="X (formerly Twitter)" title="X (formerly Twitter)">
+              <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-brand-orange hover:text-white transition-all" aria-label="X" title="X">
                 <XIcon className="w-4 h-4" />
               </a>
             </div>

@@ -22,18 +22,7 @@ import {
   Bell,
 } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
-
-const NAV = [
-  { href: '/instructor', label: 'لوحة المتابعة', icon: LayoutDashboard, exact: true },
-  { href: '/instructor/courses', label: 'مقرراتي الدراسية', icon: BookOpen, exact: false },
-  { href: '/instructor/students', label: 'قائمة الطلاب', icon: Users, exact: false },
-  { href: '/instructor/projects', label: 'المشاريع الأكاديمية', icon: FolderKanban, exact: true },
-  { href: '/instructor/submissions', label: 'التسليمات الميدانية', icon: FileCheck, exact: false },
-  { href: '/instructor/grading/projects', label: 'التقييم الأكاديمي', icon: Award, exact: false },
-  { href: '/instructor/grading/skills', label: 'تبادل المهارات', icon: ArrowLeftRight, exact: false },
-  { href: '/instructor/notifications', label: 'الإشعارات', icon: Bell, exact: false },
-  { href: '/instructor/profile', label: 'الملف الأكاديمي', icon: UserCircle, exact: false },
-] as const
+import { useLanguage } from '@/lib/context/LanguageContext'
 
 function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('') || 'ES'
@@ -46,6 +35,19 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const isDoctor = user?.userRole === 'INSTRUCTOR'
+  const { t } = useLanguage()
+
+  const NAV = [
+    { href: '/instructor', label: t('instr.shell.navDashboard'), icon: LayoutDashboard, exact: true },
+    { href: '/instructor/courses', label: t('instr.shell.navCourses'), icon: BookOpen, exact: false },
+    { href: '/instructor/students', label: t('instr.shell.navStudents'), icon: Users, exact: false },
+    { href: '/instructor/projects', label: t('instr.shell.navProjects'), icon: FolderKanban, exact: true },
+    { href: '/instructor/submissions', label: t('instr.shell.navSubmissions'), icon: FileCheck, exact: false },
+    { href: '/instructor/grading/projects', label: t('instr.shell.navGrading'), icon: Award, exact: false },
+    { href: '/instructor/grading/skills', label: t('instr.shell.navSkillSwap'), icon: ArrowLeftRight, exact: false },
+    { href: '/instructor/notifications', label: t('instr.shell.navNotifications'), icon: Bell, exact: false },
+    { href: '/instructor/profile', label: t('instr.shell.navProfile'), icon: UserCircle, exact: false },
+  ]
 
   useEffect(() => {
     if (isLoading) return
@@ -79,13 +81,13 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
       <div dir="rtl" className="grid min-h-screen place-items-center bg-bg-cream text-sm text-slate-500 font-sans">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-orange border-t-transparent" />
-          <p className="font-semibold text-brand-navy">جاري تحميل البوابة الأكاديمية...</p>
+          <p className="font-semibold text-brand-navy">{t('instr.shell.loadingGateway')}</p>
         </div>
       </div>
     )
   }
 
-  const isActive = (item: (typeof NAV)[number]) =>
+  const isActive = (item: { href: string; exact: boolean }) =>
     item.exact ? pathname === item.href : !!pathname?.startsWith(item.href)
 
   const currentNav = NAV.find((n) => isActive(n)) || NAV[0]
@@ -108,13 +110,13 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-base font-black tracking-tight text-white">Elite Synergy</p>
             <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-orange">
               <GraduationCap className="h-3.5 w-3.5" />
-              بوابة المحاضرين
+              {t('instr.shell.role')}
             </p>
           </div>
         </div>
 
         {/* Navigation items */}
-        <nav aria-label="أقسام بوابة المحاضرين" className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-4">
+        <nav aria-label={t('instr.shell.mobileMenuLabel')} className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-4">
           {NAV.map((item) => {
             const Icon = item.icon
             const active = isActive(item)
@@ -143,11 +145,11 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/5"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-orange text-sm font-bold text-white shadow">
-              {initialsOf(user?.name ?? 'دكتور')}
+              {initialsOf(user?.name ?? 'ES')}
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{user?.name}</p>
-              <p className="truncate text-xs text-slate-300">{user?.college || 'كلية نظم المعلومات'}</p>
+              <p className="truncate text-xs text-slate-300">{user?.college || t('instr.shell.facultyMember')}</p>
             </div>
           </Link>
           <button
@@ -156,7 +158,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 transition hover:bg-rose-500/20 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            تسجيل الخروج
+            {t('instr.shell.signOut')}
           </button>
         </div>
       </aside>
@@ -170,7 +172,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 ring-1 ring-slate-200 md:hidden"
-              aria-label="القائمة الرئيسية"
+              aria-label={t('instr.shell.mobileMenuLabel')}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -185,8 +187,8 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/instructor/notifications"
               className="relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-brand-navy"
-              aria-label="الإشعارات"
-              title="الإشعارات والتنبيهات"
+              aria-label={t('instr.shell.navNotifications')}
+              title={t('instr.shell.notificationsTitle')}
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
@@ -197,11 +199,11 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             </Link>
             <span className="hidden items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-bold text-slate-700 sm:inline-flex">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              العام الجامعي 2026-2027
+              {t('instr.shell.yearBadge')}
             </span>
             <div className="h-4 w-px bg-slate-200 hidden sm:block" />
             <span className="rounded-full bg-brand-orange/10 px-3 py-1 text-xs font-bold text-brand-orange">
-              {user?.college || 'عضو هيئة تدريس'}
+              {user?.college || t('instr.shell.facultyMember')}
             </span>
           </div>
         </header>
@@ -212,7 +214,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             <div className="fixed inset-y-0 right-0 w-64 bg-brand-navy p-5 shadow-2xl flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                  <span className="text-sm font-black text-white">بوابة المحاضرين</span>
+                  <span className="text-sm font-black text-white">{t('instr.shell.mobileTitle')}</span>
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
@@ -246,7 +248,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
                 className="flex items-center justify-center gap-2 rounded-xl bg-white/10 p-3 text-sm font-bold text-slate-200"
               >
                 <LogOut className="h-4 w-4" />
-                تسجيل الخروج
+                {t('instr.shell.signOut')}
               </button>
             </div>
           </div>

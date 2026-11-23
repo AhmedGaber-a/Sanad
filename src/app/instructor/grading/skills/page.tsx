@@ -1,7 +1,7 @@
 'use client';
 // src/app/instructor/grading/skills/page.tsx
 // لوحة الدكتور: تقييم تبادل المهارات، الدرجة من 10 لكل طالب + بونص امتحان الـ AI + فحص المسار.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { StudentFilters } from '@/components/doctor/StudentFilters';
 import {
@@ -23,6 +23,7 @@ import {
 } from '@/components/doctor/gradingShared';
 import { bonusForExam, type BonusColor, type ExamResult } from '@/lib/skillBonus';
 import { ALL_STUDENTS, matchesFilter, type StudentFilter } from '@/lib/doctorFilters';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import { EVIDENCE_LABEL, type EvidenceLevel } from '@/lib/swapEvidence';
 
 type SkillSwap = {
@@ -55,15 +56,16 @@ const EVIDENCE_FILTERS = [
 ] as const;
 
 function ExamBonus({ skill, exam, grade }: { skill: string; exam: ExamResult; grade: number | null }) {
+  const { t } = useLanguage();
   const info = bonusForExam(exam);
   return (
     <div className="mb-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-inset ring-slate-200">
         <div className="min-w-0 text-xs">
-          <p className="truncate font-semibold text-slate-700">اختبار الذكاء الاصطناعي · {skill || '—'}</p>
+          <p className="truncate font-semibold text-slate-700">{t('instr.grading.examLabel')} · {skill || '—'}</p>
           <p className="text-slate-500">
-            {exam && exam.score !== null ? `النتيجة: ${exam.score}%` : 'لم يتم تقديم الاختبار'}
-            {exam && exam.attempts > 0 ? ` · عدد المحاولات: ${exam.attempts}` : ''}
+            {exam && exam.score !== null ? `${t('instr.grading.examScore')} ${exam.score}%` : t('instr.grading.examNotTaken')}
+            {exam && exam.attempts > 0 ? ` · ${t('instr.grading.examAttempts')} ${exam.attempts}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -72,7 +74,7 @@ function ExamBonus({ skill, exam, grade }: { skill: string; exam: ExamResult; gr
       </div>
       {grade !== null && (
         <p className="mt-2 text-xs text-slate-600">
-          التقييم الأكاديمي المعتمد: <span className="font-bold text-brand-navy tabular-nums">{grade}</span> من 10 (بونص الذكاء الاصطناعي معلق بانتظار اعتماد اللائحة)
+          {t('instr.grading.gradeApproved')} <span className="font-bold text-brand-navy tabular-nums">{grade}</span> {t('instr.grading.outOf10')} {t('instr.grading.bonusPending')}
         </p>
       )}
     </div>
@@ -80,23 +82,25 @@ function ExamBonus({ skill, exam, grade }: { skill: string; exam: ExamResult; gr
 }
 
 function EvidenceBadge({ swap }: { swap: SkillSwap }) {
+  const { t } = useLanguage();
   const ev = swap.evidence;
   if (!ev) return null;
   const meta = EVIDENCE_LABEL[ev.level];
   const items = (id: string) => ev.roomItems?.[id] ?? 0;
   return (
     <div className="text-right">
-      <Pill tone={EVIDENCE_TONE[ev.level]}>فحص المسار: {meta.label}</Pill>
+      <Pill tone={EVIDENCE_TONE[ev.level]}>{t('instr.grading.auditLabel')} {meta.label}</Pill>
       <p className="mt-1 text-xs text-slate-500">
-        امتحانات {ev.examsTaken}/2 · الغرفة: {items(swap.from.id)} / {items(swap.to.id)}
+        {ev.examsTaken}/2 · {items(swap.from.id)} / {items(swap.to.id)}
       </p>
-      {ev.level === 'NONE' && <p className="mt-0.5 text-xs text-rose-600">{meta.hint}. اتأكدي إن التبادل حصل قبل التقييم.</p>}
+      {ev.level === 'NONE' && <p className="mt-0.5 text-xs text-rose-600">{meta.hint}</p>}
     </div>
   );
 }
 
 export default function DoctorSkillsGradingPage() {
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
+  const { t } = useLanguage();
 
   const [swaps, setSwaps] = useState<SkillSwap[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -105,6 +109,13 @@ export default function DoctorSkillsGradingPage() {
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<StudentFilter>(ALL_STUDENTS);
   const [evidenceFilter, setEvidenceFilter] = useState<'ALL' | EvidenceLevel>('ALL');
+
+  const EVIDENCE_FILTERS = useMemo(() => [
+    ['ALL', t('instr.grading.allEvidence')],
+    ['VERIFIED', t('instr.grading.verified')],
+    ['PARTIAL', t('instr.grading.partial')],
+    ['NONE', t('instr.grading.noEvidence')],
+  ] as const, [t]);
 
   // Split by department and year. A swap stays in the list if at least one of its students matches,
   // and only the matching students are shown inside it.
@@ -157,7 +168,7 @@ export default function DoctorSkillsGradingPage() {
     const d = drafts[key] ?? { grade: '', feedback: '' };
     const grade = parseGrade(d.grade, SKILL_MAX);
     if (grade === null) {
-      setNotice({ type: 'err', text: `الدرجة لازم تكون رقم من 0 لـ ${SKILL_MAX} (${studentName(student)})` });
+      setNotice({ type: 'err', text: `${t('instr.grading.rangeError')} ${SKILL_MAX} (${studentName(student)})` });
       return;
     }
     setSavingKey(key);
@@ -181,7 +192,7 @@ export default function DoctorSkillsGradingPage() {
               }
         )
       );
-      setNotice({ type: 'ok', text: `اتسجلت درجة ${studentName(student)} في تبادل المهارات` });
+      setNotice({ type: 'ok', text: `${t('instr.grading.gradeSaved')} (${studentName(student)})` });
     } catch (e) {
       setNotice({ type: 'err', text: (e as Error).message });
     } finally {
@@ -192,16 +203,16 @@ export default function DoctorSkillsGradingPage() {
   return (
     <DoctorShell>
       <PageHeader
-        title="تبادل المهارات"
-        subtitle="تقييم الطلبة المشاركين في أنشطة تبادل المهارات الأكاديمية. الدرجة المعتمدة من 10 درجات."
+        title={t('instr.grading.skillsTitle')}
+        subtitle={t('instr.grading.skillsSubtitle')}
       />
 
       {gate ?? (
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-1.5 p-4 border border-blue-100 bg-blue-50/50">
-            <p className="text-xs font-bold text-brand-navy">سياسة درجات تبادل المهارات الأكاديمية (10 درجات):</p>
+            <p className="text-xs font-bold text-brand-navy">{t('instr.grading.policyTitle')}</p>
             <p className="text-xs text-slate-600 leading-relaxed">
-              تقييم أستاذ المادة هو الدرجة الأكاديمية الرسمية المعتمدة (بحد أقصى 10 درجات). احتساب بونص إضافي لاختبارات الذكاء الاصطناعي معلق بانتظار اعتماد اللائحة الرسمية من إدارة الكلية حفاظاً على نزاهة التقييم.
+              {t('instr.grading.policyBody')}
             </p>
           </Card>
 
@@ -212,18 +223,18 @@ export default function DoctorSkillsGradingPage() {
           />
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-bold text-slate-500">فحص المسار</span>
-            <Segmented label="فحص المسار" value={evidenceFilter} options={EVIDENCE_FILTERS} onChange={setEvidenceFilter} />
+            <span className="text-xs font-bold text-slate-500">{t('instr.grading.auditLabel')}</span>
+            <Segmented label={t('instr.grading.auditLabel')} value={evidenceFilter} options={EVIDENCE_FILTERS} onChange={setEvidenceFilter} />
           </div>
 
           <NoticeBar notice={notice} />
 
-          {loading && <p className="text-sm text-slate-500">بيتحمل...</p>}
+          {loading && <p className="text-sm text-slate-500">{t('instr.grading.loading')}</p>}
           {!loading && visibleSwaps.length === 0 && (
             <EmptyState>
               {swaps.length === 0
-                ? 'مفيش تبادلات مهارات مقبولة لسه.'
-                : 'مفيش تبادلات مطابقة للقسم والفرقة والفحص المختارين.'}
+                ? t('instr.grading.noSkillRows')
+                : t('instr.grading.noSkillMatches')}
             </EmptyState>
           )}
 
@@ -238,7 +249,7 @@ export default function DoctorSkillsGradingPage() {
                         {studentName(swap.from)} <span className="text-slate-400">⇄</span> {studentName(swap.to)}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        المهارات: {swap.giveSkill} ⇄ {swap.takeSkill}
+                        {t('instr.grading.skillsLabel')} {swap.giveSkill} ⇄ {swap.takeSkill}
                       </p>
                     </div>
                     <EvidenceBadge swap={swap} />

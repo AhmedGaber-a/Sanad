@@ -74,7 +74,7 @@ export default function ReviewPage() {
     <div className="min-h-screen bg-bg-cream flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-2xl">
         <div className="mb-8">
-          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">Step 5 of 5</p>
+          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">{t('onb.step5Of5')}</p>
           <h1 className="text-3xl md:text-5xl font-extrabold text-text-primary mb-4">{t('onbRev.title')}</h1>
           <p className="text-text-body">{t('onbRev.sub')}</p>
         </div>

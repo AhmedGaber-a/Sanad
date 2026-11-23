@@ -48,9 +48,9 @@ export default function ProjectsPage() {
     <div className="min-h-screen bg-bg-cream flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-2xl">
         <div className="mb-8">
-          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">Step 3 of 5</p>
+          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">{t('onb.step3Of5')}</p>
           <h1 className="text-3xl md:text-5xl font-extrabold text-text-primary mb-4">{t('onbProj.title')}</h1>
-          <p className="text-text-body">Do you have any existing projects you&apos;d like to share?</p>
+          <p className="text-text-body">{t('onb.projSub')}</p>
         </div>
 
         {hasProjects === null && (
@@ -83,7 +83,7 @@ export default function ProjectsPage() {
                   <X size={20} />
                 </button>
                 
-                <h3 className="font-bold text-text-primary mb-4">Project {i + 1}</h3>
+                <h3 className="font-bold text-text-primary mb-4">{t('onb.projNum')} {i + 1}</h3>
                 
                 <div className="space-y-4">
                   <div>
@@ -138,7 +138,7 @@ export default function ProjectsPage() {
               onClick={handleAddProject}
               className="w-full flex items-center justify-center gap-2 py-4 border-2 border-dashed border-gray-300 rounded-2xl text-gray-500 hover:text-brand-orange hover:border-brand-orange hover:bg-orange-50 font-medium transition-colors"
             >
-              <Plus size={18} /> Add Another Project
+              <Plus size={18} /> {t('onb.addAnotherProj')}
             </button>
           </div>
         )}

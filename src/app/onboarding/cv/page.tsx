@@ -4,9 +4,11 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, ArrowLeft, Upload, FileText, CheckCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useOnboarding } from '@/lib/context/OnboardingContext'
+import { useLanguage } from '@/lib/context/LanguageContext'
 
 export default function CVPage() {
   const router = useRouter()
+  const { t } = useLanguage()
   const { state, updateState } = useOnboarding()
   const [cvFile, setCvFile] = useState<string | null>(state.cvFilename)
   const [error, setError] = useState('')
@@ -19,11 +21,11 @@ export default function CVPage() {
       const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
       const isValidExt = /\.(pdf|doc|docx)$/i.test(file.name)
       if (!validTypes.includes(file.type) && !isValidExt) {
-        setError('Please select a valid PDF or Word document (.pdf, .doc, .docx).')
+        setError(t('onb.validDocErr'))
         return
       }
       if (file.size > 5 * 1024 * 1024) {
-        setError('File size must be under 5MB.')
+        setError(t('onb.sizeErr'))
         return
       }
       setCvFile(file.name)
@@ -39,9 +41,9 @@ export default function CVPage() {
     <div className="min-h-screen bg-bg-cream flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-xl">
         <div className="mb-8">
-          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">Step 4 of 5</p>
-          <h1 className="text-3xl md:text-5xl font-extrabold text-text-primary mb-4">Upload Your CV</h1>
-          <p className="text-text-body">Attach your latest resume to enhance your peer recommendations.</p>
+          <p className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-2">{t('onb.step4Of5')}</p>
+          <h1 className="text-3xl md:text-5xl font-extrabold text-text-primary mb-4">{t('onb.cvTitle')}</h1>
+          <p className="text-text-body">{t('onb.cvSub')}</p>
         </div>
 
         {error && (
@@ -57,12 +59,12 @@ export default function CVPage() {
                 <CheckCircle size={32} />
               </div>
               <h3 className="font-bold text-text-primary text-lg mb-1">{cvFile}</h3>
-              <p className="text-xs text-text-muted mb-6">Document ready for upload</p>
+              <p className="text-xs text-text-muted mb-6">{t('onb.cvReady')}</p>
               <button 
                 onClick={() => setCvFile(null)} 
                 className="text-xs text-red-500 hover:underline flex items-center gap-1 font-semibold"
               >
-                <X size={14} /> Remove and choose another
+                <X size={14} /> {t('onb.cvRemove')}
               </button>
             </div>
           ) : (
@@ -70,9 +72,9 @@ export default function CVPage() {
               <div className="w-16 h-16 bg-orange-50 text-brand-orange rounded-full flex items-center justify-center mx-auto mb-4">
                 <FileText size={32} />
               </div>
-              <h3 className="font-bold text-text-primary text-lg mb-2">Upload PDF or Word Document</h3>
+              <h3 className="font-bold text-text-primary text-lg mb-2">{t('onb.cvUploadTitle')}</h3>
               <p className="text-sm text-text-body mb-6 max-w-sm mx-auto">
-                Max file size 5MB. You can always update or replace this later in your profile.
+                {t('onb.cvUploadSub')}
               </p>
 
               <input 
@@ -87,7 +89,7 @@ export default function CVPage() {
                 onClick={() => fileInputRef.current?.click()}
                 className="flex items-center gap-2 mx-auto"
               >
-                <Upload size={16} /> Choose File
+                <Upload size={16} /> {t('onb.chooseFile')}
               </Button>
             </div>
           )}
@@ -96,13 +98,13 @@ export default function CVPage() {
         {/* Navigation */}
         <div className="flex justify-between items-center border-t border-gray-200 pt-6">
           <Button variant="ghost" onClick={() => router.push('/onboarding/projects')}>
-            <ArrowLeft size={16} className="me-2 rtl:rotate-180" /> Back
+            <ArrowLeft size={16} className="me-2 rtl:rotate-180" /> {t('common.back')}
           </Button>
           <Button 
             variant={cvFile ? 'primary' : 'outline'} 
             onClick={handleNext}
           >
-            {cvFile ? 'Continue' : 'Skip Step'} <ArrowRight size={16} className="ms-2 rtl:rotate-180" />
+            {cvFile ? t('onboarding.continue') : t('onboarding.skip')} <ArrowRight size={16} className="ms-2 rtl:rotate-180" />
           </Button>
         </div>
       </div>

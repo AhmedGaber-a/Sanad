@@ -177,7 +177,7 @@ function RegisterContent() {
                   ) : (
                     <div className="flex flex-col items-center gap-1 text-gray-400 group-hover:text-brand-orange transition-colors">
                       <User size={28} />
-                      <span className="text-[10px] font-medium">Photo</span>
+                      <span className="text-[10px] font-medium">{t('onb.photoLabel')}</span>
                     </div>
                   )}
                 </div>
@@ -194,7 +194,7 @@ function RegisterContent() {
               />
               <p className="text-xs text-text-muted mt-3 text-center">
                 {t('reg.photo')}<br />
-                <span className="text-text-muted/60">JPG, PNG</span>
+                <span className="text-text-muted/60">{t('onb.photoFormats')}</span>
               </p>
             </div>
 
@@ -467,7 +467,7 @@ function RegisterContent() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white"><div className="w-8 h-8 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" /></div>}>
       <RegisterContent />
     </Suspense>
   );

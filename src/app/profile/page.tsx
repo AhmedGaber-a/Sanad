@@ -162,8 +162,8 @@ function EditProfileModal({
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-5 flex items-center justify-between rounded-t-3xl z-10">
           <div>
-            <h2 className="text-xl font-extrabold text-text-primary">Edit Profile</h2>
-            <p className="text-sm text-text-muted">Update your academic information</p>
+            <h2 className="text-xl font-extrabold text-text-primary">{t('profile.editTitle')}</h2>
+            <p className="text-sm text-text-muted">{t('profile.editSub')}</p>
           </div>
           <button onClick={onClose} className="p-2 text-text-muted hover:text-text-primary hover:bg-gray-100 rounded-full transition-colors">
             <X size={20} />
@@ -194,7 +194,7 @@ function EditProfileModal({
             <div className="flex-1 w-full space-y-3">
               <div>
                 <label className="block text-xs font-bold text-text-primary mb-1">
-                  Profile Picture & Avatar
+                  {t('profile.picAndAvatar')}
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -204,7 +204,7 @@ function EditProfileModal({
                     onClick={() => modalFileRef.current?.click()}
                     className="rounded-xl text-xs flex items-center gap-1.5"
                   >
-                    <Upload size={14} /> Upload Custom Photo
+                    <Upload size={14} /> {t('profile.uploadCustom')}
                   </Button>
                   {form.avatar && (
                     <Button
@@ -214,7 +214,7 @@ function EditProfileModal({
                       onClick={() => setForm((prev) => ({ ...prev, avatar: '' }))}
                       className="rounded-xl text-xs text-red-500 hover:text-red-600 hover:bg-red-50 flex items-center gap-1.5"
                     >
-                      <Trash2 size={14} /> Reset to Default
+                      <Trash2 size={14} /> {t('profile.resetDefault')}
                     </Button>
                   )}
                   <input
@@ -262,7 +262,7 @@ function EditProfileModal({
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">Display Name</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.displayName')}</label>
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -270,7 +270,7 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">Full Legal Name</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.legalName')}</label>
               <input
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
@@ -278,20 +278,20 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">College / Department</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.deptLabel')}</label>
               <select
                 value={form.college}
                 onChange={(e) => setForm({ ...form, college: e.target.value })}
                 className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-orange bg-gray-50"
               >
-                <option value="Computer Science">Computer Science</option>
-                <option value="Business Information System">Business Information System (BIS)</option>
-                <option value="Accounting (English)">Accounting (English)</option>
-                <option value="Accounting (Arabic)">Accounting (Arabic)</option>
+                <option value="Computer Science">{t('profile.deptCS')}</option>
+                <option value="Business Information System">{t('profile.deptBIS')}</option>
+                <option value="Accounting (English)">{t('profile.deptAccEn')}</option>
+                <option value="Accounting (Arabic)">{t('profile.deptAccAr')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">Address / City</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.addressLabel')}</label>
               <input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -299,7 +299,7 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">CV / Portfolio Link</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.resumeLink')}</label>
               <input
                 type="text"
                 value={form.resumeUrl}
@@ -309,7 +309,7 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">LinkedIn Profile</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.linkedinProfile')}</label>
               <input
                 type="text"
                 value={form.linkedin}
@@ -319,7 +319,7 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">X (Twitter) Profile</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.xProfile')}</label>
               <input
                 type="text"
                 value={form.x}
@@ -329,7 +329,7 @@ function EditProfileModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">Facebook Profile</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.facebookProfile')}</label>
               <input
                 type="text"
                 value={form.facebook}
@@ -341,7 +341,7 @@ function EditProfileModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-text-primary mb-1">Academic Bio</label>
+            <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.bioLabel')}</label>
             <textarea
               rows={3}
               value={form.bio}
@@ -352,17 +352,17 @@ function EditProfileModal({
 
           {/* Skills Management */}
           <div>
-            <label className="block text-xs font-bold text-text-primary mb-1.5">Skills</label>
+            <label className="block text-xs font-bold text-text-primary mb-1.5">{t('profile.skillsLabel')}</label>
             <div className="flex gap-2 mb-2">
               <input
                 value={form.newSkill}
                 onChange={(e) => setForm({ ...form, newSkill: e.target.value })}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
-                placeholder="Add a new skill (e.g. Next.js, Docker, SAP)..."
+                placeholder={t('profile.addSkillPh')}
                 className="flex-1 px-4 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-orange bg-gray-50"
               />
               <Button type="button" variant="primary" size="sm" onClick={addSkill} className="rounded-xl px-4">
-                <Plus size={16} /> Add
+                <Plus size={16} /> {t('profile.addSkillBtn')}
               </Button>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -379,8 +379,8 @@ function EditProfileModal({
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
             {saveError && <p className="text-xs font-bold text-red-600 me-auto self-center">{saveError}</p>}
-            <Button type="button" variant="ghost" onClick={onClose} className="rounded-xl">Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={saving} className="rounded-xl px-6">Save Changes</Button>
+            <Button type="button" variant="ghost" onClick={onClose} className="rounded-xl">{t('profile.cancel')}</Button>
+            <Button type="submit" variant="primary" isLoading={saving} className="rounded-xl px-6">{t('profile.saveChanges')}</Button>
           </div>
         </form>
       </div>
@@ -396,6 +396,7 @@ function AddPriorProjectModal({
   onAdd: (project: { title: string; desc: string; skill: string; fileUrl?: string; emoji?: string }) => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [skill, setSkill] = useState('');
@@ -416,7 +417,7 @@ function AddPriorProjectModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6">
         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
-          <h3 className="text-lg font-extrabold text-text-primary">Add Portfolio / Prior Project</h3>
+          <h3 className="text-lg font-extrabold text-text-primary">{t('profile.addPriorTitle')}</h3>
           <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-text-primary rounded-full hover:bg-gray-100">
             <X size={18} />
           </button>
@@ -424,28 +425,28 @@ function AddPriorProjectModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-text-primary mb-1">Project Title</label>
+            <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.projTitle')}</label>
             <input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Smart Warehouse Automation System"
+              placeholder={t('profile.projTitlePh')}
               className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-orange bg-gray-50"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">Primary Skill / Tech</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.primarySkill')}</label>
               <input
                 value={skill}
                 onChange={(e) => setSkill(e.target.value)}
-                placeholder="e.g. Next.js & AWS"
+                placeholder={t('profile.primarySkillPh')}
                 className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-orange bg-gray-50"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text-primary mb-1">Icon Emoji</label>
+              <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.iconEmoji')}</label>
               <input
                 value={emoji}
                 onChange={(e) => setEmoji(e.target.value)}
@@ -455,18 +456,18 @@ function AddPriorProjectModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-text-primary mb-1">Description</label>
+            <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.descLabel')}</label>
             <textarea
               rows={3}
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="What did this project achieve?"
+              placeholder={t('profile.descPh')}
               className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-orange bg-gray-50"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-text-primary mb-1">Live Demo / Repo / File Link (Optional)</label>
+            <label className="block text-xs font-bold text-text-primary mb-1">{t('profile.linkOptional')}</label>
             <input
               value={fileUrl}
               onChange={(e) => setFileUrl(e.target.value)}
@@ -476,8 +477,8 @@ function AddPriorProjectModal({
           </div>
 
           <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
-            <Button type="button" variant="ghost" onClick={onClose} className="rounded-xl">Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={loading} className="rounded-xl px-5">Add Project</Button>
+            <Button type="button" variant="ghost" onClick={onClose} className="rounded-xl">{t('profile.cancel')}</Button>
+            <Button type="submit" variant="primary" isLoading={loading} className="rounded-xl px-5">{t('profile.addProjectBtn')}</Button>
           </div>
         </form>
       </div>
@@ -606,7 +607,7 @@ export default function ProfilePage() {
         <div className="min-h-screen bg-bg-cream flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="w-12 h-12 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm font-semibold text-text-muted">Loading your academic profile...</p>
+            <p className="text-sm font-semibold text-text-muted">{t('profile.loadingProfile')}</p>
           </div>
         </div>
       </AppLayout>
@@ -619,10 +620,10 @@ export default function ProfilePage() {
         <div className="min-h-screen bg-bg-cream flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md text-center shadow-lg">
             <AlertCircle size={40} className="text-amber-500 mx-auto mb-3" />
-            <h2 className="text-xl font-bold text-text-primary mb-2">Profile Not Available</h2>
-            <p className="text-sm text-text-muted mb-4">Please log in to view and manage your profile.</p>
+            <h2 className="text-xl font-bold text-text-primary mb-2">{t('profile.notAvailableTitle')}</h2>
+            <p className="text-sm text-text-muted mb-4">{t('profile.notAvailableSub')}</p>
             <Link href="/auth/login">
-              <Button variant="primary" fullWidth className="rounded-xl">Go to Login</Button>
+              <Button variant="primary" fullWidth className="rounded-xl">{t('profile.goToLogin')}</Button>
             </Link>
           </div>
         </div>
@@ -669,7 +670,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      title="Upload / Change Profile Picture"
+                      title={t('profile.uploadCustom')}
                       className="absolute bottom-0 end-0 bg-brand-orange hover:bg-brand-orange-dark text-white p-2 rounded-full shadow-lg border-2 border-brand-navy transition-transform hover:scale-110 flex items-center justify-center cursor-pointer"
                     >
                       <Camera size={16} />
@@ -685,7 +686,7 @@ export default function ProfilePage() {
                   <div className="flex items-center justify-center gap-2">
                     <h2 className="text-xl font-black">{profile.fullName}</h2>
                     {profile.isVerified && (
-                      <span title="Verified Institutional Account" className="text-blue-400">
+                      <span title={t('profile.verifiedAccount')} className="text-blue-400">
                         <ShieldCheck size={20} className="fill-blue-400/20" />
                       </span>
                     )}
@@ -700,23 +701,23 @@ export default function ProfilePage() {
                       <Star size={16} className="fill-yellow-400" />
                     </div>
                     <span className="font-mono text-xl font-black text-white">{profile.points}</span>
-                    <p className="text-[10px] text-white/50 uppercase font-bold tracking-wider">Points</p>
+                    <p className="text-[10px] text-white/50 uppercase font-bold tracking-wider">{t('profile.pointsLabel')}</p>
                   </div>
                 </div>
 
                 {/* Details list */}
                 <div className="space-y-2.5 text-xs border-t border-white/10 pt-4 mb-6">
                   <div className="flex justify-between">
-                    <span className="text-white/50">Email</span>
-                    <span className="font-medium text-white truncate max-w-[170px]">{profile.email}</span>
+                    <span className="text-white/50">{t('profile.emailLabel')}</span>
+                    <span className="font-medium text-white truncate max-w-[170px]" dir="ltr">{profile.email}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/50">College</span>
+                    <span className="text-white/50">{t('profile.collegeLabel')}</span>
                     <span className="font-semibold text-white">{profile.college}</span>
                   </div>
                   {profile.address && (
                     <div className="flex justify-between">
-                      <span className="text-white/50">Address</span>
+                      <span className="text-white/50">{t('profile.addressTitle')}</span>
                       <span className="font-semibold text-white">{profile.address}</span>
                     </div>
                   )}
@@ -725,11 +726,11 @@ export default function ProfilePage() {
                 {/* Skills */}
                 <div className="border-t border-white/10 pt-4 mb-6">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-white/70">Verified Skills</h4>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-white/70">{t('profile.verifiedSkills')}</h4>
                     <button
                       onClick={() => setAddSkillPrompt((p) => !p)}
                       className="text-white/60 hover:text-brand-orange transition-colors"
-                      title="Add Skill"
+                      title={t('profile.addSkillBtn')}
                     >
                       <Plus size={14} />
                     </button>
@@ -746,21 +747,21 @@ export default function ProfilePage() {
                             handleQuickAddSkill();
                           }
                         }}
-                        placeholder="Skill name..."
+                        placeholder={t('profile.skillNamePh')}
                         className="w-full px-2.5 py-1 text-xs rounded-lg bg-white/10 text-white border border-white/20 focus:outline-none"
                       />
                       <button
                         onClick={handleQuickAddSkill}
                         className="px-2.5 py-1 bg-brand-orange text-white text-xs font-bold rounded-lg"
                       >
-                        Add
+                        {t('profile.addSkillBtn')}
                       </button>
                     </div>
                   )}
 
                   <div className="flex flex-wrap gap-1.5">
                     {profile.skills.length === 0 ? (
-                      <p className="text-xs text-white/40">No skills added yet</p>
+                      <p className="text-xs text-white/40">{t('profile.noSkillsYet')}</p>
                     ) : (
                       profile.skills.map((skill) => (
                         <span key={skill} className="px-2.5 py-1 bg-white/10 text-white rounded-lg text-xs font-semibold">
@@ -780,14 +781,14 @@ export default function ProfilePage() {
                       rel="noopener noreferrer"
                       className="w-full flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-dark text-white py-3 rounded-2xl transition-colors text-xs font-bold shadow-md"
                     >
-                      <FileText size={16} /> View Academic CV
+                      <FileText size={16} /> {t('profile.viewCv')}
                     </a>
                   ) : (
                     <button
                       onClick={() => setEditOpen(true)}
                       className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white py-3 rounded-2xl transition-colors text-xs font-bold"
                     >
-                      <Download size={16} /> Add CV / Resume Link
+                      <Download size={16} /> {t('profile.addCvLink')}
                     </button>
                   )}
                 </div>
@@ -804,20 +805,20 @@ export default function ProfilePage() {
               <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm relative overflow-hidden">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                   <div>
-                    <Badge variant="orange" className="mb-2">Verified Student Profile</Badge>
+                    <Badge variant="orange" className="mb-2">{t('profile.verifiedStudent')}</Badge>
                     <h1 className="text-2xl md:text-3xl font-extrabold text-text-primary mb-1">
-                      Welcome back, {profile.name}! 👋
+                      {t('profile.welcomeBack')} {profile.name}! 👋
                     </h1>
                     <p className="text-text-body text-sm leading-relaxed max-w-xl">
-                      {profile.bio || 'Passionate student collaborating on real-world projects, building production skills, and aiming for academic excellence.'}
+                      {profile.bio || t('profile.defaultBio')}
                     </p>
                   </div>
                   <div className="flex sm:flex-col gap-2">
                     <Button variant="primary" size="sm" className="rounded-xl" onClick={() => setEditOpen(true)}>
-                      <Pencil size={14} className="me-1" /> Edit Profile
+                      <Pencil size={14} className="me-1" /> {t('profile.editTitle')}
                     </Button>
                     <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setAddProjectOpen(true)}>
-                      <Plus size={14} className="me-1" /> Add Project
+                      <Plus size={14} className="me-1" /> {t('profile.addProject')}
                     </Button>
                   </div>
                 </div>
@@ -827,8 +828,8 @@ export default function ProfilePage() {
               <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                   <div>
-                    <h2 className="text-xl font-black text-text-primary">Academic & Portfolio Projects</h2>
-                    <p className="text-xs text-text-muted">Verified project deliverables and previous student work</p>
+                    <h2 className="text-xl font-black text-text-primary">{t('profile.projectsHeader')}</h2>
+                    <p className="text-xs text-text-muted">{t('profile.projectsSub')}</p>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -839,7 +840,7 @@ export default function ProfilePage() {
                           : 'bg-gray-100 text-text-muted hover:text-text-primary'
                       }`}
                     >
-                      <Award size={15} /> Platform Projects ({profile.platformProjects.length})
+                      <Award size={15} /> {t('profile.platformProjects')} ({profile.platformProjects.length})
                     </button>
                     <button
                       onClick={() => setActiveProjectTab('prior')}
@@ -849,7 +850,7 @@ export default function ProfilePage() {
                           : 'bg-gray-100 text-text-muted hover:text-text-primary'
                       }`}
                     >
-                      <BookOpen size={15} /> Portfolio / Prior ({profile.priorProjects.length})
+                      <BookOpen size={15} /> {t('profile.portfolioPrior')} ({profile.priorProjects.length})
                     </button>
                   </div>
                 </div>
@@ -862,12 +863,12 @@ export default function ProfilePage() {
                         <div className="w-16 h-16 bg-orange-50 text-brand-orange rounded-full flex items-center justify-center mx-auto mb-3">
                           <Award size={28} />
                         </div>
-                        <h4 className="font-bold text-text-primary mb-1">No Graded Platform Projects Yet</h4>
+                        <h4 className="font-bold text-text-primary mb-1">{t('profile.noGradedTitle')}</h4>
                         <p className="text-xs text-text-muted max-w-sm mx-auto mb-4">
-                          Join a project team, upload your deliverables, and receive verified evaluations and academic points!
+                          {t('profile.noGradedSub')}
                         </p>
                         <Link href="/practical/team">
-                          <Button variant="primary" size="sm" className="rounded-xl">Browse Teams & Projects</Button>
+                          <Button variant="primary" size="sm" className="rounded-xl">{t('profile.browseProjects')}</Button>
                         </Link>
                       </div>
                     ) : (
@@ -878,19 +879,19 @@ export default function ProfilePage() {
                               <div className="flex justify-between items-center mb-2">
                                 <Badge variant="orange" className="text-[10px]">{p.domain}</Badge>
                                 <span className="text-xs font-black text-green-700 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
-                                  Grade: {p.grade}
+                                  {t('common.grade')}: {p.grade}
                                 </span>
                               </div>
                               <h3 className="font-bold text-sm text-text-primary mb-1">{p.title}</h3>
                               <p className="text-xs text-text-body mb-3">{p.desc}</p>
                               <div className="text-[11px] text-text-muted space-y-1 bg-white p-2.5 rounded-xl border border-gray-100">
-                                <div>Supervisor: <span className="font-semibold text-text-primary">{p.supervisor}</span></div>
-                                {p.teamName && <div>Team: <span className="font-semibold text-brand-orange">{p.teamName}</span></div>}
-                                <div>Earned Points: <span className="font-bold text-yellow-600">+{p.score} pts</span></div>
+                                <div>{t('profile.supervisorLabel')} <span className="font-semibold text-text-primary">{p.supervisor}</span></div>
+                                {p.teamName && <div>{t('profile.teamLabel')} <span className="font-semibold text-brand-orange">{p.teamName}</span></div>}
+                                <div>{t('profile.earnedPointsLabel')} <span className="font-bold text-yellow-600">+{p.score} pts</span></div>
                               </div>
                             </div>
                             <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-text-muted">
-                              Completed on {p.completedDate}
+                              {t('profile.completedOn')} {p.completedDate}
                             </div>
                           </div>
                         ))}
@@ -903,7 +904,7 @@ export default function ProfilePage() {
                 {activeProjectTab === 'prior' && (
                   <div>
                     <div className="flex justify-between items-center mb-4">
-                      <span className="text-xs text-text-muted">Previous work submitted during onboarding or uploaded later</span>
+                      <span className="text-xs text-text-muted">{t('profile.projectsSub')}</span>
                     </div>
 
                     {profile.priorProjects.length === 0 ? (
@@ -911,12 +912,12 @@ export default function ProfilePage() {
                         <div className="w-16 h-16 bg-blue-50 text-brand-navy rounded-full flex items-center justify-center mx-auto mb-3">
                           <BookOpen size={28} />
                         </div>
-                        <h4 className="font-bold text-text-primary mb-1">No Prior Projects Uploaded</h4>
+                        <h4 className="font-bold text-text-primary mb-1">{t('profile.noPriorTitle')}</h4>
                         <p className="text-xs text-text-muted max-w-sm mx-auto mb-4">
-                          Showcase your prior work, case studies, or GitHub repos to strengthen your profile!
+                          {t('profile.noPriorSub')}
                         </p>
                         <Button variant="primary" size="sm" onClick={() => setAddProjectOpen(true)} className="rounded-xl">
-                          Upload Prior Project
+                          {t('profile.uploadPrior')}
                         </Button>
                       </div>
                     ) : (
@@ -940,7 +941,7 @@ export default function ProfilePage() {
                                   rel="noopener noreferrer"
                                   className="text-brand-orange hover:underline font-bold flex items-center gap-1"
                                 >
-                                  View Link <ExternalLink size={11} />
+                                  {t('profile.viewLink')} <ExternalLink size={11} />
                                 </a>
                               )}
                             </div>

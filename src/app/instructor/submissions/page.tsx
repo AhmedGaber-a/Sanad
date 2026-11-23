@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Card, EmptyState, Pill, useDoctorGate } from '@/components/doctor/gradingShared';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { YEAR_NAMES } from '@/lib/doctorFilters';
 
@@ -48,6 +49,7 @@ type SubmissionItem = {
 
 export default function InstructorSubmissionsPage() {
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
+  const { t, lang } = useLanguage();
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -97,18 +99,18 @@ export default function InstructorSubmissionsPage() {
           {/* Header & Stats */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">التسليمات الميدانية</h1>
+              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.submissions.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
-                متابعة مخرجات مشاريع الطلاب، فحص الملفات المرفقة، وتوثيق توقيتات التسليم.
+                {t('instr.submissions.subtitle')}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="rounded-xl bg-brand-orange/10 px-3.5 py-1.5 text-xs font-bold text-brand-orange">
-                {stats.pending} بانتظار المراجعة
+                {stats.pending} {t('instr.submissions.pendingCount')}
               </span>
               <span className="rounded-xl bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 border border-emerald-200">
-                {stats.approved} تم تقييمها
+                {stats.approved} {t('instr.submissions.reviewedCount')}
               </span>
             </div>
           </div>
@@ -119,7 +121,7 @@ export default function InstructorSubmissionsPage() {
               <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="ابحث باسم الطالب، المشروع، الفريق، أو اسم الملف..."
+                placeholder={t('instr.submissions.searchPh')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
@@ -134,21 +136,21 @@ export default function InstructorSubmissionsPage() {
                   onClick={() => setStatusFilter('ALL')}
                   className={`rounded-lg px-3 py-1.5 transition ${statusFilter === 'ALL' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'}`}
                 >
-                  الكل
+                  {t('common.all')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatusFilter('PENDING')}
                   className={`rounded-lg px-3 py-1.5 transition ${statusFilter === 'PENDING' ? 'bg-white text-brand-orange shadow-sm' : 'text-slate-600'}`}
                 >
-                  قيد المراجعة
+                  {t('instr.submissions.pendingStatus')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatusFilter('APPROVED')}
                   className={`rounded-lg px-3 py-1.5 transition ${statusFilter === 'APPROVED' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'}`}
                 >
-                  مكتمل التقييم
+                  {t('instr.submissions.approvedStatus')}
                 </button>
               </div>
 
@@ -159,21 +161,21 @@ export default function InstructorSubmissionsPage() {
                   onClick={() => setModeFilter('ALL')}
                   className={`rounded-lg px-3 py-1.5 transition ${modeFilter === 'ALL' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'}`}
                 >
-                  كل الأنواع
+                  {t('instr.submissions.allTypes')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setModeFilter('SOLO')}
                   className={`rounded-lg px-3 py-1.5 transition ${modeFilter === 'SOLO' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'}`}
                 >
-                  فردي
+                  {t('instr.submissions.soloType')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setModeFilter('TEAM')}
                   className={`rounded-lg px-3 py-1.5 transition ${modeFilter === 'TEAM' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'}`}
                 >
-                  جماعي
+                  {t('instr.submissions.teamType')}
                 </button>
               </div>
             </div>
@@ -199,24 +201,20 @@ export default function InstructorSubmissionsPage() {
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={FileCheck}
-              title="لا توجد تسليمات مسجلة"
-              description={
-                searchTerm || statusFilter !== 'ALL' || modeFilter !== 'ALL'
-                  ? 'لا توجد نتائج تطابق معايير التصفية الحالية.'
-                  : 'لم يقم الطلاب برفع تسليمات على المشاريع التابعة لمقرراتك حتى الآن.'
-              }
+              title={t('instr.submissions.noSubs')}
+              description={t('instr.submissions.noSubs')}
             />
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <table className="w-full text-right text-sm">
                 <thead className="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200">
                   <tr>
-                    <th className="px-5 py-3.5">الطالب / الفريق</th>
-                    <th className="px-5 py-3.5">المشروع العملي</th>
-                    <th className="px-5 py-3.5">الملف المرفوع</th>
-                    <th className="px-5 py-3.5">توقيت التسليم</th>
-                    <th className="px-5 py-3.5">الحالة الأكاديمية</th>
-                    <th className="px-5 py-3.5 text-center">إجراءات</th>
+                    <th className="px-5 py-3.5">{t('instr.submissions.colStudent')}</th>
+                    <th className="px-5 py-3.5">{t('instr.submissions.colProject')}</th>
+                    <th className="px-5 py-3.5">{t('instr.submissions.colFile')}</th>
+                    <th className="px-5 py-3.5">{t('instr.submissions.colSubmittedAt')}</th>
+                    <th className="px-5 py-3.5">{t('instr.submissions.colStatus')}</th>
+                    <th className="px-5 py-3.5 text-center">{t('instr.submissions.colActions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
@@ -231,8 +229,8 @@ export default function InstructorSubmissionsPage() {
                           <div className="min-w-0">
                             <p className="truncate font-extrabold text-brand-navy">{item.studentName}</p>
                             <p className="text-xs text-slate-400">
-                              {item.mode === 'TEAM' && item.teamName ? `فريق: ${item.teamName}` : 'تسليم فردي'}
-                              {item.academicYear ? ` · ${YEAR_NAMES[item.academicYear] || `فرقة ${item.academicYear}`}` : ''}
+                              {item.mode === 'TEAM' && item.teamName ? `${t('instr.submissions.teamLabel')} ${item.teamName}` : t('instr.submissions.soloType')}
+                              {item.academicYear ? ` · ${lang === 'ar' ? (YEAR_NAMES[item.academicYear] || `فرقة ${item.academicYear}`) : `${t('instr.students.yearPrefix')} ${item.academicYear}`}` : ''}
                             </p>
                           </div>
                         </div>
@@ -242,7 +240,7 @@ export default function InstructorSubmissionsPage() {
                       <td className="px-5 py-4">
                         <p className="font-bold text-brand-navy">{item.projectName}</p>
                         <span className="inline-block mt-0.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
-                          {item.mode === 'TEAM' ? 'مشروع فرق' : 'حالة عملية'}
+                          {item.mode === 'TEAM' ? t('instr.submissions.teamProjectBadge') : t('instr.submissions.soloCaseBadge')}
                         </span>
                       </td>
 
@@ -261,7 +259,7 @@ export default function InstructorSubmissionsPage() {
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-1.5 text-xs text-slate-600">
                           <Clock className="h-3.5 w-3.5 text-slate-400" />
-                          <span title={new Date(item.submittedAt).toLocaleString('ar-EG')}>
+                          <span title={new Date(item.submittedAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}>
                             {formatArabicTimeAgo(item.submittedAt).relative}
                           </span>
                         </div>
@@ -272,17 +270,17 @@ export default function InstructorSubmissionsPage() {
                         {item.status === 'APPROVED' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            تم التقييم {item.grade !== null ? `(${item.grade}/20)` : ''}
+                            {t('instr.submissions.approvedStatus')} {item.grade !== null ? `(${item.grade}/20)` : ''}
                           </span>
                         ) : item.status === 'REJECTED' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 border border-rose-200">
                             <XCircle className="h-3.5 w-3.5" />
-                            مرفوض
+                            {t('instr.submissions.rejectedStatus')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 border border-amber-200">
                             <Clock className="h-3.5 w-3.5" />
-                            قيد المراجعة
+                            {t('instr.submissions.pendingStatus')}
                           </span>
                         )}
                       </td>
@@ -296,7 +294,7 @@ export default function InstructorSubmissionsPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-navy transition"
-                              title="معاينة الملف المرفق بأمان"
+                              title={t('instr.submissions.viewFileTooltip')}
                             >
                               <ExternalLink className="h-4 w-4" />
                             </a>
@@ -305,7 +303,7 @@ export default function InstructorSubmissionsPage() {
                             href="/instructor/grading/projects"
                             className="inline-flex items-center gap-1 rounded-lg bg-brand-navy px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-brand-orange"
                           >
-                            تقييم
+                            {t('instr.projects.gradeLink')}
                             <ArrowUpRight className="h-3 w-3" />
                           </Link>
                         </div>

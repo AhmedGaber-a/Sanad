@@ -83,7 +83,7 @@ export default function PeerProfilePage({ params }: { params: { id: string } }) 
         <div className="bg-bg-cream min-h-screen flex items-center justify-center">
           <div className="flex flex-col items-center gap-2">
             <div className="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-text-muted font-bold">Loading peer profile...</p>
+            <p className="text-xs text-text-muted font-bold">{t('peers.loadingPeers')}</p>
           </div>
         </div>
       </AppLayout>
@@ -95,10 +95,10 @@ export default function PeerProfilePage({ params }: { params: { id: string } }) 
       <AppLayout>
         <div className="bg-bg-cream min-h-screen flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md text-center shadow-sm border border-gray-100">
-            <h2 className="text-xl font-extrabold text-text-primary mb-2">Peer Not Found</h2>
-            <p className="text-xs text-text-muted mb-4">This student profile is either not verified or does not exist.</p>
+            <h2 className="text-xl font-extrabold text-text-primary mb-2">{t('peers.notFoundTitle')}</h2>
+            <p className="text-xs text-text-muted mb-4">{t('peers.notFoundSub')}</p>
             <Link href="/peers">
-              <Button variant="primary" size="sm" className="rounded-xl">Return to Peers Directory</Button>
+              <Button variant="primary" size="sm" className="rounded-xl">{t('peers.returnPeers')}</Button>
             </Link>
           </div>
         </div>
@@ -117,7 +117,7 @@ export default function PeerProfilePage({ params }: { params: { id: string } }) 
         <div className="section-container -mt-16 md:-mt-20 relative z-10 max-w-4xl">
           <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 mb-8">
             <Link href="/peers" className="inline-flex items-center text-sm font-medium text-text-muted hover:text-brand-orange mb-6 transition-colors">
-              <ArrowLeft size={16} className="mr-1" /> Back to Peers
+              <ArrowLeft size={16} className="mr-1 rtl:rotate-180" /> {t('peers.backToPeers')}
             </Link>
 
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
@@ -181,13 +181,13 @@ export default function PeerProfilePage({ params }: { params: { id: string } }) 
             {/* Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-b border-gray-100 py-6 my-6">
               <div>
-                <span className="text-xs font-bold text-text-muted uppercase tracking-wider block mb-1">Academic Points</span>
+                <span className="text-xs font-bold text-text-muted uppercase tracking-wider block mb-1">{t('peers.academicPoints')}</span>
                 <span className="font-mono text-xl font-bold text-yellow-600 flex items-center gap-1">
-                  <Star size={18} className="fill-yellow-500 text-yellow-500" /> {peer.points} pts
+                  <Star size={18} className="fill-yellow-500 text-yellow-500" /> {peer.points} {t('common.points')}
                 </span>
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <span className="text-xs font-bold text-text-muted uppercase tracking-wider block mb-1">Status</span>
+                <span className="text-xs font-bold text-text-muted uppercase tracking-wider block mb-1">{t('peers.statusLabel')}</span>
                 <div className="flex flex-wrap gap-2">
                   {peer.availability?.projects && (
                     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full">
@@ -210,13 +210,13 @@ export default function PeerProfilePage({ params }: { params: { id: string } }) 
 
             {/* Bio */}
             <div className="mb-8">
-              <h3 className="font-bold text-text-primary text-lg mb-3">About</h3>
-              <p className="text-text-body leading-relaxed">{peer.bio || 'Verified academic student active on the platform.'}</p>
+              <h3 className="font-bold text-text-primary text-lg mb-3">{t('peers.aboutTitle')}</h3>
+              <p className="text-text-body leading-relaxed">{peer.bio || t('peers.bioDefault')}</p>
             </div>
 
             {/* Skills */}
             <div className="mb-8">
-              <h3 className="font-bold text-text-primary text-lg mb-3">Verified Skills</h3>
+              <h3 className="font-bold text-text-primary text-lg mb-3">{t('peers.verifiedSkills')}</h3>
               <div className="flex flex-wrap gap-2">
                 {peer.skills.map((skill) => (
                   <Badge key={skill} variant="orange" className="text-xs px-3 py-1 font-semibold">{skill}</Badge>
@@ -226,9 +226,9 @@ export default function PeerProfilePage({ params }: { params: { id: string } }) 
 
             {/* Projects */}
             <div>
-              <h3 className="font-bold text-text-primary text-lg mb-4">Portfolio Projects ({peer.projects.length})</h3>
+              <h3 className="font-bold text-text-primary text-lg mb-4">{t('peers.portfolioTitle')} ({peer.projects.length})</h3>
               {peer.projects.length === 0 ? (
-                <p className="text-xs text-text-muted">No portfolio projects uploaded by this student yet.</p>
+                <p className="text-xs text-text-muted">{t('peers.noPortfolio')}</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {peer.projects.map((proj) => (

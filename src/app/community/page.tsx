@@ -1487,7 +1487,7 @@ export default function CommunityPage() {
                     <p className="text-xs text-text-muted mb-4">{t('community.joinDesc')}</p>
                     <Link href="/auth/login">
                       <Button variant="primary" size="sm" fullWidth className="rounded-xl font-bold">
-                        Sign In to Post
+                        {t('community.signInToPost')}
                       </Button>
                     </Link>
                   </div>
@@ -1662,7 +1662,7 @@ export default function CommunityPage() {
                     <h3 className="font-bold text-text-primary text-sm">{t('community.guidelines')}</h3>
                   </div>
                   <p className="text-xs text-text-muted leading-relaxed">
-                    Share helpful academic resources, project milestones, and collaborate constructively across disciplines.
+                    {t('community.guidelinesText')}
                   </p>
                 </div>
               </div>

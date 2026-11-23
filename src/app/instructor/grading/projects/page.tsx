@@ -1,7 +1,7 @@
 'use client';
 // src/app/instructor/grading/projects/page.tsx
 // لوحة الدكتور: تقييم المشاريع العملية (فردي وجماعي)، الدرجة من 20 لكل طالب.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { StudentFilters } from '@/components/doctor/StudentFilters';
 import {
@@ -22,7 +22,8 @@ import {
   type Notice,
   type Student,
 } from '@/components/doctor/gradingShared';
-import { ALL_STUDENTS, matchesFilter, type StudentFilter } from '@/lib/doctorFilters';
+import { ALL_STUDENTS, matchesFilter, type StudentFilter, YEAR_NAMES } from '@/lib/doctorFilters';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import type { BonusColor } from '@/lib/skillBonus';
 
 type ProjectRow = {
@@ -50,6 +51,7 @@ const PROJECT_MAX = 20;
 
 export default function DoctorProjectsGradingPage() {
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
+  const { t, lang } = useLanguage();
 
   const [projectMode, setProjectMode] = useState<'SOLO' | 'TEAM'>('SOLO');
   const [rows, setRows] = useState<ProjectRow[]>([]);
@@ -58,6 +60,17 @@ export default function DoctorProjectsGradingPage() {
   const [notice, setNotice] = useState<Notice>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [filter, setFilter] = useState<StudentFilter>(ALL_STUDENTS);
+
+  const MODES = useMemo(() => [
+    ['SOLO', t('instr.grading.soloMode')],
+    ['TEAM', t('instr.grading.teamMode')],
+  ] as const, [t]);
+
+  const STATUS = useMemo((): Record<string, { label: string; tone: BonusColor }> => ({
+    APPROVED: { label: t('instr.submissions.approvedStatus'), tone: 'green' },
+    PENDING: { label: t('instr.submissions.pendingStatus'), tone: 'amber' },
+    REJECTED: { label: t('instr.submissions.rejectedStatus'), tone: 'red' },
+  }), [t]);
 
   // Split by department and year.
   const visibleRows = rows.filter((r) => matchesFilter(r.student, filter));
@@ -99,7 +112,7 @@ export default function DoctorProjectsGradingPage() {
     const d = drafts[row.key] ?? { grade: '', feedback: '' };
     const grade = parseGrade(d.grade, PROJECT_MAX);
     if (grade === null) {
-      setNotice({ type: 'err', text: `الدرجة لازم تكون رقم من 0 لـ ${PROJECT_MAX} (${studentName(row.student)})` });
+      setNotice({ type: 'err', text: `${t('instr.grading.rangeError')} ${PROJECT_MAX} (${studentName(row.student)})` });
       return;
     }
     setSavingKey(row.key);
@@ -115,7 +128,7 @@ export default function DoctorProjectsGradingPage() {
           r.key === row.key ? { ...r, grade: { grade: data.grade.grade, feedback: data.grade.feedback } } : r
         )
       );
-      setNotice({ type: 'ok', text: `اتسجلت درجة ${studentName(row.student)}` });
+      setNotice({ type: 'ok', text: `${t('instr.grading.gradeSaved')} (${studentName(row.student)})` });
     } catch (e) {
       setNotice({ type: 'err', text: (e as Error).message });
     } finally {
@@ -126,28 +139,28 @@ export default function DoctorProjectsGradingPage() {
   return (
     <DoctorShell>
       <PageHeader
-        title="المشاريع العملية"
-        subtitle={`تقييم المشاريع الفردية والجماعية. الدرجة من ${PROJECT_MAX} لكل طالب.`}
-        actions={<Segmented label="نوع المشروع" value={projectMode} options={MODES} onChange={setProjectMode} />}
+        title={t('instr.grading.projectsTitle')}
+        subtitle={t('instr.grading.projectsSubtitle')}
+        actions={<Segmented label={t('instr.grading.projectLabel')} value={projectMode} options={MODES} onChange={setProjectMode} />}
       />
 
       {gate ?? (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-3">
-            <Stat label="التسليمات" value={visibleRows.length} />
-            <Stat label="اتقيّمت" value={gradedCount} />
-            <Stat label="مستنية تقييم" value={visibleRows.length - gradedCount} />
+            <Stat label={t('instr.projects.submissions')} value={visibleRows.length} />
+            <Stat label={t('instr.grading.graded')} value={gradedCount} />
+            <Stat label={t('instr.grading.awaitingGrade')} value={visibleRows.length - gradedCount} />
           </div>
 
           <StudentFilters students={rows.map((r) => r.student)} value={filter} onChange={setFilter} />
           <NoticeBar notice={notice} />
 
-          {loading && <p className="text-sm text-slate-500">بيتحمل...</p>}
+          {loading && <p className="text-sm text-slate-500">{t('instr.grading.loading')}</p>}
           {!loading && visibleRows.length === 0 && (
             <EmptyState>
               {rows.length === 0
-                ? `مفيش طلبة سلّموا مشاريع ${projectMode === 'SOLO' ? 'فردية' : 'جماعية'} لسه.`
-                : 'مفيش طلبة في القسم والفرقة المختارين.'}
+                ? (projectMode === 'SOLO' ? t('instr.grading.noSoloSubs') : t('instr.grading.noTeamSubs'))
+                : t('instr.grading.noMatches')}
             </EmptyState>
           )}
 
@@ -166,13 +179,13 @@ export default function DoctorProjectsGradingPage() {
                       <p className="truncate font-bold text-brand-navy">{studentName(row.student)}</p>
                       <p className="truncate text-xs text-slate-500">
                         {row.student.college || '—'}
-                        {row.student.academicYear ? ` · الفرقة ${row.student.academicYear}` : ''}
+                        {row.student.academicYear ? ` · ${lang === 'ar' ? (YEAR_NAMES[row.student.academicYear] || `الفرقة ${row.student.academicYear}`) : `${t('instr.students.yearPrefix')} ${row.student.academicYear}`}` : ''}
                       </p>
                       <div className="mt-1">
                         {row.grade ? (
-                          <Pill tone="green">متقيّم · {row.grade.grade}/{PROJECT_MAX}</Pill>
+                          <Pill tone="green">{t('instr.grading.graded')} · {row.grade.grade}/{PROJECT_MAX}</Pill>
                         ) : (
-                          <Pill>لسه ما اتقيّمش</Pill>
+                          <Pill>{t('instr.grading.awaitingGrade')}</Pill>
                         )}
                       </div>
                     </div>
@@ -181,7 +194,7 @@ export default function DoctorProjectsGradingPage() {
                   <div className="min-w-0 space-y-1.5">
                     <p className="truncate text-sm font-semibold text-text-primary">{row.project.title}</p>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {row.team && <span className="text-slate-500">الفريق: {row.team.name}</span>}
+                      {row.team && <span className="text-slate-500">{t('instr.grading.teamLabel')} {row.team.name}</span>}
                       {safeUrl ? (
                         <a
                           href={safeUrl}
@@ -189,10 +202,10 @@ export default function DoctorProjectsGradingPage() {
                           rel="noreferrer"
                           className="font-semibold text-brand-blue underline-offset-2 hover:underline"
                         >
-                          فتح التسليم ↗
+                          {t('instr.grading.openFile')} ↗
                         </a>
                       ) : (
-                        <span className="text-slate-400">مفيش رابط تسليم</span>
+                        <span className="text-slate-400">{t('instr.grading.noSubLink')}</span>
                       )}
                       {status && <Pill tone={status.tone}>{status.label}</Pill>}
                     </div>

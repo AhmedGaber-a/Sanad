@@ -124,8 +124,8 @@ function SuggestTeammatesModal({
               <Sparkles size={20} className="text-purple-600" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-text-primary">Teammate Suggestions</h2>
-              <p className="text-xs text-text-muted">Find peers with matching skills for your practical project</p>
+              <h2 className="text-lg font-extrabold text-text-primary">{t('peers.suggestionsTitle')}</h2>
+              <p className="text-xs text-text-muted">{t('peers.suggestionsSub')}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 text-text-muted hover:text-text-primary hover:bg-gray-100 rounded-full transition-colors">
@@ -187,7 +187,7 @@ function SuggestTeammatesModal({
 
           {/* Department filter */}
           <div>
-            <label className="block text-sm font-bold text-text-primary mb-3">Filter by Department (optional)</label>
+            <label className="block text-sm font-bold text-text-primary mb-3">{t('peers.filterDeptOpt')}</label>
             <div className="flex flex-wrap gap-2">
               {DISCIPLINES.map((d) => (
                 <button
@@ -244,11 +244,11 @@ function SuggestTeammatesModal({
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <span className="text-xs bg-purple-600 text-white px-2.5 py-1 rounded-full font-bold">
-                        {peer.matchingCount} shared skill(s)
+                        {peer.matchingCount} {t('peers.sharedSkills')}
                       </span>
                       <div className="flex gap-2">
                         <Link href={`/peers/${peer.id}`}>
-                          <Button variant="ghost" size="sm" className="text-xs px-2.5 py-1 h-auto">Profile</Button>
+                          <Button variant="ghost" size="sm" className="text-xs px-2.5 py-1 h-auto">{t('common.profile')}</Button>
                         </Link>
                         <Button
                           variant="primary"
@@ -256,7 +256,7 @@ function SuggestTeammatesModal({
                           className="text-xs px-2.5 py-1 h-auto"
                           onClick={() => onConnect(peer.id)}
                         >
-                          Connect
+                          {t('peers.connect')}
                         </Button>
                       </div>
                     </div>
@@ -443,8 +443,8 @@ export default function PeersPage() {
                 <Sparkles size={24} className="text-yellow-300" />
               </div>
               <div>
-                <p className="font-bold text-white text-base">Teammate Finder ✨</p>
-                <p className="text-purple-200 text-xs md:text-sm">Need specific skills? Search by skill to find the best teammate candidates.</p>
+                <p className="font-bold text-white text-base">{t('peers.finderTitle')}</p>
+                <p className="text-purple-200 text-xs md:text-sm">{t('peers.finderSub')}</p>
               </div>
             </div>
             <Button
@@ -545,7 +545,7 @@ export default function PeersPage() {
               {loading ? (
                 <div className="py-20 text-center">
                   <div className="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                  <p className="text-xs font-bold text-text-muted">Loading verified peers...</p>
+                  <p className="text-xs font-bold text-text-muted">{t('peers.loadingPeers')}</p>
                 </div>
               ) : peers.length === 0 ? (
                 /* Clean 0 Peers Empty State (Requirement Phase 3.2) */
@@ -609,7 +609,7 @@ export default function PeersPage() {
                         </p>
 
                         <div className="mb-4">
-                          <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-2">Verified Skills</p>
+                          <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-2">{t('peers.verifiedSkills')}</p>
                           <div className="flex flex-wrap gap-1">
                             {peer.skills.slice(0, 3).map((skill) => (
                               <span key={skill} className="bg-gray-100 text-text-primary text-[10px] font-semibold px-2 py-0.5 rounded-md">

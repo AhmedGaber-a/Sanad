@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DoctorShell } from '@/components/doctor/DoctorShell';
 import { Avatar, Card, EmptyState, Pill, useDoctorGate } from '@/components/doctor/gradingShared';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import { YEAR_NAMES } from '@/lib/doctorFilters';
 
 type Project = { id: string; title: string; domain: string; grade: string; completedDate: string };
@@ -38,6 +39,7 @@ type Student = {
 
 function StudentListContent() {
   const { isAuthenticated, isDoctor, gate } = useDoctorGate();
+  const { t, lang } = useLanguage();
   const searchParams = useSearchParams();
   const yearQuery = searchParams.get('year');
   const initialYear = yearQuery && !isNaN(Number(yearQuery)) ? Number(yearQuery) : 'ALL';
@@ -88,15 +90,15 @@ function StudentListContent() {
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">قائمة الطلاب</h1>
+              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.students.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
-                الطلاب المسجلين في مقرراتك وشعبك الأكاديمية المصرح بها.
+                {t('instr.students.subtitle')}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="rounded-xl bg-brand-navy/10 px-3.5 py-1.5 text-xs font-bold text-brand-navy">
-                إجمالي الطلاب في نطاقك: {students.length}
+                {t('instr.students.totalBadge')} {students.length}
               </span>
             </div>
           </div>
@@ -107,7 +109,7 @@ function StudentListContent() {
               <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="ابحث باسم الطالب أو التخصص..."
+                placeholder={t('instr.students.searchPh')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
@@ -124,7 +126,7 @@ function StudentListContent() {
                     : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                 }`}
               >
-                جميع الفرق
+                {t('instr.students.allYears')}
               </button>
               {[1, 2, 3, 4].map((year) => (
                 <button
@@ -137,7 +139,7 @@ function StudentListContent() {
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  {YEAR_NAMES[year] || `فرقة ${year}`}
+                  {lang === 'ar' ? (YEAR_NAMES[year] || `فرقة ${year}`) : `${t('instr.students.yearPrefix')} ${year}`}
                 </button>
               ))}
             </div>
@@ -163,11 +165,11 @@ function StudentListContent() {
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="لا يوجد طلاب في هذا النطاق"
+              title={searchTerm || selectedYear !== 'ALL' ? t('instr.students.noMatches') : t('instr.students.noStudents')}
               description={
                 searchTerm || selectedYear !== 'ALL'
-                  ? 'لا توجد نتائج تطابق معايير البحث المحددة.'
-                  : 'لم يتم تسجيل طلاب في مقرراتك الأكاديمية بعد. سيتم تحديث القائمة تلقائياً بمجرد إتمام تسجيلات الطلاب الرسمية.'
+                  ? t('instr.students.noMatches')
+                  : t('instr.students.noStudents')
               }
             />
           ) : (
@@ -188,24 +190,24 @@ function StudentListContent() {
                             <p className="truncate font-extrabold text-brand-navy text-base">{displayName}</p>
                             <p className="truncate text-xs font-semibold text-slate-500">
                               {s.college}
-                              {s.academicYear ? ` · ${YEAR_NAMES[s.academicYear] || `الفرقة ${s.academicYear}`}` : ''}
+                              {s.academicYear ? ` · ${lang === 'ar' ? (YEAR_NAMES[s.academicYear] || `الفرقة ${s.academicYear}`) : `${t('instr.students.yearPrefix')} ${s.academicYear}`}` : ''}
                             </p>
                           </div>
                         </div>
                         <Pill tone="blue">
-                          {s.points} نقطة
+                          {s.points} {t('common.points')}
                         </Pill>
                       </div>
 
                       {/* Student number (رقم الطالب) */}
                       <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-brand-navy/15 bg-brand-navy/5 px-3 py-2">
-                        <span className="text-xs font-bold text-slate-500">رقم الطالب</span>
+                        <span className="text-xs font-bold text-slate-500">{t('instr.students.studentId')}</span>
                         {s.universityId ? (
                           <span className="font-mono text-sm font-black tracking-wider text-brand-navy tabular-nums select-all" dir="ltr">
                             {s.universityId}
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-amber-600">غير مسجل</span>
+                          <span className="text-xs font-semibold text-amber-600">{t('instr.students.unregistered')}</span>
                         )}
                       </div>
 
@@ -221,13 +223,13 @@ function StudentListContent() {
                           <span className="block font-black text-brand-navy tabular-nums text-sm">
                             {completedProjectsCount}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-500">مشاريع مكتملة</span>
+                          <span className="text-[11px] font-semibold text-slate-500">{t('instr.students.completedProjects')}</span>
                         </div>
                         <div>
                           <span className="block font-black text-emerald-700 tabular-nums text-sm">
                             {approvedCasesCount}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-500">حالات معتمدة</span>
+                          <span className="text-[11px] font-semibold text-slate-500">{t('instr.students.approvedCases')}</span>
                         </div>
                       </div>
                     </div>
@@ -235,7 +237,7 @@ function StudentListContent() {
                     {/* Bottom Action */}
                     <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                       <span className="text-[11px] font-bold text-slate-400">
-                        طالب معتمد رسمياً
+                        {t('instr.students.verifiedStudent')}
                       </span>
                     </div>
                   </Card>

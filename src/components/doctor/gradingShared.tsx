@@ -4,6 +4,7 @@
 // Colors come from the app's brand tokens (brand-navy, brand-orange, bg-cream) in tailwind.config.ts.
 import React from 'react';
 import { useAuth } from '@/lib/context/AuthContext';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import type { BonusColor } from '@/lib/skillBonus';
 
 export type Student = {
@@ -197,6 +198,7 @@ export function GradeEditor({
   onChange: (patch: Partial<Draft>) => void;
   onSave: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label className={`flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 ${INPUT_FOCUS}`}>
@@ -208,7 +210,7 @@ export function GradeEditor({
           inputMode="numeric"
           value={draft.grade}
           onChange={(e) => onChange({ grade: e.target.value })}
-          aria-label={`الدرجة من ${max}`}
+          aria-label={`${t('instr.grading.gradeLabel')} ${max}`}
           className="w-12 bg-transparent text-center text-base font-bold tabular-nums text-brand-navy focus:outline-none"
         />
         <span className="text-sm text-slate-500">/ {max}</span>
@@ -216,7 +218,7 @@ export function GradeEditor({
       <input
         value={draft.feedback}
         onChange={(e) => onChange({ feedback: e.target.value })}
-        placeholder="ملاحظات (اختياري)"
+        placeholder={t('instr.grading.feedbackPh')}
         className={`min-w-[160px] flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm ${INPUT_FOCUS}`}
       />
       <button
@@ -225,7 +227,7 @@ export function GradeEditor({
         disabled={saving}
         className="rounded-xl bg-brand-navy px-5 py-2 text-sm font-bold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
       >
-        {saving ? 'بيتحفظ...' : 'حفظ'}
+        {saving ? t('instr.grading.savingDraft') : t('instr.grading.saveDraft')}
       </button>
     </div>
   );
@@ -234,11 +236,12 @@ export function GradeEditor({
 /** Sign-in / doctor check. `gate` is a ready message when the page must not render, otherwise null. */
 export function useDoctorGate() {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const isDoctor = user?.userRole === 'INSTRUCTOR';
   const gate = !isAuthenticated ? (
-    <EmptyState>سجّل دخولك عشان تشوف لوحة الدكتور.</EmptyState>
+    <EmptyState>{t('instr.gate.loginRequired')}</EmptyState>
   ) : !isDoctor ? (
-    <EmptyState>الصفحة دي للدكاترة بس.</EmptyState>
+    <EmptyState>{t('instr.gate.instructorOnly')}</EmptyState>
   ) : null;
   return { isAuthenticated, isDoctor, gate };
 }

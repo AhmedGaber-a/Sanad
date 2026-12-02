@@ -448,3 +448,131 @@ function generateFallbackProjectBreakdown(
     ],
   };
 }
+
+/**
+ * 3. Suggest PROJECTS (not teams) that fit a student's skills and enrolled subjects.
+ * General projects (no subject) and subject projects are both candidates.
+ */
+export interface ProjectMatchInput {
+  id: string;
+  title: string;
+  description: string;
+  domain: string;
+  type: string;
+  courseName?: string | null;
+  isGeneral: boolean;
+  tasks: string[];
+}
+
+export interface ProjectMatchRecommendation {
+  projectId: string;
+  projectTitle: string;
+  matchScore: number;
+  reasons: string[];
+  skillsMatched: string[];
+}
+
+export interface MatchProjectResult {
+  studentName: string;
+  recommendations: ProjectMatchRecommendation[];
+  overallAdvice: string;
+}
+
+export interface StudentProjectMatchInput {
+  name: string;
+  skills: string[];
+  enrolledCourses: string[];
+}
+
+function fallbackProjectMatch(
+  student: StudentProjectMatchInput,
+  projects: ProjectMatchInput[]
+): MatchProjectResult {
+  const courses = new Set(student.enrolledCourses.map((c) => c.toLowerCase()));
+
+  const recommendations = projects
+    .map((p) => {
+      const haystack = `${p.title} ${p.description} ${p.domain} ${p.tasks.join(' ')}`.toLowerCase();
+      const skillsMatched = student.skills.filter((s) => haystack.includes(s.toLowerCase()));
+      const courseMatch = !p.isGeneral && !!p.courseName && courses.has(p.courseName.toLowerCase());
+      const raw = skillsMatched.length * 25 + (courseMatch ? 40 : 0);
+      const matchScore = Math.min(100, raw);
+      return {
+        projectId: p.id,
+        projectTitle: p.title,
+        matchScore,
+        reasons: [
+          ...(courseMatch ? [`مرتبط بمادة مسجلة لديك: ${p.courseName}`] : []),
+          ...(skillsMatched.length ? [`يتطابق مع مهاراتك: ${skillsMatched.join(', ')}`] : []),
+        ],
+        skillsMatched,
+      };
+    })
+    .filter((r) => r.matchScore > 0)
+    .sort((a, b) => b.matchScore - a.matchScore)
+    .slice(0, 10);
+
+  return {
+    studentName: student.name,
+    recommendations,
+    overallAdvice:
+      recommendations.length === 0
+        ? 'لم نجد مشروعات تطابق مهاراتك ومقرراتك حالياً. جرّب تحديث مهاراتك أو تصفح المشروعات العامة.'
+        : 'ابدأ بالمشروعات الأعلى تطابقاً، ولو تنقصك مهارة من المشروع، تعلّمها من زميل أو من مسار التعلم.',
+  };
+}
+
+export async function matchStudentToProjects(
+  student: StudentProjectMatchInput,
+  projects: ProjectMatchInput[]
+): Promise<MatchProjectResult> {
+  if (projects.length === 0) {
+    return { studentName: student.name, recommendations: [], overallAdvice: 'لا توجد مشروعات متاحة لك حالياً.' };
+  }
+
+  const client = getAi();
+  if (!client || process.env.NODE_ENV === 'test') {
+    return fallbackProjectMatch(student, projects);
+  }
+
+  const prompt = `
+You match a university student to practical projects for the Elite Synergy platform.
+
+STUDENT:
+- Name: ${student.name}
+- Skills: ${student.skills.join(', ') || 'none listed'}
+- Enrolled subjects: ${student.enrolledCourses.join(', ') || 'none'}
+
+PROJECTS (only these are allowed; use their exact ids):
+${JSON.stringify(projects, null, 2)}
+
+TASK:
+1. Score each project 0-100 for this student based on skill overlap and subject match.
+2. Prefer projects that use the student's enrolled subjects. General projects (isGeneral true) are valid for any student.
+3. Only include projects with a score above 0.
+
+RESPOND ONLY WITH VALID JSON:
+{
+  "studentName": "${student.name}",
+  "recommendations": [
+    { "projectId": "string", "projectTitle": "string", "matchScore": 90, "reasons": ["string"], "skillsMatched": ["string"] }
+  ],
+  "overallAdvice": "string"
+}
+`;
+
+  try {
+    const response = await client.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+      config: { responseMimeType: 'application/json' },
+    });
+    const parsed = JSON.parse(extractJsonFromText(response.text || '')) as MatchProjectResult;
+    const allowed = new Set(projects.map((p) => p.id));
+    parsed.recommendations = (parsed.recommendations || []).filter((r) => allowed.has(r.projectId));
+    return parsed;
+  } catch (error) {
+    console.error('Gemini API project matching error:', error);
+    return fallbackProjectMatch(student, projects);
+  }
+}

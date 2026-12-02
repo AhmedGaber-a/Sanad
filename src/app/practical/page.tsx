@@ -48,6 +48,18 @@ interface PracticalProjectItem {
   submissionsCount?: number
 }
 
+interface ProjectMatchResponse {
+  studentName: string
+  recommendations: Array<{
+    projectId: string
+    projectTitle: string
+    matchScore: number
+    reasons: string[]
+    skillsMatched: string[]
+  }>
+  overallAdvice: string
+}
+
 interface MatchResult {
   topRecommendation?: {
     teamId: string
@@ -87,10 +99,10 @@ function PracticalProjectsContent() {
   const [scope, setScope] = useState<'GENERAL' | 'COURSES'>('GENERAL')
   const [domainFilter, setDomainFilter] = useState<string>('ALL')
 
-  // AI Team Matcher state
+  // AI project suggestion state (suggests PROJECTS matched to skills and enrolled subjects)
   const [matchOpen, setMatchOpen] = useState(false)
   const [matchLoading, setMatchLoading] = useState(false)
-  const [matchResult, setMatchResult] = useState<MatchResult | null>(null)
+  const [matchResult, setMatchResult] = useState<ProjectMatchResponse | null>(null)
   const [matchError, setMatchError] = useState('')
 
   const loadProjects = async () => {
@@ -164,7 +176,7 @@ function PracticalProjectsContent() {
     setMatchLoading(true)
     setMatchError('')
     try {
-      const res = await fetch('/api/ai/match-team', {
+      const res = await fetch('/api/ai/match-project', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -224,7 +236,7 @@ function PracticalProjectsContent() {
               </div>
               <Button variant="accent" size="md" onClick={runAiMatch}>
                 <Sparkles size={16} />
-                <span>{isAr ? 'اقتراح فريق بالذكاء الاصطناعي' : 'AI Team Match'}</span>
+                <span>{isAr ? 'اقتراح مشروعات بالذكاء الاصطناعي' : 'AI Project Match'}</span>
               </Button>
             </div>
           </div>
@@ -450,53 +462,50 @@ function PracticalProjectsContent() {
         )}
       </div>
 
-      {/* AI Team Match Modal */}
+      {/* AI Project Match Modal */}
       {matchOpen && (
         <Modal
           open={matchOpen}
           onClose={() => setMatchOpen(false)}
-          title={isAr ? 'ترشيح الفرق المناسبة لمهاراتك' : 'AI Team Match Recommendations'}
-          icon={<Sparkles size={20} />}
-          maxWidth="lg"
-          footer={
-            <Button variant="primary" onClick={() => setMatchOpen(false)}>
-              {isAr ? 'إغلاق' : 'Close'}
-            </Button>
-          }
+          title={isAr ? 'مشروعات مقترحة لمهاراتك ومقرراتك' : 'Suggested Projects for Your Skills and Subjects'}
         >
           {matchLoading ? (
-            <LoadingState label={isAr ? 'جارٍ تحليل مهاراتك والفرق المتاحة...' : 'Matching skills...'} />
+            <LoadingState label={isAr ? 'جارٍ تحليل مهاراتك ومقرراتك...' : 'Analyzing your skills and subjects...'} />
           ) : matchError ? (
             <ErrorState description={matchError} onRetry={runAiMatch} />
-          ) : !matchResult || (!matchResult.topRecommendation && (!matchResult.allMatches || matchResult.allMatches.length === 0)) ? (
-            <p className="text-sm text-text-muted text-center py-6">
+          ) : !matchResult || matchResult.recommendations.length === 0 ? (
+            <p className="text-sm text-text-body leading-relaxed">
               {matchResult?.overallAdvice ||
-                (isAr
-                  ? 'لا توجد فرق مفتوحة حاليًا ضمن مقرراتك المسجلة. يمكنك إنشاء فريق جديد من داخل المشروع.'
-                  : 'No open teams available in your enrolled courses right now. You can start a new team inside any project.')}
+                (isAr ? 'لا توجد مشروعات مقترحة حالياً.' : 'No suggested projects right now.')}
             </p>
           ) : (
             <div className="space-y-4">
               {matchResult.overallAdvice && (
-                <p className="text-xs sm:text-sm text-text-body rounded-2xl bg-sanad-bg p-3.5 border border-sanad-silver/80">
+                <p className="text-sm text-text-body leading-relaxed bg-sanad-bg rounded-xl p-3">
                   {matchResult.overallAdvice}
                 </p>
               )}
-              {(matchResult.allMatches && matchResult.allMatches.length > 0
-                ? matchResult.allMatches
-                : matchResult.topRecommendation
-                  ? [matchResult.topRecommendation]
-                  : []
-              ).map((rec) => (
-                <Card key={rec.teamId} variant="outlined" padding="sm">
+              {matchResult.recommendations.map((rec) => (
+                <Card key={rec.projectId} variant="outlined" padding="sm">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <h4 className="font-kufi text-sm font-bold text-sanad-navy">{rec.teamName}</h4>
+                    <h4 className="font-kufi text-sm font-bold text-sanad-navy">{rec.projectTitle}</h4>
                     <Badge variant="emerald">{rec.matchScore}%</Badge>
                   </div>
-                  <p className="text-xs font-semibold text-sanad-blue mb-1">
-                    {isAr ? `الدور المقترح: ${rec.recommendedRole}` : `Role: ${rec.recommendedRole}`}
-                  </p>
-                  <p className="text-xs text-text-body leading-relaxed">{rec.synergyAnalysis}</p>
+                  {rec.skillsMatched.length > 0 && (
+                    <p className="text-xs font-semibold text-sanad-blue mb-1">
+                      {isAr ? `مهاراتك المطابقة: ${rec.skillsMatched.join(', ')}` : `Matched skills: ${rec.skillsMatched.join(', ')}`}
+                    </p>
+                  )}
+                  {rec.reasons.map((r) => (
+                    <p key={r} className="text-xs text-text-body leading-relaxed">{r}</p>
+                  ))}
+                  <div className="mt-2">
+                    <Link href={`/practical/${rec.projectId}`}>
+                      <Button variant="secondary" size="sm">
+                        {isAr ? 'عرض المشروع' : 'View project'}
+                      </Button>
+                    </Link>
+                  </div>
                 </Card>
               ))}
             </div>

@@ -1,8 +1,7 @@
 // src/app/layout.tsx
 import type { Metadata, Viewport } from 'next'
-import { Poppins, Cairo } from 'next/font/google'
+import { Noto_Kufi_Arabic, IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from 'next/font/google'
 
-// الاستدعاءات بالمسارات النسبية الصحيحة
 import './globals.css'
 import { AuthProvider } from '../lib/context/AuthContext'
 import { OnboardingProvider } from '../lib/context/OnboardingContext'
@@ -11,40 +10,50 @@ import { UploadQueueProvider } from '../lib/context/UploadQueueContext'
 import { UploadBar } from '../components/upload/UploadBar'
 import { YearReminderBanner } from '../components/layout/YearReminderBanner'
 
-// Poppins has no Arabic glyphs. Cairo is used as the fallback so Arabic text
-// renders with a proper font instead of the browser default.
-const cairo = Cairo({
+// Modern geometric Kufic display font for Arabic headings
+const notoKufiArabic = Noto_Kufi_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-kufi',
+  display: 'swap',
+})
+
+// Crisp modern Arabic font for paragraphs, forms, and UI controls
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-cairo',
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-ibm-arabic',
+  display: 'swap',
 })
 
-const poppins = Poppins({
+// Clean Latin font for English interface & technical terms
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-  variable: '--font-poppins',
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
 })
 
-// إعدادات الـ Metadata شاملة ملف الـ Manifest للـ PWA
 export const metadata: Metadata = {
-  title: 'Elite Synergy — Best Learning Education Platform',
+  title: 'سند | Sanad — من المعرفة الأكاديمية إلى الخبرة العملية',
   description:
-    'A collaborative platform where students build real projects together, earn credits, and grow through peer-to-peer learning.',
+    'منصة تعليمية عملية تربط الدراسة الأكاديمية بالمشروعات الواقعية، وتبادل المهارات، والتعاون بين الطلاب عبر الأقسام.',
   manifest: '/manifest.json',
 }
 
-// إعدادات لون المتصفح للموبايل
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  viewportFit: 'cover', // lets the layout use the notch and home-bar areas on phones
-  themeColor: '#1E2A3A',
+  viewportFit: 'cover',
+  themeColor: '#101D35',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
-      <body className={`${poppins.variable} ${cairo.variable} font-sans bg-bg-cream`}>
+      <body
+        className={`${notoKufiArabic.variable} ${ibmPlexArabic.variable} ${plusJakartaSans.variable} font-sans bg-sanad-bg text-sanad-navy`}
+      >
         <AuthProvider>
           <OnboardingProvider>
             <LanguageProvider>

@@ -1,89 +1,141 @@
-// src/components/profile/AcademicYearCard.tsx
-// Students pick their academic year once. After that it is locked (only admin or ERP staff can change it).
-'use client';
-import React, { useState } from 'react';
-import { GraduationCap, Lock } from 'lucide-react';
-import { useAuth } from '@/lib/context/AuthContext';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import { yearLabel } from '@/lib/utils/cairoDate';
+'use client'
+import React, { useEffect, useState } from 'react'
+import { GraduationCap, Lock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/lib/context/AuthContext'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { cn } from '@/lib/utils/cn'
+
+const YEAR_OPTIONS = [
+  { value: 1, ar: 'الفرقة الأولى', en: 'Year 1' },
+  { value: 2, ar: 'الفرقة الثانية', en: 'Year 2' },
+  { value: 3, ar: 'الفرقة الثالثة', en: 'Year 3' },
+  { value: 4, ar: 'الفرقة الرابعة', en: 'Year 4' },
+]
 
 export function AcademicYearCard() {
-  const { user, refreshUser } = useAuth();
-  const { t, lang } = useLanguage();
-  const [year, setYear] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { user, refreshUser } = useAuth()
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
 
-  if (!user || user.userRole !== 'STUDENT') return null;
+  const [selectedYear, setSelectedYear] = useState<number>(user?.academicYear || 1)
+  const [locked, setLocked] = useState<boolean>(!!user?.academicYear)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
-  const current = user.academicYear ?? null;
+  useEffect(() => {
+    fetch('/api/profile/year', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          if (d.academicYear) setSelectedYear(d.academicYear)
+          setLocked(Boolean(d.locked))
+        }
+      })
+      .catch(() => {})
+  }, [])
 
-  const save = async () => {
-    if (!year) {
-      setError(t('year.pickFirst'));
-      return;
-    }
-    setSaving(true);
-    setError(null);
+  const handleSave = async () => {
+    if (locked) return
+    setSaving(true)
+    setError('')
+    setSuccess('')
     try {
       const res = await fetch('/api/profile/year', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ academicYear: year }),
-      });
-      const data = await res.json();
+        body: JSON.stringify({ academicYear: selectedYear }),
+      })
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || t('year.saveFailed'));
-        return;
+        setError(data.error || (isAr ? 'تعذر حفظ الفرقة الدراسية.' : 'Could not update year.'))
+        return
       }
-      await refreshUser();
+      setLocked(true)
+      setSuccess(isAr ? 'تم اعتماد الفرقة الدراسية بنجاح.' : 'Academic year saved and locked.')
+      await refreshUser().catch(() => {})
     } catch {
-      setError(t('verify.serverError'));
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
+  }
 
   return (
-    <div id="year" className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm scroll-mt-24">
-      <div className="flex items-center gap-2 pb-3">
-        <GraduationCap size={18} className="text-brand-orange" />
-        <h3 className="font-extrabold text-text-primary">{t('year.title')}</h3>
+    <Card id="year" padding="md">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center shrink-0">
+            <GraduationCap size={20} />
+          </div>
+          <div>
+            <h3 className="font-kufi text-base font-bold text-sanad-navy">
+              {isAr ? 'الفرقة الدراسية' : 'Academic Year'}
+            </h3>
+            <p className="text-xs text-text-muted">
+              {locked
+                ? isAr
+                  ? 'مسجلة ومعتمدة لربط مقرراتك ومشروعاتك.'
+                  : 'Verified and locked for your enrolled courses.'
+                : isAr
+                  ? 'حدّد فرقتك الدراسية بدقة (تُحفظ مرة واحدة).'
+                  : 'Select your current academic year (locked once saved).'}
+            </p>
+          </div>
+        </div>
+        {locked && (
+          <Badge variant="emerald">
+            <Lock size={12} />
+            <span>{isAr ? 'مُعتمد' : 'Locked'}</span>
+          </Badge>
+        )}
       </div>
 
-      {current ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-bold text-text-primary text-sm">{yearLabel(current, lang)}</p>
-          <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-            <Lock size={13} /> {t('year.locked')}
-          </span>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <p className="text-xs text-text-muted">{t('year.hint')}</p>
-          <select
-            value={year ?? ''}
-            onChange={(e) => setYear(Number(e.target.value) || null)}
-            className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm bg-white"
-          >
-            <option value="">{t('year.choose')}</option>
-            {[1, 2, 3, 4, 5].map((y) => (
-              <option key={y} value={y}>{yearLabel(y, lang)}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || !year}
-            className="w-full rounded-xl bg-brand-orange text-white font-bold py-2.5 text-sm disabled:opacity-50"
-          >
-            {saving ? t('year.saving') : t('year.save')}
-          </button>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+        {YEAR_OPTIONS.map((opt) => {
+          const active = selectedYear === opt.value
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              disabled={locked}
+              onClick={() => setSelectedYear(opt.value)}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-bold transition-all',
+                active
+                  ? 'border-sanad-blue bg-sanad-blue text-white shadow-sm'
+                  : 'border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue/50',
+                locked && !active && 'opacity-45 cursor-not-allowed'
+              )}
+            >
+              {isAr ? opt.ar : opt.en}
+            </button>
+          )
+        })}
+      </div>
+
+      {!locked && (
+        <Button variant="primary" size="sm" isLoading={saving} onClick={handleSave}>
+          {isAr ? 'اعتماد الفرقة الدراسية' : 'Confirm Academic Year'}
+        </Button>
       )}
 
-      {error && <p className="text-xs text-red-600 font-semibold pt-3">{error}</p>}
-    </div>
-  );
+      {error && (
+        <p className="mt-3 text-xs text-rose-600 flex items-center gap-1.5">
+          <AlertCircle size={14} />
+          <span>{error}</span>
+        </p>
+      )}
+      {success && (
+        <p className="mt-3 text-xs text-emerald-700 flex items-center gap-1.5">
+          <CheckCircle2 size={14} />
+          <span>{success}</span>
+        </p>
+      )}
+    </Card>
+  )
 }

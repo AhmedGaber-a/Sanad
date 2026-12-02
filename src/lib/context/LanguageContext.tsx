@@ -44,17 +44,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = lang
     document.documentElement.dir = dir
 
-    // Dynamic Font Family switching: Cairo for Arabic, Poppins for English
     if (lang === 'ar') {
-      document.documentElement.classList.add('font-cairo')
-      document.documentElement.classList.remove('font-poppins')
-      document.body.classList.add('font-cairo')
-      document.body.classList.remove('font-poppins')
+      document.documentElement.classList.add('font-sanad-ar')
+      document.documentElement.classList.remove('font-sanad-en')
+      document.body.classList.add('font-sanad-ar')
+      document.body.classList.remove('font-sanad-en')
     } else {
-      document.documentElement.classList.add('font-poppins')
-      document.documentElement.classList.remove('font-cairo')
-      document.body.classList.add('font-poppins')
-      document.body.classList.remove('font-cairo')
+      document.documentElement.classList.add('font-sanad-en')
+      document.documentElement.classList.remove('font-sanad-ar')
+      document.body.classList.add('font-sanad-en')
+      document.body.classList.remove('font-sanad-ar')
     }
 
     localStorage.setItem('elite-lang-v2', lang)
@@ -76,7 +75,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LanguageContext.Provider value={{ lang, dir, isArabic, isRTL, t, toggleLang, setLanguage }}>
-      <div dir={dir} className={`w-full min-h-screen ${lang === 'ar' ? 'font-cairo' : 'font-poppins'}`}>
+      <div dir={dir} className={`w-full min-h-screen ${lang === 'ar' ? 'font-sanad-ar' : 'font-sanad-en'}`}>
         {children}
       </div>
     </LanguageContext.Provider>

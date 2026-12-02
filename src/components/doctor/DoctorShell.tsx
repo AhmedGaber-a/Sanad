@@ -1,264 +1,258 @@
 'use client'
-// src/components/doctor/DoctorShell.tsx
-// Professional academic instructor workspace layout (Section 11.1 & 11.2).
-// Dedicated desktop sidebar + top status bar + responsive mobile drawer.
-// Scoped exclusively to authenticated users with userRole === 'INSTRUCTOR'.
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
   BookOpen,
   Users,
-  FolderKanban,
-  FileCheck,
-  ArrowLeftRight,
+  Briefcase,
+  FileCheck2,
+  ClipboardCheck,
+  Repeat,
+  Bell,
   UserCircle,
-  LogOut,
-  GraduationCap,
   Menu,
   X,
-  Award,
-  Bell,
+  LogOut,
+  Globe,
+  type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { SanadLogo } from '@/components/brand/SanadLogo'
+import { cn } from '@/lib/utils/cn'
 
-function initialsOf(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('') || 'ES'
+interface NavItem {
+  href: string
+  labelAr: string
+  labelEn: string
+  icon: LucideIcon
 }
+
+const NAV_ITEMS: NavItem[] = [
+  { href: '/instructor', labelAr: 'لوحة التحكم', labelEn: 'Dashboard', icon: LayoutDashboard },
+  { href: '/instructor/courses', labelAr: 'مقرراتي', labelEn: 'My Courses', icon: BookOpen },
+  { href: '/instructor/students', labelAr: 'الطلاب', labelEn: 'Students', icon: Users },
+  { href: '/instructor/projects', labelAr: 'المشروعات', labelEn: 'Projects', icon: Briefcase },
+  { href: '/instructor/submissions', labelAr: 'التسليمات', labelEn: 'Submissions', icon: FileCheck2 },
+  { href: '/instructor/grading/projects', labelAr: 'تقييم المشروعات', labelEn: 'Project Grading', icon: ClipboardCheck },
+  { href: '/instructor/grading/skills', labelAr: 'تقييم المهارات', labelEn: 'Skill Grading', icon: Repeat },
+  { href: '/instructor/notifications', labelAr: 'الإشعارات', labelEn: 'Notifications', icon: Bell },
+  { href: '/instructor/profile', labelAr: 'الملف الشخصي', labelEn: 'Profile', icon: UserCircle },
+]
 
 export function DoctorShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading, logout } = useAuth()
-  const router = useRouter()
+  const { lang, toggleLang } = useLanguage()
+  const isAr = lang === 'ar'
   const pathname = usePathname()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
-  const isDoctor = user?.userRole === 'INSTRUCTOR'
-  const { t } = useLanguage()
+  const router = useRouter()
 
-  const NAV = [
-    { href: '/instructor', label: t('instr.shell.navDashboard'), icon: LayoutDashboard, exact: true },
-    { href: '/instructor/courses', label: t('instr.shell.navCourses'), icon: BookOpen, exact: false },
-    { href: '/instructor/students', label: t('instr.shell.navStudents'), icon: Users, exact: false },
-    { href: '/instructor/projects', label: t('instr.shell.navProjects'), icon: FolderKanban, exact: true },
-    { href: '/instructor/submissions', label: t('instr.shell.navSubmissions'), icon: FileCheck, exact: false },
-    { href: '/instructor/grading/projects', label: t('instr.shell.navGrading'), icon: Award, exact: false },
-    { href: '/instructor/grading/skills', label: t('instr.shell.navSkillSwap'), icon: ArrowLeftRight, exact: false },
-    { href: '/instructor/notifications', label: t('instr.shell.navNotifications'), icon: Bell, exact: false },
-    { href: '/instructor/profile', label: t('instr.shell.navProfile'), icon: UserCircle, exact: false },
-  ]
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     if (isLoading) return
-    if (!user) router.replace('/auth/login?redirect=/instructor')
-    else if (!isDoctor) router.replace('/')
-  }, [isLoading, user, isDoctor, router])
-
-  // Refresh unread notifications count
-  useEffect(() => {
-    if (!isDoctor) return
-    const fetchUnread = () => {
-      fetch('/api/unread', { credentials: 'include', cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d) setUnreadCount(Number(d.notifications) || 0)
-        })
-        .catch(() => {})
+    if (!user) {
+      router.replace(`/auth/login?redirect=${encodeURIComponent(pathname || '/instructor')}`)
+      return
     }
-    fetchUnread()
-    const interval = setInterval(fetchUnread, 60000)
-    return () => clearInterval(interval)
-  }, [isDoctor, pathname])
+    if (user.userRole !== 'INSTRUCTOR') {
+      router.replace('/dashboard')
+    }
+  }, [isLoading, user, pathname, router])
 
-  // Close mobile drawer on route transition
   useEffect(() => {
-    setMobileMenuOpen(false)
-  }, [pathname])
+    if (!user || user.userRole !== 'INSTRUCTOR') return
+    fetch('/api/unread', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setUnreadNotifications(Number(d.notifications) || 0)
+      })
+      .catch(() => {})
+  }, [user, pathname])
 
-  if (isLoading || !isDoctor) {
-    return (
-      <div dir="rtl" className="grid min-h-screen place-items-center bg-bg-cream text-sm text-slate-500 font-sans">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-orange border-t-transparent" />
-          <p className="font-semibold text-brand-navy">{t('instr.shell.loadingGateway')}</p>
-        </div>
-      </div>
-    )
-  }
-
-  const isActive = (item: { href: string; exact: boolean }) =>
-    item.exact ? pathname === item.href : !!pathname?.startsWith(item.href)
-
-  const currentNav = NAV.find((n) => isActive(n)) || NAV[0]
-
-  const signOut = async () => {
+  const handleLogout = async () => {
     await logout()
     router.replace('/auth/login')
   }
 
-  return (
-    <div dir="rtl" className="flex min-h-screen bg-bg-cream font-sans text-text-primary antialiased">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-brand-navy text-white shadow-xl md:flex">
-        {/* Brand identity */}
-        <div className="flex items-center gap-3 border-b border-white/10 px-6 py-5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-orange text-sm font-black text-white shadow-md">
-            ES
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-base font-black tracking-tight text-white">Elite Synergy</p>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-orange">
-              <GraduationCap className="h-3.5 w-3.5" />
-              {t('instr.shell.role')}
-            </p>
-          </div>
+  if (isLoading || !user || user.userRole !== 'INSTRUCTOR') {
+    return (
+      <div className="grid min-h-screen place-items-center bg-sanad-bg text-sm font-semibold text-text-muted">
+        {isAr ? 'جارٍ تحميل بوابة عضو هيئة التدريس...' : 'Loading Instructor Portal...'}
+      </div>
+    )
+  }
+
+  const isActive = (href: string) =>
+    href === '/instructor' ? pathname === '/instructor' : pathname.startsWith(href)
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col justify-between p-5 text-white">
+      <div className="space-y-6">
+        {/* Official Sanad Logo Header */}
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+          <Link href="/instructor" className="flex items-center gap-3 min-w-0">
+            <SanadLogo variant="dark" size="sm" />
+            <div className="min-w-0">
+              <p className="font-kufi text-sm font-extrabold text-white truncate">
+                {isAr ? 'سند الأكاديمي' : 'Sanad Faculty'}
+              </p>
+              <p className="text-[11px] text-slate-300 truncate">
+                {isAr ? 'بوابة هيئة التدريس' : 'Instructor Portal'}
+              </p>
+            </div>
+          </Link>
         </div>
 
-        {/* Navigation items */}
-        <nav aria-label={t('instr.shell.mobileMenuLabel')} className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-4">
-          {NAV.map((item) => {
+        {/* Navigation Links */}
+        <nav className="space-y-1">
+          {NAV_ITEMS.map((item) => {
             const Icon = item.icon
-            const active = isActive(item)
+            const active = isActive(item.href)
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`group flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-150 ${
+                className={cn(
+                  'flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-all',
                   active
-                    ? 'bg-brand-orange text-white shadow-sm ring-1 ring-white/20'
+                    ? 'bg-sanad-blue text-white shadow-sm ring-1 ring-white/15'
                     : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                }`}
+                )}
               >
-                <Icon className={`h-5 w-5 shrink-0 transition ${active ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon size={17} className={active ? 'text-sanad-orange' : 'text-slate-400'} />
+                  <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
+                </span>
+                {item.href === '/instructor/notifications' && unreadNotifications > 0 && (
+                  <span className="rounded-full bg-sanad-orange px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                    {unreadNotifications}
+                  </span>
+                )}
               </Link>
             )
           })}
         </nav>
+      </div>
 
-        {/* Instructor Profile Card & Logout */}
-        <div className="border-t border-white/10 p-4">
-          <Link
-            href="/instructor/profile"
-            className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/5"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-orange text-sm font-bold text-white shadow">
-              {initialsOf(user?.name ?? 'ES')}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">{user?.name}</p>
-              <p className="truncate text-xs text-slate-300">{user?.college || t('instr.shell.facultyMember')}</p>
-            </div>
-          </Link>
+      {/* Instructor Summary & Logout */}
+      <div className="pt-4 border-t border-white/10 space-y-3">
+        <div className="rounded-2xl bg-white/5 border border-white/10 p-3">
+          <p className="font-kufi text-xs font-bold text-white truncate">
+            {user.fullName || user.name}
+          </p>
+          <p className="text-[11px] text-slate-300 truncate mt-0.5">
+            {user.college || (isAr ? 'عضو هيئة تدريس' : 'Instructor')}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={signOut}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 transition hover:bg-rose-500/20 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+            onClick={toggleLang}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 py-2 text-xs font-semibold text-white transition-colors"
           >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            {t('instr.shell.signOut')}
+            <Globe size={14} />
+            <span>{isAr ? 'EN' : 'عربي'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 py-2 text-xs font-semibold text-rose-200 transition-colors"
+          >
+            <LogOut size={14} />
+            <span>{isAr ? 'خروج' : 'Sign Out'}</span>
           </button>
         </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-screen bg-sanad-bg text-sanad-navy antialiased">
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:block w-72 shrink-0 bg-sanad-navy border-e border-white/10 sticky top-0 h-screen overflow-y-auto">
+        {sidebarContent}
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top bar (Desktop & Tablet) */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur md:px-8">
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Utility Header */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-sanad-silver/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 ring-1 ring-slate-200 md:hidden"
-              aria-label={t('instr.shell.mobileMenuLabel')}
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+              className="lg:hidden p-2 rounded-xl border border-sanad-silver text-sanad-navy hover:bg-sanad-bg"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <Menu size={19} />
             </button>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-extrabold text-brand-navy md:text-lg">
-                {currentNav.label}
-              </span>
+            <div className="lg:hidden">
+              <SanadLogo variant="light" size="xs" />
             </div>
+            <span className="hidden sm:inline text-xs font-bold text-text-muted">
+              {isAr ? 'منصة سند — الإشراف والتقييم الأكاديمي' : 'Sanad — Academic Guidance & Evaluation'}
+            </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/instructor/notifications"
-              className="relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-brand-navy"
-              aria-label={t('instr.shell.navNotifications')}
-              title={t('instr.shell.notificationsTitle')}
+              className="relative p-2.5 rounded-xl border border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue transition-colors"
+              aria-label={isAr ? 'الإشعارات' : 'Notifications'}
             >
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-black text-white shadow-sm ring-2 ring-white">
-                  {unreadCount > 9 ? '9+' : unreadCount}
+              <Bell size={18} />
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-1 -end-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sanad-orange px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white tabular-nums">
+                  {unreadNotifications}
                 </span>
               )}
             </Link>
-            <span className="hidden items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-bold text-slate-700 sm:inline-flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              {t('instr.shell.yearBadge')}
-            </span>
-            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-            <span className="rounded-full bg-brand-orange/10 px-3 py-1 text-xs font-bold text-brand-orange">
-              {user?.college || t('instr.shell.facultyMember')}
-            </span>
+            <Link
+              href="/instructor/profile"
+              className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-sanad-silver bg-white px-3 py-1.5 text-xs font-bold text-sanad-navy hover:border-sanad-blue transition-colors"
+            >
+              <UserCircle size={16} className="text-sanad-blue" />
+              <span className="max-w-[140px] truncate">{user.fullName || user.name}</span>
+            </Link>
           </div>
         </header>
 
-        {/* Mobile slide-over drawer */}
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-30 bg-brand-navy/60 backdrop-blur-sm md:hidden">
-            <div className="fixed inset-y-0 right-0 w-64 bg-brand-navy p-5 shadow-2xl flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                  <span className="text-sm font-black text-white">{t('instr.shell.mobileTitle')}</span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-lg p-1 text-slate-400 hover:text-white"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-                <nav className="mt-4 flex flex-col gap-1">
-                  {NAV.map((item) => {
-                    const Icon = item.icon
-                    const active = isActive(item)
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold ${
-                          active ? 'bg-brand-orange text-white' : 'text-slate-300 hover:bg-white/10'
-                        }`}
-                      >
-                        <Icon className="h-5 w-5" />
-                        {item.label}
-                      </Link>
-                    )
-                  })}
-                </nav>
-              </div>
-              <button
-                type="button"
-                onClick={signOut}
-                className="flex items-center justify-center gap-2 rounded-xl bg-white/10 p-3 text-sm font-bold text-slate-200"
-              >
-                <LogOut className="h-4 w-4" />
-                {t('instr.shell.signOut')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Page Content */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-sanad-navy/60 backdrop-blur-sm"
+          onClick={() => setMobileOpen(false)}
+        >
+          <div
+            className="fixed inset-y-0 start-0 w-72 bg-sanad-navy shadow-2xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="absolute top-4 end-4 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20"
+            >
+              <X size={18} />
+            </button>
+            {sidebarContent}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

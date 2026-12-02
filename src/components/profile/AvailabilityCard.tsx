@@ -1,78 +1,156 @@
-// src/components/profile/AvailabilityCard.tsx
-// The student chooses what they are open to. Project availability is locked while on an active team.
-'use client';
-import React, { useEffect, useState } from 'react';
-import { useLanguage } from '@/lib/context/LanguageContext';
+'use client'
+import React, { useEffect, useState } from 'react'
+import { CalendarClock, CheckCircle2, Save } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { cn } from '@/lib/utils/cn'
 
-type Status = { availableForSwaps: boolean; availableForProjects: boolean; swaps: boolean; projects: boolean; inActiveProject: boolean };
+const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const HOURS = [10, 12, 14, 16, 18, 20, 21]
+
+function formatHour(h: number, isAr: boolean) {
+  const period = h >= 12 ? (isAr ? 'م' : 'PM') : isAr ? 'ص' : 'AM'
+  const hour12 = h % 12 === 0 ? 12 : h % 12
+  return `${hour12}:00 ${period}`
+}
 
 export function AvailabilityCard() {
-  const { t } = useLanguage();
-  const [status, setStatus] = useState<Status | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+  const days = isAr ? DAYS_AR : DAYS_EN
+
+  const [slots, setSlots] = useState<Set<string>>(new Set())
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [savedMsg, setSavedMsg] = useState('')
 
   useEffect(() => {
-    fetch('/api/profile/status', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => { if (d.swaps !== undefined) setStatus(d); })
-      .catch(() => setError(t('avail.loadFail')));
-  }, [t]);
+    fetch('/api/learning/availability', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.slots)) {
+          setSlots(new Set(d.slots.map((s: { dayOfWeek: number; hour: number }) => `${s.dayOfWeek}-${s.hour}`)))
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
 
-  const update = async (patch: Partial<{ availableForSwaps: boolean; availableForProjects: boolean }>) => {
-    setSaving(true);
-    setError(null);
+  const toggleSlot = (dayOfWeek: number, hour: number) => {
+    const key = `${dayOfWeek}-${hour}`
+    setSavedMsg('')
+    setSlots((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const handleSave = async () => {
+    setSaving(true)
+    setSavedMsg('')
     try {
-      const res = await fetch('/api/profile/status', {
+      const payload = Array.from(slots).map((k) => {
+        const [d, h] = k.split('-').map(Number)
+        return { dayOfWeek: d, hour: h }
+      })
+      const res = await fetch('/api/learning/availability', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      const data = await res.json();
-      if (!res.ok) setError(data.error || t('avail.saveFail'));
-      else setStatus(data);
+        credentials: 'include',
+        body: JSON.stringify({ slots: payload }),
+      })
+      if (res.ok) {
+        setSavedMsg(isAr ? 'تم حفظ جدول التفرغ بنجاح.' : 'Availability saved.')
+      }
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
-
-  if (!status) return null;
-
-  const Toggle = ({ on, disabled, onChange, label, hint }: { on: boolean; disabled?: boolean; onChange: () => void; label: string; hint?: string }) => (
-    <label className={`flex items-center justify-between gap-4 py-3 ${disabled ? 'opacity-60' : ''}`}>
-      <div>
-        <p className="font-bold text-text-primary text-sm">{label}</p>
-        {hint && <p className="text-xs text-text-muted">{hint}</p>}
-      </div>
-      <button
-        type="button"
-        disabled={disabled || saving}
-        onClick={onChange}
-        className={`w-12 h-7 rounded-full relative transition-colors ${on ? 'bg-green-500' : 'bg-gray-300'} disabled:cursor-not-allowed`}
-        aria-pressed={on}
-      >
-        <span className={`absolute top-0.5 w-6 h-6 bg-white rounded-full shadow transition-all ${on ? 'end-0.5' : 'start-0.5'}`} />
-      </button>
-    </label>
-  );
+  }
 
   return (
-    <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm divide-y divide-gray-100">
-      <h3 className="font-extrabold text-text-primary pb-3">{t('avail.title')}</h3>
-      <Toggle
-        label={t('avail.swapLabel')}
-        hint={t('avail.swapHint')}
-        on={status.availableForSwaps}
-        onChange={() => update({ availableForSwaps: !status.availableForSwaps })}
-      />
-      <Toggle
-        label={t('avail.projLabel')}
-        hint={status.inActiveProject ? t('avail.projBusy') : t('avail.projOpen')}
-        disabled={status.inActiveProject}
-        on={status.projects}
-        onChange={() => update({ availableForProjects: !status.availableForProjects })}
-      />
-      {error && <p className="text-xs text-red-600 font-semibold pt-3">{error}</p>}
-    </div>
-  );
+    <Card padding="md">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center shrink-0">
+            <CalendarClock size={20} />
+          </div>
+          <div>
+            <h3 className="font-kufi text-base font-bold text-sanad-navy">
+              {isAr ? 'جدول التفرغ لتبادل المهارات' : 'Weekly Availability for Skill Exchange'}
+            </h3>
+            <p className="text-xs text-text-muted">
+              {isAr
+                ? 'حدّد الأوقات المتاحة لديك لمشاركة مهاراتك مع زملائك.'
+                : 'Select weekly slots when you are available to host peer sessions.'}
+            </p>
+          </div>
+        </div>
+        <Button variant="primary" size="sm" isLoading={saving} onClick={handleSave}>
+          <Save size={14} />
+          <span>{isAr ? 'حفظ المواعيد' : 'Save Schedule'}</span>
+        </Button>
+      </div>
+
+      {loading ? (
+        <div className="h-32 rounded-2xl bg-sanad-bg animate-pulse" />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border-separate border-spacing-1.5">
+            <thead>
+              <tr>
+                <th className="text-start text-text-muted font-semibold px-2 py-1">
+                  {isAr ? 'الوقت' : 'Time'}
+                </th>
+                {days.map((d) => (
+                  <th key={d} className="text-center font-bold text-sanad-navy px-2 py-1">
+                    {d}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {HOURS.map((h) => (
+                <tr key={h}>
+                  <td className="font-semibold text-text-muted whitespace-nowrap px-2">
+                    {formatHour(h, isAr)}
+                  </td>
+                  {days.map((_, dayIdx) => {
+                    const active = slots.has(`${dayIdx}-${h}`)
+                    return (
+                      <td key={dayIdx}>
+                        <button
+                          type="button"
+                          onClick={() => toggleSlot(dayIdx, h)}
+                          aria-pressed={active}
+                          className={cn(
+                            'w-full h-8 rounded-lg border text-[11px] font-bold transition-all',
+                            active
+                              ? 'border-sanad-blue bg-sanad-blue text-white shadow-sm'
+                              : 'border-sanad-silver bg-white text-slate-400 hover:border-sanad-blue/50'
+                          )}
+                        >
+                          {active ? '✓' : '—'}
+                        </button>
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {savedMsg && (
+        <p className="mt-3 text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
+          <CheckCircle2 size={14} />
+          <span>{savedMsg}</span>
+        </p>
+      )}
+    </Card>
+  )
 }

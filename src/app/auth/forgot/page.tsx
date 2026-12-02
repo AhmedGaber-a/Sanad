@@ -1,91 +1,110 @@
-// src/app/auth/forgot/page.tsx
-'use client';
-import React, { useState } from 'react';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Mail, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
+'use client'
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { Mail, AlertCircle, CheckCircle2, ArrowLeft, ArrowRight } from 'lucide-react'
+import { AuthSplitShell } from '@/components/auth/AuthSplitShell'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { useLanguage } from '@/lib/context/LanguageContext'
 
 export default function ForgotPasswordPage() {
-  const { t } = useLanguage();
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const [email, setEmail] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [sentMessage, setSentMessage] = useState('')
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setSentMessage('')
     if (!email.trim()) {
-      setError(t('forgot.enterEmail'));
-      return;
+      setError(isAr ? 'أدخل بريدك الجامعي.' : 'Please enter your university email.')
+      return
     }
-    setIsLoading(true);
-    setError('');
+    setLoading(true)
     try {
-      // The server always answers the same way, so the reply is shown as-is whatever the account is.
-      await fetch('/api/auth/forgot', {
+      const res = await fetch('/api/auth/forgot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim() }),
-      });
-      setSent(true);
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error || (isAr ? 'تعذر إرسال الطلب حاليًا.' : 'Request could not be processed.'))
+        return
+      }
+      setSentMessage(
+        data.message ||
+          (isAr
+            ? 'لو البريد مسجل عندنا ومفعل، سيصل كود استعادة كلمة المرور خلال دقائق.'
+            : 'If your account exists and is verified, you will receive a reset code shortly.')
+      )
     } catch {
-      setError(t('verify.serverError'));
+      setError(isAr ? 'حدث خطأ في الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setIsLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen flex bg-bg-cream p-6 items-center justify-center">
-      <div className="w-full max-w-sm">
-        <h2 className="text-3xl font-extrabold text-text-primary mb-2 text-center">{t('forgot.title')}</h2>
-        <p className="text-center text-xs text-text-muted mb-6">{t('forgot.sub')}</p>
+    <AuthSplitShell
+      title={isAr ? 'استعادة كلمة المرور' : 'Reset Password'}
+      subtitle={
+        isAr
+          ? 'أدخل بريدك الجامعي وسنرسل لك كودًا مؤقتًا لتعيين كلمة مرور جديدة.'
+          : 'Enter your university email and we will send a 6-digit code to reset your password.'
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm text-rose-800"
+        >
+          <AlertCircle size={18} className="shrink-0 mt-0.5 text-rose-600" />
+          <span>{error}</span>
+        </div>
+      )}
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-2xl text-xs mb-5">{error}</div>
-        )}
-
-        {sent ? (
-          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm text-center space-y-4">
-            <CheckCircle2 className="mx-auto text-green-500" size={36} />
-            <p className="text-sm text-text-primary font-semibold">{t('forgot.sent')}</p>
-            <Button
-              variant="primary"
-              fullWidth
-              size="lg"
-              className="rounded-xl h-11 font-bold"
-              onClick={() => router.push(`/auth/reset?email=${encodeURIComponent(email.trim())}`)}
-            >
-              {t('forgot.haveCode')}
-            </Button>
+      {sentMessage ? (
+        <div className="space-y-5">
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3 text-sm text-emerald-900">
+            <CheckCircle2 size={20} className="shrink-0 text-emerald-600 mt-0.5" />
+            <p className="leading-relaxed">{sentMessage}</p>
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <Input
-              label={t('login.email')}
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t('login.emailPh')}
-              leftIcon={<Mail size={16} />}
-              autoComplete="email"
-            />
-            <Button type="submit" variant="primary" fullWidth isLoading={isLoading} size="lg" className="rounded-xl h-11 font-bold">
-              {t('forgot.send')}
+          <Link href={`/auth/reset?email=${encodeURIComponent(email.trim())}`} className="block">
+            <Button variant="primary" size="lg" fullWidth>
+              <span>{isAr ? 'إدخال كود الاستعادة' : 'Enter Reset Code'}</span>
+              <ArrowIcon size={17} />
             </Button>
-          </form>
-        )}
-
-        <div className="text-center mt-6">
-          <Link href="/auth/login" className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-orange hover:underline">
-            {t('forgot.back')} <ArrowRight size={13} />
           </Link>
         </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            type="email"
+            dir="ltr"
+            required
+            label={isAr ? 'البريد الجامعي' : 'University Email'}
+            placeholder="student@fa-hists.edu.eg"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            leftIcon={<Mail size={16} />}
+          />
+          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+            {isAr ? 'إرسال كود الاستعادة' : 'Send Reset Code'}
+          </Button>
+        </form>
+      )}
+
+      <div className="mt-6 pt-4 border-t border-sanad-silver/70 text-center text-xs">
+        <Link href="/auth/login" className="font-semibold text-sanad-blue hover:text-sanad-navy">
+          {isAr ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
+        </Link>
       </div>
-    </div>
-  );
+    </AuthSplitShell>
+  )
 }

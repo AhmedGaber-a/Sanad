@@ -31,9 +31,9 @@ type WorkRow = {
 };
 
 const ICON_TONE = {
-  navy: 'bg-brand-navy text-white',
-  orange: 'bg-brand-orange text-white',
-  blue: 'bg-brand-blue text-white',
+  navy: 'bg-sanad-navy text-white',
+  orange: 'bg-sanad-blue text-white',
+  blue: 'bg-sanad-blue text-white',
   green: 'bg-emerald-600 text-white',
 } as const;
 
@@ -95,17 +95,17 @@ export default function DoctorDashboardPage() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Welcome Banner */}
-          <section className="relative overflow-hidden rounded-3xl bg-brand-navy p-6 text-white md:p-8 shadow-md">
-            <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-brand-orange/30 blur-3xl" />
+          <section className="relative overflow-hidden rounded-3xl bg-sanad-navy p-6 text-white md:p-8 shadow-md">
+            <div aria-hidden="true" className="pointer-events-none absolute -start-16 -top-16 h-56 w-56 rounded-full bg-sanad-blue/30 blur-3xl" />
             <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-brand-orange backdrop-blur">
+                  <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-sanad-orange backdrop-blur">
                     <GraduationCap className="h-3.5 w-3.5" />
                     {t('instr.dash.badgeLabel')}
                   </span>
                 </div>
-                <h1 className="mt-2 text-2xl font-black md:text-3xl text-white">
+                <h1 className="font-kufi mt-2 text-2xl font-black md:text-3xl text-white">
                   {t('instr.dash.welcome')} {user?.name || ''}!
                 </h1>
                 <p className="mt-1.5 max-w-xl text-xs md:text-sm text-slate-300 leading-relaxed">
@@ -116,7 +116,7 @@ export default function DoctorDashboardPage() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/instructor/grading/projects"
-                  className="rounded-xl bg-brand-orange px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-brand-orange/90"
+                  className="rounded-xl bg-sanad-blue px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-sanad-blue/90"
                 >
                   {t('instr.courses.grades')}
                 </Link>
@@ -135,7 +135,7 @@ export default function DoctorDashboardPage() {
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-2xl font-black tabular-nums text-brand-navy">{s.value}</p>
+                      <p className="text-2xl font-black tabular-nums text-sanad-navy">{s.value}</p>
                       <p className="text-xs font-bold text-slate-500 truncate">{s.label}</p>
                     </div>
                   </Card>
@@ -152,12 +152,12 @@ export default function DoctorDashboardPage() {
             <Card className="lg:col-span-2 p-6">
               <div className="mb-4 flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h2 className="text-base font-extrabold text-brand-navy">{t('instr.dash.recentTitle')}</h2>
+                  <h2 className="font-kufi text-base font-extrabold text-sanad-navy">{t('instr.dash.recentTitle')}</h2>
                   <p className="text-xs text-slate-400">{t('instr.submissions.subtitle')}</p>
                 </div>
                 <Link
                   href="/instructor/submissions"
-                  className="flex items-center gap-1 text-xs font-bold text-brand-orange hover:underline"
+                  className="flex items-center gap-1 text-xs font-bold text-sanad-orange hover:underline"
                 >
                   {t('instr.projects.submissions')} <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
                 </Link>
@@ -184,7 +184,7 @@ export default function DoctorDashboardPage() {
                         <div className="min-w-0">
                           <p className="truncate font-extrabold text-sm text-text-primary">{studentName(r.student)}</p>
                           <p className="truncate text-xs text-slate-500">
-                            {r.project.title} · <span className="text-brand-navy font-semibold">{r.mode === 'TEAM' ? t('instr.dash.teamMode') : t('instr.dash.soloMode')}</span>
+                            {r.project.title} · <span className="text-sanad-navy font-semibold">{r.mode === 'TEAM' ? t('instr.dash.teamMode') : t('instr.dash.soloMode')}</span>
                           </p>
                         </div>
                       </div>
@@ -205,16 +205,16 @@ export default function DoctorDashboardPage() {
             {/* Quick Actions Panel */}
             <Card className="p-6 flex flex-col justify-between">
               <div>
-                <h2 className="text-base font-extrabold text-brand-navy pb-3 border-b border-slate-100">
+                <h2 className="font-kufi text-base font-extrabold text-sanad-navy pb-3 border-b border-slate-100">
                   {t('instr.dash.quickActionsTitle')}
                 </h2>
                 <div className="mt-4 flex flex-col gap-2.5">
                   <Link
                     href="/instructor/grading/projects"
-                    className="flex items-center justify-between rounded-xl bg-brand-navy p-3 text-xs font-bold text-white transition hover:bg-brand-navy/90 shadow-sm"
+                    className="flex items-center justify-between rounded-xl bg-sanad-navy p-3 text-xs font-bold text-white transition hover:bg-sanad-navy/90 shadow-sm"
                   >
                     <span className="flex items-center gap-2">
-                      <FolderKanban className="h-4 w-4 text-brand-orange" />
+                      <FolderKanban className="h-4 w-4 text-sanad-orange" />
                       {t('instr.dash.gradeProjects')}
                     </span>
                     <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -222,7 +222,7 @@ export default function DoctorDashboardPage() {
 
                   <Link
                     href="/instructor/submissions"
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
                   >
                     <span className="flex items-center gap-2">
                       <FileCheck className="h-4 w-4 text-emerald-600" />
@@ -233,7 +233,7 @@ export default function DoctorDashboardPage() {
 
                   <Link
                     href="/instructor/grading/skills"
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
                   >
                     <span className="flex items-center gap-2">
                       <ArrowLeftRight className="h-4 w-4 text-blue-600" />
@@ -244,7 +244,7 @@ export default function DoctorDashboardPage() {
 
                   <Link
                     href="/instructor/courses"
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
                   >
                     <span className="flex items-center gap-2">
                       <BookOpen className="h-4 w-4 text-slate-600" />
@@ -255,7 +255,7 @@ export default function DoctorDashboardPage() {
 
                   <Link
                     href="/instructor/students"
-                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-brand-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
                   >
                     <span className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-slate-600" />
@@ -266,7 +266,7 @@ export default function DoctorDashboardPage() {
                 </div>
               </div>
 
-              <div className="mt-6 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 border border-slate-200/60 leading-relaxed">
+              <div className="mt-6 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 border border-sanad-silver/60 leading-relaxed">
                 <p className="font-bold text-slate-700 mb-0.5">{t('instr.dash.integrityTitle')}</p>
                 {t('instr.dash.integrityBody')}
               </div>

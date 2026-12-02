@@ -96,7 +96,7 @@ export default function InstructorProjectsPage() {
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.projects.title')}</h1>
+              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.projects.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.projects.subtitle')}
               </p>
@@ -105,7 +105,7 @@ export default function InstructorProjectsPage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/instructor/grading/projects"
-                className="flex items-center gap-1.5 rounded-xl bg-brand-orange px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-orange/90"
+                className="flex items-center gap-1.5 rounded-xl bg-sanad-blue px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-sanad-blue/90"
               >
                 <Award className="h-4 w-4" />
                 {t('instr.projects.gradeCoursework')}
@@ -117,11 +117,11 @@ export default function InstructorProjectsPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Card className="p-4 ring-1 ring-slate-200/80">
               <span className="text-xs font-semibold text-slate-500">{t('instr.projects.totalProjects')}</span>
-              <p className="mt-1 text-2xl font-black text-brand-navy tabular-nums">{stats.total}</p>
+              <p className="mt-1 text-2xl font-black text-sanad-navy tabular-nums">{stats.total}</p>
             </Card>
             <Card className="p-4 ring-1 ring-slate-200/80">
               <span className="text-xs font-semibold text-slate-500">{t('instr.projects.enrolledStudents')}</span>
-              <p className="mt-1 text-2xl font-black text-brand-blue tabular-nums">{stats.activeStudents}</p>
+              <p className="mt-1 text-2xl font-black text-sanad-blue tabular-nums">{stats.activeStudents}</p>
             </Card>
             <Card className="p-4 ring-1 ring-slate-200/80">
               <span className="text-xs font-semibold text-slate-500">{t('instr.projects.totalSubs')}</span>
@@ -129,7 +129,7 @@ export default function InstructorProjectsPage() {
             </Card>
             <Card className="p-4 ring-1 ring-slate-200/80">
               <span className="text-xs font-semibold text-slate-500">{t('instr.projects.pendingEval')}</span>
-              <p className={`mt-1 text-2xl font-black tabular-nums ${stats.pendingEvaluations > 0 ? 'text-brand-orange' : 'text-emerald-600'}`}>
+              <p className={`mt-1 text-2xl font-black tabular-nums ${stats.pendingEvaluations > 0 ? 'text-sanad-orange' : 'text-emerald-600'}`}>
                 {stats.pendingEvaluations}
               </p>
             </Card>
@@ -138,13 +138,13 @@ export default function InstructorProjectsPage() {
           {/* Search and Domain Filters */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder={t('instr.projects.searchPh')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                className="w-full rounded-xl border border-sanad-silver bg-white py-2.5 ps-10 pe-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
               />
             </div>
 
@@ -155,7 +155,7 @@ export default function InstructorProjectsPage() {
                   onClick={() => setDomainFilter('ALL')}
                   className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                     domainFilter === 'ALL'
-                      ? 'bg-brand-navy text-white shadow-sm'
+                      ? 'bg-sanad-navy text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -168,7 +168,7 @@ export default function InstructorProjectsPage() {
                     onClick={() => setDomainFilter(dom)}
                     className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                       domainFilter === dom
-                        ? 'bg-brand-navy text-white shadow-sm'
+                        ? 'bg-sanad-navy text-white shadow-sm'
                         : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -220,8 +220,8 @@ export default function InstructorProjectsPage() {
                   <div>
                     {/* Badges */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                      <span className="flex items-center gap-1.5 rounded-lg bg-brand-navy/5 px-2.5 py-1 text-xs font-bold text-brand-navy">
-                        <Layers className="h-3.5 w-3.5 text-brand-orange" />
+                      <span className="flex items-center gap-1.5 rounded-lg bg-sanad-navy/5 px-2.5 py-1 text-xs font-bold text-sanad-navy">
+                        <Layers className="h-3.5 w-3.5 text-sanad-orange" />
                         {proj.domain || t('instr.projects.soloType')}
                       </span>
                       <Pill tone={proj.type === 'TEAM' ? 'blue' : 'amber'}>
@@ -231,7 +231,7 @@ export default function InstructorProjectsPage() {
 
                     {/* Title & Description */}
                     <div className="mt-4">
-                      <h3 className="text-xl font-extrabold text-brand-navy group-hover:text-brand-orange transition">
+                      <h3 className="text-xl font-extrabold text-sanad-navy group-hover:text-sanad-orange transition">
                         {proj.title}
                       </h3>
                       {proj.description && (
@@ -244,7 +244,7 @@ export default function InstructorProjectsPage() {
                     {/* Metrics Grid */}
                     <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
                       <div>
-                        <span className="block text-base font-black text-brand-navy tabular-nums">
+                        <span className="block text-base font-black text-sanad-navy tabular-nums">
                           {proj.activeStudentsCount}
                         </span>
                         <span className="text-[11px] font-semibold text-slate-500">{t('instr.projects.activeStudents')}</span>
@@ -256,7 +256,7 @@ export default function InstructorProjectsPage() {
                         <span className="text-[11px] font-semibold text-slate-500">{t('instr.projects.submissions')}</span>
                       </div>
                       <div>
-                        <span className={`block text-base font-black tabular-nums ${proj.pendingCount > 0 ? 'text-brand-orange' : 'text-emerald-600'}`}>
+                        <span className={`block text-base font-black tabular-nums ${proj.pendingCount > 0 ? 'text-sanad-orange' : 'text-emerald-600'}`}>
                           {proj.pendingCount}
                         </span>
                         <span className="text-[11px] font-semibold text-slate-500">{t('instr.projects.pending')}</span>
@@ -268,16 +268,16 @@ export default function InstructorProjectsPage() {
                   <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
                     <Link
                       href="/instructor/submissions"
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-brand-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-navy/90"
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sanad-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-sanad-navy/90"
                     >
                       <FileCheck className="h-3.5 w-3.5" />
                       {t('instr.projects.reviewDeliverables')}
                     </Link>
                     <Link
                       href="/instructor/grading/projects"
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-brand-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-sanad-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
                     >
-                      <Award className="h-3.5 w-3.5 text-brand-orange" />
+                      <Award className="h-3.5 w-3.5 text-sanad-orange" />
                       {t('instr.projects.gradeCoursework')}
                     </Link>
                   </div>

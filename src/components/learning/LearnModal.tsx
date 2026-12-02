@@ -1,146 +1,225 @@
-// src/components/learning/LearnModal.tsx
-// Ask a peer to teach me one of their skills in one of their free hours.
-'use client';
-import React, { useEffect, useState } from 'react';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import { X } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { DAY_NAMES, MAX_LEARNERS, hourLabel } from '@/lib/learningUi';
+'use client'
+import React, { useEffect, useState } from 'react'
+import { BookOpen, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Modal } from '@/components/ui/Modal'
+import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { LoadingState } from '@/components/ui/StateDisplay'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { cn } from '@/lib/utils/cn'
 
-type Slot = { dayOfWeek: number; hour: number };
-type Group = { skill: string; dayOfWeek: number; hour: number; taken: number; mine: boolean };
-type Teacher = { teacher: { id: string; name: string; fullName: string | null }; skills: string[]; slots: Slot[]; groups: Group[] };
+const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-export function LearnModal({ teacherId, teacherName, onClose }: { teacherId: string; teacherName: string; onClose: () => void }) {
-  const { t } = useLanguage();
-  const [data, setData] = useState<Teacher | null>(null);
-  const [skill, setSkill] = useState<string>('');
-  const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+interface LearnModalProps {
+  teacherId: string
+  teacherName: string
+  onClose: () => void
+}
+
+interface TeacherSchedule {
+  skills: string[]
+  slots: Array<{ dayOfWeek: number; hour: number }>
+  maxLearners: number
+  groups: Array<{ skill: string; dayOfWeek: number; hour: number; taken: number; mine: boolean }>
+}
+
+export function LearnModal({ teacherId, teacherName, onClose }: LearnModalProps) {
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+  const days = isAr ? DAYS_AR : DAYS_EN
+
+  const [data, setData] = useState<TeacherSchedule | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [selectedSkill, setSelectedSkill] = useState('')
+  const [selectedSlot, setSelectedSlot] = useState<{ dayOfWeek: number; hour: number } | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch(`/api/learning/teachers/${teacherId}`, { cache: 'no-store' });
-        const json = await res.json();
-        if (res.ok) {
-          setData(json);
-          setSkill(json.skills?.[0] || '');
-        } else setError(json.error || t('learn.loadFail'));
-      } catch {
-        setError(t('learn.serverFail'));
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [teacherId, t]);
+    setLoading(true)
+    fetch(`/api/learning/teachers/${teacherId}`, { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          setData(d)
+          if (Array.isArray(d.skills) && d.skills.length > 0) {
+            setSelectedSkill(d.skills[0])
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [teacherId])
 
-  const seatInfo = (day: number, hour: number) => data?.groups.find((g) => g.skill === skill && g.dayOfWeek === day && g.hour === hour);
-
-  const book = async (day: number, hour: number) => {
-    setError(null);
-    setSending(true);
+  const submitRequest = async () => {
+    if (!selectedSkill || !selectedSlot) return
+    setSubmitting(true)
+    setError('')
+    setSuccess('')
     try {
       const res = await fetch('/api/learning/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherId, skill, dayOfWeek: day, hour }),
-      });
-      const json = await res.json();
-      if (!res.ok) setError(json.error || t('learn.sendFail'));
-      else setDone(true);
+        credentials: 'include',
+        body: JSON.stringify({
+          teacherId,
+          skill: selectedSkill,
+          dayOfWeek: selectedSlot.dayOfWeek,
+          hour: selectedSlot.hour,
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(json.error || (isAr ? 'تعذر إرسال طلب التعلم.' : 'Could not send request.'))
+        return
+      }
+      setSuccess(
+        isAr
+          ? 'تم إرسال طلب التعلم بنجاح! ستظهر الجلسة في صندوق تبادل المهارات.'
+          : 'Learning request sent! Track it from your Skill Exchange inbox.'
+      )
     } catch {
-      setError(t('learn.serverFail'));
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setSending(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-0 md:p-4" onClick={onClose}>
-      <div className="bg-white w-full md:max-w-lg rounded-t-3xl md:rounded-3xl p-5 md:p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-extrabold text-text-primary">{t('learn.askFrom')} {teacherName}</h3>
-          <button onClick={onClose} className="p-2 text-text-muted hover:bg-gray-100 rounded-full" aria-label={t('learn.close')}><X size={18} /></button>
-        </div>
+    <Modal
+      open
+      onClose={onClose}
+      title={isAr ? `طلب تعلم مهارة من ${teacherName}` : `Request Skill Session with ${teacherName}`}
+      subtitle={
+        isAr
+          ? 'اختر المهارة والموعد المناسب من جدول تفرغ زميلك.'
+          : 'Pick a skill and available weekly slot.'
+      }
+      icon={<BookOpen size={20} />}
+      footer={
+        !loading &&
+        data &&
+        data.skills.length > 0 &&
+        data.slots.length > 0 && !success ? (
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!selectedSkill || !selectedSlot}
+              isLoading={submitting}
+              onClick={submitRequest}
+            >
+              {isAr ? 'إرسال طلب التعلم' : 'Send Learning Request'}
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" onClick={onClose}>
+            {isAr ? 'إغلاق' : 'Close'}
+          </Button>
+        )
+      }
+    >
+      {loading ? (
+        <LoadingState label={isAr ? 'جارٍ تحميل المواعيد...' : 'Loading schedule...'} />
+      ) : !data || data.skills.length === 0 ? (
+        <p className="text-sm text-text-muted text-center py-8">
+          {isAr ? 'لم يضف هذا الزميل مهارات متاحة للتبادل بعد.' : 'No skills listed yet.'}
+        </p>
+      ) : data.slots.length === 0 ? (
+        <p className="text-sm text-text-muted text-center py-8">
+          {isAr
+            ? 'لم يحدّد هذا الزميل أوقات تفرغ أسبوعية بعد.'
+            : 'This peer has not configured available hours yet.'}
+        </p>
+      ) : (
+        <div className="space-y-5">
+          {error && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-center gap-2">
+              <AlertCircle size={15} />
+              <span>{error}</span>
+            </div>
+          )}
+          {success && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-700 flex items-center gap-2">
+              <CheckCircle2 size={15} />
+              <span>{success}</span>
+            </div>
+          )}
 
-        {loading && <p className="text-sm text-text-muted">{t('learn.loading')}</p>}
-
-        {!loading && done && (
-          <div className="text-center py-6">
-            <p className="font-bold text-green-700 mb-2">{t('learn.sent')}</p>
-            <p className="text-sm text-text-muted mb-4">{t('learn.sentSub')}</p>
-            <Button variant="primary" onClick={onClose}>{t('learn.ok')}</Button>
-          </div>
-        )}
-
-        {!loading && !done && !data && error && (
-          <p className="text-sm text-red-600 font-semibold">{error}</p>
-        )}
-
-        {!loading && !done && data && (
-          <div className="space-y-5">
-            {data.skills.length === 0 ? (
-              <p className="text-sm text-text-muted">{t('learn.noSkills')}</p>
-            ) : (
-              <>
-                <div>
-                  <p className="text-xs font-bold text-text-muted uppercase mb-2">{t('learn.skill')}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {data.skills.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => setSkill(s)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${skill === s ? 'bg-brand-orange text-white border-brand-orange' : 'border-gray-200 text-text-body'}`}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold text-text-muted uppercase mb-2">{t('learn.pickSlot')}</p>
-                  {data.slots.length === 0 ? (
-                    <p className="text-sm text-text-muted">{t('learn.noSlots')}</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {Array.from(new Set(data.slots.map((s) => s.dayOfWeek))).map((day) => (
-                        <div key={day}>
-                          <p className="text-sm font-bold text-text-primary mb-1">{DAY_NAMES[day]}</p>
-                          <div className="flex flex-wrap gap-2">
-                            {data.slots.filter((s) => s.dayOfWeek === day).map((s) => {
-                              const g = seatInfo(s.dayOfWeek, s.hour);
-                              const full = !!g && g.taken >= MAX_LEARNERS;
-                              const booked = !!g && g.mine;
-                              return (
-                                <button
-                                  key={`${day}-${s.hour}`}
-                                  disabled={sending || full || booked || !skill}
-                                  onClick={() => book(day, s.hour)}
-                                  className="px-3 py-1.5 rounded-xl text-xs font-bold border border-gray-200 disabled:opacity-40 hover:border-brand-orange"
-                                >
-                                  {hourLabel(s.hour)}
-                                  {g && <span className="ms-1 text-text-muted">({g.taken}/{MAX_LEARNERS})</span>}
-                                  {booked && <span className="ms-1 text-green-600">· {t('learn.booked')}</span>}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+          <div>
+            <p className="text-xs font-bold text-sanad-navy mb-2">
+              {isAr ? '١. اختر المهارة:' : '1. Choose a skill:'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {data.skills.map((sk) => (
+                <button
+                  key={sk}
+                  type="button"
+                  onClick={() => setSelectedSkill(sk)}
+                  className={cn(
+                    'rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all',
+                    selectedSkill === sk
+                      ? 'border-sanad-blue bg-sanad-blue text-white'
+                      : 'border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue/50'
                   )}
-                </div>
-                <p className="text-[11px] text-text-muted">{t('learn.maxNote')}</p>
-              </>
-            )}
-            {error && <p className="text-xs text-red-600 font-semibold">{error}</p>}
+                >
+                  {sk}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-      </div>
-    </div>
-  );
+
+          <div>
+            <p className="text-xs font-bold text-sanad-navy mb-2">
+              {isAr ? '٢. اختر موعدًا متاحًا:' : '2. Choose an available time:'}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {data.slots.map((slot) => {
+                const group = data.groups.find(
+                  (g) =>
+                    g.skill === selectedSkill &&
+                    g.dayOfWeek === slot.dayOfWeek &&
+                    g.hour === slot.hour
+                )
+                const isSelected =
+                  selectedSlot?.dayOfWeek === slot.dayOfWeek && selectedSlot?.hour === slot.hour
+                const isFull = group ? group.taken >= data.maxLearners : false
+                return (
+                  <button
+                    key={`${slot.dayOfWeek}-${slot.hour}`}
+                    type="button"
+                    disabled={isFull || group?.mine}
+                    onClick={() => setSelectedSlot(slot)}
+                    className={cn(
+                      'rounded-xl border px-3.5 py-2.5 text-start flex items-center justify-between transition-all text-xs',
+                      isSelected
+                        ? 'border-sanad-blue bg-sanad-blue-soft text-sanad-navy ring-2 ring-sanad-blue/20'
+                        : 'border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue/40',
+                      (isFull || group?.mine) && 'opacity-50 cursor-not-allowed'
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <Clock size={14} className="text-sanad-blue" />
+                      {days[slot.dayOfWeek]} — {slot.hour}:00
+                    </span>
+                    {group?.mine ? (
+                      <Badge variant="emerald">{isAr ? 'مسجل' : 'Joined'}</Badge>
+                    ) : group ? (
+                      <Badge variant="silver">
+                        {group.taken}/{data.maxLearners}
+                      </Badge>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
 }

@@ -1,257 +1,193 @@
-// src/app/auth/verify/page.tsx
-'use client';
-import React, { useState, useEffect, Suspense, useRef } from 'react';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import Image from 'next/image';
-import { ShieldCheck, ArrowRight, RotateCw, CheckCircle2, AlertCircle, Mail } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+'use client'
+import React, { Suspense, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Mail, KeyRound, AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react'
+import { AuthSplitShell } from '@/components/auth/AuthSplitShell'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { useLanguage } from '@/lib/context/LanguageContext'
 
-function VerifyForm() {
-  const { t } = useLanguage();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialEmail = searchParams.get('email') || '';
+function VerifyFormContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
 
-  const [email, setEmail] = useState(initialEmail);
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [countdown, setCountdown] = useState(60);
-  const [canResend, setCanResend] = useState(false);
-
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [email, setEmail] = useState(searchParams.get('email') || '')
+  const [otp, setOtp] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
 
   useEffect(() => {
-    if (countdown > 0 && !canResend) {
-      const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (countdown === 0) {
-      setCanResend(true);
+    const qEmail = searchParams.get('email')
+    if (qEmail) setEmail(qEmail)
+  }, [searchParams])
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    if (!email.trim() || !otp.trim()) {
+      setError(isAr ? 'أدخل البريد الإلكتروني وكود التفعيل.' : 'Enter your email and verification code.')
+      return
     }
-  }, [countdown, canResend]);
-
-  const handleChange = (val: string, index: number) => {
-    const clean = val.replace(/[^0-9]/g, '');
-    const newOtp = [...otp];
-    newOtp[index] = clean.slice(-1);
-    setOtp(newOtp);
-
-    // Auto-advance
-    if (clean && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
-    if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/[^0-9]/g, '').slice(0, 6);
-    if (!pasted) return;
-
-    const newOtp = [...otp];
-    for (let i = 0; i < 6; i++) {
-      newOtp[i] = pasted[i] || '';
-    }
-    setOtp(newOtp);
-    const lastFilled = Math.min(pasted.length, 5);
-    inputRefs.current[lastFilled]?.focus();
-  };
-
-  const fullOtp = otp.join('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-
-    if (!email) {
-      setError(t('verify.pickEmail'));
-      return;
-    }
-
-    if (fullOtp.length !== 6) {
-      setError(t('verify.fullCode'));
-      return;
-    }
-
-    setLoading(true);
-
+    setLoading(true)
     try {
       const res = await fetch('/api/auth/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.toLowerCase().trim(), otp: fullOtp }),
-      });
-
-      const data = await res.json();
-
+        body: JSON.stringify({ email: email.trim(), otp: otp.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || t('verify.failed'));
-        return;
+        setError(data.error || (isAr ? 'تعذر تفعيل الحساب، راجع الكود.' : 'Verification failed.'))
+        return
       }
-
-      setSuccess(t('verify.successRedirect'));
-      setTimeout(() => {
-        router.push('/auth/login?verified=true');
-      }, 1500);
+      router.replace('/auth/login?verified=1')
     } catch {
-      setError(t('verify.serverError'));
+      setError(isAr ? 'تعذر الاتصال بالخادم، حاول مجددًا.' : 'Network error, please try again.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const handleResend = async () => {
-    if (!email || !canResend || resending) return;
-    setError('');
-    setSuccess('');
-    setResending(true);
-
+    if (!email.trim() || cooldown > 0) return
+    setError('')
+    setInfo('')
+    setResending(true)
     try {
       const res = await fetch('/api/auth/resend-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.toLowerCase().trim() }),
-      });
-
-      const data = await res.json();
-
+        body: JSON.stringify({ email: email.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || t('verify.resendFailed'));
-        return;
+        setError(data.error || (isAr ? 'تعذر إعادة إرسال الكود.' : 'Could not resend code.'))
+        return
       }
-
-      setSuccess(t('verify.resendOk'));
-      setCanResend(false);
-      setCountdown(60);
-      setOtp(['', '', '', '', '', '']);
-      inputRefs.current[0]?.focus();
+      setInfo(
+        data.message ||
+          (isAr
+            ? 'إذا كانت البيانات صحيحة، سيصل كود تفعيل جديد إلى بريدك.'
+            : 'If eligible, a new verification code has been sent.')
+      )
+      setCooldown(60)
     } catch {
-      setError(t('verify.sendFailed'));
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setResending(false);
+      setResending(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-navy via-brand-blue to-brand-navy flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden p-8">
-        <div className="text-center mb-6">
-          <div className="w-16 h-16 bg-brand-orange/10 text-brand-orange rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <ShieldCheck size={36} />
-          </div>
-          <h1 className="text-2xl font-black text-text-primary mb-2">{t('verify.title')}</h1>
-          <p className="text-sm text-text-muted leading-relaxed">
-            {t('verify.sentTo')}
-          </p>
-          <div className="inline-flex items-center gap-2 bg-blue-50 text-brand-blue px-3 py-1.5 rounded-full text-xs font-semibold mt-2 dir-ltr">
-            <Mail size={14} />
-            <span>{email || t('verify.yourEmail')}</span>
-          </div>
+    <AuthSplitShell
+      title={isAr ? 'تفعيل الحساب الجامعي' : 'Verify Your Account'}
+      subtitle={
+        isAr
+          ? 'أدخل كود التفعيل المكوّن من 6 أرقام المرسل إلى بريدك الجامعي.'
+          : 'Enter the 6-digit verification code sent to your university email.'
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm text-rose-800"
+        >
+          <AlertCircle size={18} className="shrink-0 mt-0.5 text-rose-600" />
+          <span>{error}</span>
         </div>
+      )}
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 p-3.5 rounded-xl text-sm mb-5 flex items-start gap-2.5">
-            <AlertCircle size={18} className="flex-shrink-0 mt-0.5 text-red-500" />
-            <p className="font-medium text-xs sm:text-sm">{error}</p>
-          </div>
-        )}
+      {info && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800">
+          <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-emerald-600" />
+          <span>{info}</span>
+        </div>
+      )}
 
-        {success && (
-          <div className="bg-green-50 border border-green-200 text-green-700 p-3.5 rounded-xl text-sm mb-5 flex items-start gap-2.5">
-            <CheckCircle2 size={18} className="flex-shrink-0 mt-0.5 text-green-500" />
-            <p className="font-medium text-xs sm:text-sm">{success}</p>
-          </div>
-        )}
+      <form onSubmit={handleVerify} className="space-y-4">
+        <Input
+          type="email"
+          dir="ltr"
+          required
+          label={isAr ? 'البريد الجامعي' : 'University Email'}
+          placeholder="student@fa-hists.edu.eg"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          leftIcon={<Mail size={16} />}
+        />
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {!initialEmail && (
-            <div>
-              <label className="block text-xs font-bold text-text-primary mb-1.5">{t('verify.email')}</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('login.emailPh')}
-                required
-                className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-orange focus:outline-none"
-              />
-            </div>
-          )}
+        <Input
+          type="text"
+          dir="ltr"
+          inputMode="numeric"
+          maxLength={6}
+          required
+          label={isAr ? 'كود التفعيل (6 أرقام)' : 'Verification Code (6 digits)'}
+          placeholder="000000"
+          value={otp}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          leftIcon={<KeyRound size={16} />}
+          className="tracking-[0.35em] font-mono font-bold text-center text-base"
+        />
 
-          <div>
-            <label className="block text-xs font-bold text-text-primary mb-2 text-center">{t('verify.enterCode')}</label>
-            <div dir="ltr" className="flex justify-between gap-2" onPaste={handlePaste}>
-              {otp.map((digit, i) => (
-                <input
-                  key={i}
-                  ref={(el) => {
-                    inputRefs.current[i] = el;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleChange(e.target.value, i)}
-                  onKeyDown={(e) => handleKeyDown(e, i)}
-                  className="w-12 h-14 text-center text-2xl font-black rounded-xl border border-gray-300 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/30 outline-none transition-all shadow-sm bg-gray-50 text-text-primary"
-                />
-              ))}
-            </div>
-          </div>
+        <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+          {isAr ? 'تأكيد وتفعيل الحساب' : 'Verify Account'}
+        </Button>
+      </form>
 
-          <Button
-            type="submit"
-            variant="primary"
-            fullWidth
-            size="lg"
-            isLoading={loading}
-            disabled={loading || fullOtp.length !== 6}
-            className="rounded-xl h-12 font-bold text-base shadow-md"
-          >
-            {t('verify.confirm')} <ArrowRight size={18} className="ms-2" />
-          </Button>
+      <div className="mt-5 pt-4 border-t border-sanad-silver/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={resending || cooldown > 0 || !email.trim()}
+          className="inline-flex items-center gap-1.5 font-semibold text-sanad-blue hover:text-sanad-navy disabled:opacity-50"
+        >
+          <RefreshCw size={14} className={resending ? 'animate-spin' : ''} />
+          <span>
+            {cooldown > 0
+              ? isAr
+                ? `إعادة الإرسال بعد ${cooldown} ث`
+                : `Resend in ${cooldown}s`
+              : isAr
+                ? 'إعادة إرسال كود التفعيل'
+                : 'Resend verification code'}
+          </span>
+        </button>
 
-          <div className="flex items-center justify-between text-xs pt-2">
-            <span className="text-text-muted">{t('verify.noCode')}</span>
-            <button
-              type="button"
-              onClick={handleResend}
-              disabled={!canResend || resending}
-              className={`flex items-center gap-1 font-bold transition-colors ${
-                canResend ? 'text-brand-orange hover:underline cursor-pointer' : 'text-gray-400 cursor-not-allowed'
-              }`}
-            >
-              <RotateCw size={13} className={resending ? 'animate-spin' : ''} />
-              {canResend ? t('verify.resendCode') : `${t('verify.resendIn')} (${countdown}s)`}
-            </button>
-          </div>
-
-          <div className="text-center pt-2 border-t border-gray-100">
-            <Link href="/auth/login" className="text-xs text-text-muted hover:text-brand-orange transition-colors">
-              {t('forgot.back')}
-            </Link>
-          </div>
-        </form>
+        <Link
+          href="/auth/login"
+          className="font-semibold text-text-muted hover:text-sanad-navy transition-colors"
+        >
+          {isAr ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
+        </Link>
       </div>
-    </div>
-  );
+    </AuthSplitShell>
+  )
 }
 
 export default function VerifyPage() {
-  const { t } = useLanguage();
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white">{t('verify.loading')}</div>}>
-      <VerifyForm />
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-sanad-bg flex items-center justify-center">
+          <div className="h-10 w-10 rounded-2xl bg-sanad-blue-soft animate-pulse" />
+        </div>
+      }
+    >
+      <VerifyFormContent />
     </Suspense>
-  );
+  )
 }

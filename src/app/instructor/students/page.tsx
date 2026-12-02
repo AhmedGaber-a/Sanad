@@ -90,14 +90,14 @@ function StudentListContent() {
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.students.title')}</h1>
+              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.students.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.students.subtitle')}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="rounded-xl bg-brand-navy/10 px-3.5 py-1.5 text-xs font-bold text-brand-navy">
+              <span className="rounded-xl bg-sanad-navy/10 px-3.5 py-1.5 text-xs font-bold text-sanad-navy">
                 {t('instr.students.totalBadge')} {students.length}
               </span>
             </div>
@@ -106,13 +106,13 @@ function StudentListContent() {
           {/* Search & Year Filters */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder={t('instr.students.searchPh')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                className="w-full rounded-xl border border-sanad-silver bg-white py-2.5 ps-10 pe-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
               />
             </div>
 
@@ -122,7 +122,7 @@ function StudentListContent() {
                 onClick={() => setSelectedYear('ALL')}
                 className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                   selectedYear === 'ALL'
-                    ? 'bg-brand-navy text-white shadow-sm'
+                    ? 'bg-sanad-navy text-white shadow-sm'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -135,7 +135,7 @@ function StudentListContent() {
                   onClick={() => setSelectedYear(year)}
                   className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                     selectedYear === year
-                      ? 'bg-brand-navy text-white shadow-sm'
+                      ? 'bg-sanad-navy text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -187,7 +187,7 @@ function StudentListContent() {
                         <div className="flex min-w-0 items-center gap-3">
                           <Avatar name={displayName} size="md" />
                           <div className="min-w-0">
-                            <p className="truncate font-extrabold text-brand-navy text-base">{displayName}</p>
+                            <p className="truncate font-extrabold text-sanad-navy text-base">{displayName}</p>
                             <p className="truncate text-xs font-semibold text-slate-500">
                               {s.college}
                               {s.academicYear ? ` · ${lang === 'ar' ? (YEAR_NAMES[s.academicYear] || `الفرقة ${s.academicYear}`) : `${t('instr.students.yearPrefix')} ${s.academicYear}`}` : ''}
@@ -200,10 +200,10 @@ function StudentListContent() {
                       </div>
 
                       {/* Student number (رقم الطالب) */}
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-brand-navy/15 bg-brand-navy/5 px-3 py-2">
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-sanad-navy/15 bg-sanad-navy/5 px-3 py-2">
                         <span className="text-xs font-bold text-slate-500">{t('instr.students.studentId')}</span>
                         {s.universityId ? (
-                          <span className="font-mono text-sm font-black tracking-wider text-brand-navy tabular-nums select-all" dir="ltr">
+                          <span className="font-mono text-sm font-black tracking-wider text-sanad-navy tabular-nums select-all" dir="ltr">
                             {s.universityId}
                           </span>
                         ) : (
@@ -213,14 +213,14 @@ function StudentListContent() {
 
                       {/* Academic Specialty */}
                       <div className="mt-3 text-xs text-slate-600 flex items-center gap-1.5">
-                        <GraduationCap className="h-3.5 w-3.5 text-brand-orange shrink-0" />
+                        <GraduationCap className="h-3.5 w-3.5 text-sanad-orange shrink-0" />
                         <span className="truncate">{s.specialty}</span>
                       </div>
 
                       {/* Performance Summary */}
                       <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-xs">
                         <div>
-                          <span className="block font-black text-brand-navy tabular-nums text-sm">
+                          <span className="block font-black text-sanad-navy tabular-nums text-sm">
                             {completedProjectsCount}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500">{t('instr.students.completedProjects')}</span>

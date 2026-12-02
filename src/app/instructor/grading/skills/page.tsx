@@ -74,7 +74,7 @@ function ExamBonus({ skill, exam, grade }: { skill: string; exam: ExamResult; gr
       </div>
       {grade !== null && (
         <p className="mt-2 text-xs text-slate-600">
-          {t('instr.grading.gradeApproved')} <span className="font-bold text-brand-navy tabular-nums">{grade}</span> {t('instr.grading.outOf10')} {t('instr.grading.bonusPending')}
+          {t('instr.grading.gradeApproved')} <span className="font-bold text-sanad-navy tabular-nums">{grade}</span> {t('instr.grading.outOf10')} {t('instr.grading.bonusPending')}
         </p>
       )}
     </div>
@@ -210,7 +210,7 @@ export default function DoctorSkillsGradingPage() {
       {gate ?? (
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-1.5 p-4 border border-blue-100 bg-blue-50/50">
-            <p className="text-xs font-bold text-brand-navy">{t('instr.grading.policyTitle')}</p>
+            <p className="text-xs font-bold text-sanad-navy">{t('instr.grading.policyTitle')}</p>
             <p className="text-xs text-slate-600 leading-relaxed">
               {t('instr.grading.policyBody')}
             </p>
@@ -245,7 +245,7 @@ export default function DoctorSkillsGradingPage() {
                 <Card key={swap.id} className="flex flex-col gap-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-bold text-brand-navy">
+                      <p className="font-bold text-sanad-navy">
                         {studentName(swap.from)} <span className="text-slate-400">⇄</span> {studentName(swap.to)}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">

@@ -100,9 +100,79 @@ export async function GET(req: NextRequest) {
       })),
     };
 
-    return NextResponse.json(responseData, {
-      headers: { 'Cache-Control': 'private, no-store' },
-    });
+    let enrolledCourses: Array<{
+      id: string
+      offeringId: string
+      courseName: string
+      courseNameEn: string | null
+      courseCode: string | null
+      department: string
+      facultyName: string | null
+      instructorName: string | null
+      academicYear: number
+      term: number
+      groupName: string
+      yearCalendar: string | null
+      credits: number | null
+      isOfficial: boolean
+      projectsCount: number
+      projects: Array<{ id: string; slug: string; title: string; type: string }>
+    }> = []
+
+    try {
+      if (typeof prisma.academicEnrollment?.findMany === 'function') {
+        const enrollments = await prisma.academicEnrollment.findMany({
+          where: { studentId: authUser.id, status: 'ENROLLED' },
+          include: {
+            offering: {
+              include: {
+                course: { include: { faculty: true } },
+                instructor: { select: { id: true, name: true, fullName: true } },
+                projects: {
+                  where: { isPublished: true },
+                  select: { id: true, slug: true, title: true, type: true },
+                },
+              },
+            },
+          },
+          orderBy: [{ offering: { academicYear: 'asc' } }, { offering: { term: 'asc' } }],
+        })
+
+        enrolledCourses = (enrollments || [])
+          .filter((e) => e?.offering && e.offering.course)
+          .map((e) => {
+            const off = e.offering
+            const course = off.course
+            return {
+              id: e.id,
+              offeringId: off.id,
+              courseName: course.nameAr,
+              courseNameEn: course.nameEn || null,
+              courseCode: course.code || null,
+              department: off.department || course.department || '',
+              facultyName: course.faculty?.nameAr || null,
+              instructorName: off.instructor?.fullName || off.instructor?.name || null,
+              academicYear: off.academicYear,
+              term: off.term,
+              groupName: off.groupName || 'عام',
+              yearCalendar: off.yearCalendar || null,
+              credits: course.credits ?? null,
+              isOfficial: Boolean(e.isOfficial),
+              projectsCount: off.projects?.length || 0,
+              projects: off.projects || [],
+            }
+          })
+      }
+    } catch {
+      enrolledCourses = []
+    }
+
+    return NextResponse.json(
+      { ...responseData, enrolledCourses },
+      {
+        headers: { 'Cache-Control': 'private, no-store' },
+      }
+    );
   } catch (error) {
     console.error('Fetch profile error:', error);
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });

@@ -103,9 +103,9 @@ export default function InstructorNotificationsPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.notif.title')}</h1>
+                <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.notif.title')}</h1>
                 {unreadCount > 0 && (
-                  <span className="rounded-full bg-brand-orange px-2.5 py-0.5 text-xs font-black text-white">
+                  <span className="rounded-full bg-sanad-blue px-2.5 py-0.5 text-xs font-black text-white">
                     {unreadCount} {t('instr.notif.unread')}
                   </span>
                 )}
@@ -145,7 +145,7 @@ export default function InstructorNotificationsPage() {
               type="button"
               onClick={() => setActiveTab('all')}
               className={`rounded-lg px-4 py-2 transition ${
-                activeTab === 'all' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
+                activeTab === 'all' ? 'bg-white text-sanad-navy shadow-sm' : 'text-slate-600 hover:text-sanad-navy'
               }`}
             >
               {t('instr.notif.allTab')} ({notifications.length})
@@ -154,7 +154,7 @@ export default function InstructorNotificationsPage() {
               type="button"
               onClick={() => setActiveTab('practical')}
               className={`rounded-lg px-4 py-2 transition ${
-                activeTab === 'practical' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
+                activeTab === 'practical' ? 'bg-white text-sanad-navy shadow-sm' : 'text-slate-600 hover:text-sanad-navy'
               }`}
             >
               {t('instr.notif.practicalTab')}
@@ -163,7 +163,7 @@ export default function InstructorNotificationsPage() {
               type="button"
               onClick={() => setActiveTab('peers')}
               className={`rounded-lg px-4 py-2 transition ${
-                activeTab === 'peers' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
+                activeTab === 'peers' ? 'bg-white text-sanad-navy shadow-sm' : 'text-slate-600 hover:text-sanad-navy'
               }`}
             >
               {t('instr.notif.peersTab')}
@@ -172,7 +172,7 @@ export default function InstructorNotificationsPage() {
               type="button"
               onClick={() => setActiveTab('community')}
               className={`rounded-lg px-4 py-2 transition ${
-                activeTab === 'community' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
+                activeTab === 'community' ? 'bg-white text-sanad-navy shadow-sm' : 'text-slate-600 hover:text-sanad-navy'
               }`}
             >
               {t('instr.notif.communityTab')}
@@ -208,22 +208,22 @@ export default function InstructorNotificationsPage() {
                 <Card
                   key={item.id}
                   className={`flex items-start justify-between gap-4 p-5 transition ring-1 ${
-                    item.unread ? 'bg-orange-50/40 ring-brand-orange/30' : 'bg-white ring-slate-200/80 hover:shadow-sm'
+                    item.unread ? 'bg-orange-50/40 ring-sanad-blue/25' : 'bg-white ring-slate-200/80 hover:shadow-sm'
                   }`}
                 >
                   <div className="flex items-start gap-3.5">
                     <div
                       className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                        item.unread ? 'bg-brand-orange text-white' : 'bg-slate-100 text-slate-500'
+                        item.unread ? 'bg-sanad-blue text-white' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       <Bell className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="font-extrabold text-brand-navy text-sm md:text-base">{item.title}</p>
+                        <p className="font-extrabold text-sanad-navy text-sm md:text-base">{item.title}</p>
                         {item.unread && (
-                          <span className="h-2 w-2 rounded-full bg-brand-orange" />
+                          <span className="h-2 w-2 rounded-full bg-sanad-blue" />
                         )}
                       </div>
                       <p className="mt-1 text-xs text-slate-600 leading-relaxed">{item.message}</p>
@@ -238,7 +238,7 @@ export default function InstructorNotificationsPage() {
                         {item.link && (
                           <Link
                             href={item.link.startsWith('/instructor') ? item.link : `/instructor${item.link}`}
-                            className="flex items-center gap-1 font-bold text-brand-orange hover:underline"
+                            className="flex items-center gap-1 font-bold text-sanad-orange hover:underline"
                           >
                             {t('instr.notif.openLink')}
                             <ExternalLink className="h-3 w-3" />

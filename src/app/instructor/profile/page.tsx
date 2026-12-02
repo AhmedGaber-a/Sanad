@@ -91,7 +91,7 @@ export default function InstructorProfilePage() {
         <div className="flex flex-col gap-6">
           {/* Header */}
           <div>
-            <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.profile.title')}</h1>
+            <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.profile.title')}</h1>
             <p className="mt-1 text-sm text-slate-500">
               {t('instr.profile.subtitle')}
             </p>
@@ -108,10 +108,10 @@ export default function InstructorProfilePage() {
               <Card className="p-6 lg:col-span-1 flex flex-col justify-between">
                 <div>
                   <div className="flex flex-col items-center text-center pb-6 border-b border-slate-100">
-                    <span className="grid h-20 w-20 place-items-center rounded-3xl bg-brand-orange text-2xl font-black text-white shadow-lg mb-4">
+                    <span className="grid h-20 w-20 place-items-center rounded-3xl bg-sanad-blue text-2xl font-black text-white shadow-lg mb-4">
                       {profile.name.slice(0, 2)}
                     </span>
-                    <h2 className="text-xl font-extrabold text-brand-navy">{profile.fullName || profile.name}</h2>
+                    <h2 className="font-kufi text-xl font-extrabold text-sanad-navy">{profile.fullName || profile.name}</h2>
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       {t('instr.profile.verifiedBadge')}
@@ -120,28 +120,28 @@ export default function InstructorProfilePage() {
 
                   <div className="mt-6 space-y-3.5 text-xs">
                     <div className="flex items-center gap-2.5 text-slate-600">
-                      <Mail className="h-4 w-4 text-brand-orange shrink-0" />
+                      <Mail className="h-4 w-4 text-sanad-orange shrink-0" />
                       <span className="font-semibold text-slate-700 dir-ltr">{profile.email}</span>
                     </div>
                     <div className="flex items-center gap-2.5 text-slate-600">
-                      <GraduationCap className="h-4 w-4 text-brand-orange shrink-0" />
+                      <GraduationCap className="h-4 w-4 text-sanad-orange shrink-0" />
                       <span>{profile.college}</span>
                     </div>
                     <div className="flex items-center gap-2.5 text-slate-600">
-                      <BookOpen className="h-4 w-4 text-brand-orange shrink-0" />
+                      <BookOpen className="h-4 w-4 text-sanad-orange shrink-0" />
                       <span>{t('instr.profile.specialty')}: {profile.specialty}</span>
                     </div>
                   </div>
 
                   <div className="mt-6 grid grid-cols-2 gap-3 pt-6 border-t border-slate-100 text-center">
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <span className="block text-2xl font-black text-brand-navy tabular-nums">
+                      <span className="block text-2xl font-black text-sanad-navy tabular-nums">
                         {profile.assignedCoursesCount}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-500">{t('instr.profile.assignedCourses')}</span>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <span className="block text-2xl font-black text-brand-navy tabular-nums">
+                      <span className="block text-2xl font-black text-sanad-navy tabular-nums">
                         {profile.studentsUnderCareCount}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-500">{t('instr.profile.studentsUnder')}</span>
@@ -152,7 +152,7 @@ export default function InstructorProfilePage() {
                 <div className="mt-6 pt-4 border-t border-slate-100">
                   <Link
                     href={`/auth/change-password?email=${encodeURIComponent(profile.email)}`}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-sanad-silver bg-white p-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
                   >
                     <Lock className="h-3.5 w-3.5 text-slate-400" />
                     {t('instr.profile.changePassword')}
@@ -162,7 +162,7 @@ export default function InstructorProfilePage() {
 
               {/* Right Column: Editable Profile Details */}
               <Card className="p-6 lg:col-span-2">
-                <h3 className="text-lg font-extrabold text-brand-navy mb-4">{t('instr.profile.accountSettings')}</h3>
+                <h3 className="text-lg font-extrabold text-sanad-navy mb-4">{t('instr.profile.accountSettings')}</h3>
 
                 {successMsg && (
                   <div className="mb-4 flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800">
@@ -187,7 +187,7 @@ export default function InstructorProfilePage() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
-                      className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 transition"
+                      className="w-full rounded-xl border border-sanad-silver bg-white p-3 text-sm text-slate-800 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 transition"
                     />
                   </div>
 
@@ -199,7 +199,7 @@ export default function InstructorProfilePage() {
                       type="text"
                       value={profile.email}
                       disabled
-                      className="w-full rounded-xl border border-slate-200 bg-slate-100 p-3 text-sm text-slate-500 font-mono cursor-not-allowed"
+                      className="w-full rounded-xl border border-sanad-silver bg-slate-100 p-3 text-sm text-slate-500 font-mono cursor-not-allowed"
                     />
                     <p className="mt-1 text-[11px] text-slate-400">
                       {t('instr.profile.passwordNote')}
@@ -215,7 +215,7 @@ export default function InstructorProfilePage() {
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       placeholder={t('instr.profile.bioPh')}
-                      className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 transition resize-none"
+                      className="w-full rounded-xl border border-sanad-silver bg-white p-3 text-sm text-slate-800 outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 transition resize-none"
                     />
                   </div>
 
@@ -223,7 +223,7 @@ export default function InstructorProfilePage() {
                     <button
                       type="submit"
                       disabled={saving}
-                      className="flex items-center gap-2 rounded-xl bg-brand-orange px-6 py-2.5 text-sm font-bold text-white shadow transition hover:bg-brand-orange/90 disabled:opacity-50"
+                      className="flex items-center gap-2 rounded-xl bg-sanad-blue px-6 py-2.5 text-sm font-bold text-white shadow transition hover:bg-sanad-blue/90 disabled:opacity-50"
                     >
                       <Save className="h-4 w-4" />
                       {saving ? t('instr.profile.saving') : t('instr.profile.saveBtn')}

@@ -1,5 +1,4 @@
 // src/components/layout/YearReminderBanner.tsx
-// Shown to students who have not set their academic year yet. It cannot be closed until the year is set.
 'use client';
 import React from 'react';
 import { useLanguage } from '@/lib/context/LanguageContext';
@@ -15,12 +14,11 @@ export function YearReminderBanner() {
   return (
     <Link
       href="/profile#year"
-      className="flex items-center justify-center gap-2 bg-brand-orange text-white text-sm font-bold px-4 py-2.5 hover:brightness-110"
-      dir="rtl"
+      className="flex items-center justify-center gap-2 bg-sanad-orange text-white text-xs sm:text-sm font-bold px-4 py-2.5 hover:bg-sanad-orange-dark transition-colors"
     >
-      <GraduationCap size={18} />
+      <GraduationCap size={17} />
       <span>{t('year.bannerText')}</span>
-      <ArrowLeft size={16} />
+      <ArrowLeft size={15} className="ltr:rotate-180" />
     </Link>
   );
 }

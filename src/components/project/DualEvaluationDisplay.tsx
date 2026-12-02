@@ -1,223 +1,313 @@
-// src/components/project/DualEvaluationDisplay.tsx
-/**
- * DualEvaluationDisplay Component (Section 6 & 11)
- *
- * Renders the two strictly independent evaluation systems:
- *  1. Academic Evaluation — Course Instructor (Max 20 points, educational concepts)
- *  2. Professional Evaluation — Elite Synergy Company (Practical solution quality, real-world standards)
- *
- * Guaranteed architectural separation:
- *  - Separate cards, separate evaluators, separate criteria.
- *  - Zero combined scores.
- *  - Clear pending states when an evaluation is awaiting review.
- */
-import React, { useEffect, useState } from 'react';
-import { Award, Briefcase, CheckCircle2, Clock, ShieldCheck, User } from 'lucide-react';
+'use client'
+import React, { useEffect, useState } from 'react'
+import { GraduationCap, Briefcase, ShieldCheck, CheckCircle2, Clock, Star, Award } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { LoadingState, ErrorState } from '@/components/ui/StateDisplay'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { cn } from '@/lib/utils/cn'
 
-interface AcademicEvalData {
-  status: 'EVALUATED' | 'PENDING';
-  score?: number | null;
-  maxScore: number;
-  feedback?: string | null;
-  evaluatorName?: string;
-  evaluatorCollege?: string | null;
-  evaluatedAt?: string;
-  message?: string;
+interface AcademicEvaluation {
+  status: 'EVALUATED' | 'DRAFT' | 'PENDING'
+  score: number | null
+  maxScore: number
+  feedback: string | null
+  evaluatorName: string | null
+  evaluatorCollege?: string | null
+  evaluatedAt: string | null
+  message?: string
 }
 
-interface CompanyEvalData {
-  status: 'EVALUATED' | 'PENDING';
-  assessmentStatus?: string;
-  solutionQuality?: string | null;
-  implementationQuality?: string | null;
-  professionalStandards?: string | null;
-  marketRelevance?: string | null;
-  feedback?: string | null;
-  evaluatorName?: string;
-  evaluatedAt?: string;
-  message?: string;
+interface CompanyEvaluation {
+  status: 'EVALUATED' | 'PENDING'
+  assessmentStatus?: string | null
+  solutionQuality?: number | null
+  implementationQuality?: number | null
+  professionalStandards?: number | null
+  marketRelevance?: number | null
+  feedback?: string | null
+  evaluatorName?: string | null
+  evaluatedAt?: string | null
+  message?: string
 }
 
 interface EvaluationsResponse {
-  academicEvaluation: AcademicEvalData;
-  companyEvaluation: CompanyEvalData;
+  projectId: string
+  studentId: string
+  academicEvaluation: AcademicEvaluation
+  companyEvaluation: CompanyEvaluation
 }
 
-export function DualEvaluationDisplay({ projectId }: { projectId: string }) {
-  const [data, setData] = useState<EvaluationsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+const ASSESSMENT_STATUS_LABELS: Record<string, { ar: string; en: string; variant: 'emerald' | 'blue' | 'orange' | 'silver' }> = {
+  VERIFIED_PRACTICAL: { ar: 'معتمد عمليًا', en: 'Verified Practical', variant: 'emerald' },
+  HIGH_POTENTIAL: { ar: 'إمكانات واعدة', en: 'High Potential', variant: 'blue' },
+  NEEDS_IMPROVEMENT: { ar: 'يحتاج تطويرًا', en: 'Needs Improvement', variant: 'orange' },
+  PENDING_REVIEW: { ar: 'قيد المراجعة', en: 'Pending Review', variant: 'silver' },
+}
 
-  useEffect(() => {
-    let isMounted = true;
-    fetch(`/api/projects/${projectId}/evaluations`, {
-      credentials: 'include',
-      cache: 'no-store',
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (isMounted && json) setData(json);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [projectId]);
-
-  if (loading) {
-    return (
-      <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3 text-slate-400 text-xs">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-orange border-t-transparent" />
-          <span>جاري تحميل تقييمات المشروع...</span>
-        </div>
+function MetricRow({ label, value }: { label: string; value?: number | null }) {
+  if (typeof value !== 'number') return null
+  return (
+    <div className="flex items-center justify-between gap-3 py-1.5 border-b border-sanad-silver/50 last:border-b-0">
+      <span className="text-xs font-medium text-text-body">{label}</span>
+      <div className="flex items-center gap-1 text-amber-500">
+        {Array.from({ length: 5 }).map((_, idx) => (
+          <Star
+            key={idx}
+            size={13}
+            className={cn(idx < Math.round(value) ? 'fill-amber-400 text-amber-400' : 'text-slate-300')}
+          />
+        ))}
+        <span className="text-xs font-bold text-sanad-navy ms-1 tabular-nums">{value}/5</span>
       </div>
-    );
+    </div>
+  )
+}
+
+/**
+ * Strictly separates Academic Evaluation (Instructor-owned, /20) from
+ * Independent Professional Evaluation (Industry review) — never combining scores.
+ */
+export function DualEvaluationDisplay({ projectId }: { projectId: string }) {
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+
+  const [data, setData] = useState<EvaluationsResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = async () => {
+    if (!projectId) return
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/projects/${projectId}/evaluations`, {
+        credentials: 'include',
+        cache: 'no-store',
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        setError(d.error || (isAr ? 'تعذر تحميل بيانات التقييم.' : 'Failed to load evaluations.'))
+        return
+      }
+      setData(await res.json())
+    } catch {
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const academic = data?.academicEvaluation;
-  const company = data?.companyEvaluation;
+  useEffect(() => {
+    load()
+  }, [projectId])
+
+  if (loading) {
+    return <LoadingState label={isAr ? 'جارٍ تحميل التقييمات...' : 'Loading evaluations...'} />
+  }
+
+  if (error) {
+    return <ErrorState description={error} onRetry={load} />
+  }
+
+  if (!data) return null
+
+  const ac = data.academicEvaluation
+  const co = data.companyEvaluation
+  const statusMeta =
+    (co.assessmentStatus && ASSESSMENT_STATUS_LABELS[co.assessmentStatus]) || null
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-base font-black text-brand-navy">تقييمات المشروع العملية</h3>
-          <p className="text-xs text-slate-500">
-            يخضع كل مشروع لمسارين مستقلين للتقييم: مسار أكاديمي ومسار مهني معتمد.
-          </p>
-        </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
-          مساران مستقلان
+      <div className="rounded-2xl bg-sanad-blue-soft/60 border border-sanad-blue/20 px-4 py-3 flex items-center gap-2.5 text-xs text-sanad-navy">
+        <ShieldCheck size={17} className="text-sanad-blue shrink-0" />
+        <span>
+          {isAr
+            ? 'يحافظ سند على استقلالية التقييم الأكاديمي لعضو هيئة التدريس عن التقييم المهني التطبيقي دون أي دمج أو احتساب معدل تراكمي.'
+            : 'Sanad preserves strict independence between faculty academic evaluation and external professional assessment with no combined score.'}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {/* Card 1: Academic Evaluation (Instructor) */}
-        <div className="flex flex-col justify-between rounded-3xl border border-blue-100 bg-gradient-to-b from-blue-50/40 to-white p-6 shadow-xs">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Track 1: Academic Evaluation */}
+        <Card padding="lg" className="border-t-4 border-t-sanad-blue flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-blue-100/60">
-              <div className="flex items-center gap-2 text-brand-navy font-bold text-sm">
-                <Award className="h-5 w-5 text-blue-600" />
-                <span>التقييم الأكاديمي</span>
-              </div>
-              <span className="rounded-full bg-blue-100/80 px-2.5 py-0.5 text-[11px] font-extrabold text-blue-700">
-                أستاذ المقرر
-              </span>
-            </div>
-
-            <div className="mt-4">
-              {academic?.status === 'EVALUATED' && academic.score !== null ? (
-                <div className="space-y-3">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-black text-brand-navy">{academic.score}</span>
-                    <span className="text-xs font-bold text-slate-400">/ 20 درجة</span>
-                    <span className="me-auto inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                      <CheckCircle2 className="h-3 w-3" /> تم الاعتماد
-                    </span>
-                  </div>
-
-                  {academic.feedback && (
-                    <div className="rounded-2xl border border-blue-100 bg-white p-3 text-xs text-slate-700 leading-relaxed">
-                      <p className="font-semibold text-slate-500 text-[10px] mb-1">ملاحظات الأستاذ:</p>
-                      {academic.feedback}
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-2 pt-2 text-[11px] text-slate-400">
-                    <User className="h-3.5 w-3.5" />
-                    <span>المقيم: {academic.evaluatorName}</span>
-                    {academic.evaluatedAt && (
-                      <span className="ms-auto text-[10px]">
-                        {new Date(academic.evaluatedAt).toLocaleDateString('ar-EG')}
-                      </span>
-                    )}
-                  </div>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center shrink-0">
+                  <GraduationCap size={22} />
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-6 text-center text-slate-400 space-y-2">
-                  <Clock className="h-7 w-7 text-blue-300 animate-pulse" />
-                  <p className="text-xs font-bold text-slate-600">قيد المراجعة الأكاديمية</p>
-                  <p className="text-[11px] text-slate-400 max-w-xs">
-                    سيظهر تقييم أستاذ المقرر (بحد أقصى 20 درجة) فور اكتمال مراجعة التسليمات.
+                <div>
+                  <h3 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy">
+                    {isAr ? 'التقييم الأكاديمي' : 'Academic Evaluation'}
+                  </h3>
+                  <p className="text-xs text-text-muted">
+                    {isAr ? 'مسؤولية عضو هيئة التدريس بالمقرر' : 'Course Instructor Assessment'}
                   </p>
                 </div>
+              </div>
+
+              {ac.status === 'EVALUATED' ? (
+                <Badge variant="emerald">
+                  <CheckCircle2 size={13} />
+                  <span>{isAr ? 'مُعتمد' : 'Evaluated'}</span>
+                </Badge>
+              ) : (
+                <Badge variant="silver">
+                  <Clock size={13} />
+                  <span>
+                    {ac.status === 'DRAFT'
+                      ? isAr
+                        ? 'قيد المراجعة'
+                        : 'Draft'
+                      : isAr
+                        ? 'في الانتظار'
+                        : 'Pending'}
+                  </span>
+                </Badge>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* Card 2: Professional Evaluation (Elite Synergy Company) */}
-        <div className="flex flex-col justify-between rounded-3xl border border-orange-100 bg-gradient-to-b from-orange-50/40 to-white p-6 shadow-xs">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-orange-100/60">
-              <div className="flex items-center gap-2 text-brand-navy font-bold text-sm">
-                <Briefcase className="h-5 w-5 text-brand-orange" />
-                <span>التقييم المهني والتطبيقي</span>
-              </div>
-              <span className="rounded-full bg-orange-100/80 px-2.5 py-0.5 text-[11px] font-extrabold text-brand-orange">
-                شركة Elite Synergy
-              </span>
-            </div>
-
-            <div className="mt-4">
-              {company?.status === 'EVALUATED' ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">
-                      <ShieldCheck className="h-4 w-4" /> معتمد مهنياً ({company.assessmentStatus})
-                    </span>
-                    {company.evaluatedAt && (
-                      <span className="text-[10px] text-slate-400">
-                        {new Date(company.evaluatedAt).toLocaleDateString('ar-EG')}
+            {ac.status === 'EVALUATED' ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-semibold text-text-muted">
+                      {isAr ? 'درجة المشروع الأكاديمية' : 'Academic Project Score'}
+                    </p>
+                    <p className="font-kufi text-3xl font-extrabold text-sanad-navy mt-1 tabular-nums">
+                      {ac.score ?? '—'}{' '}
+                      <span className="text-base font-semibold text-text-muted">
+                        / {ac.maxScore || 20}
                       </span>
-                    )}
+                    </p>
                   </div>
-
-                  {/* Qualitative Dimension Indicators */}
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    {company.solutionQuality && (
-                      <div className="rounded-xl bg-white p-2 border border-orange-100/60">
-                        <span className="text-slate-400 block text-[10px]">جودة الحل:</span>
-                        <span className="font-bold text-slate-700">{company.solutionQuality}</span>
-                      </div>
-                    )}
-                    {company.professionalStandards && (
-                      <div className="rounded-xl bg-white p-2 border border-orange-100/60">
-                        <span className="text-slate-400 block text-[10px]">معايير السوق:</span>
-                        <span className="font-bold text-slate-700">{company.professionalStandards}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {company.feedback && (
-                    <div className="rounded-2xl border border-orange-100 bg-white p-3 text-xs text-slate-700 leading-relaxed">
-                      <p className="font-semibold text-slate-500 text-[10px] mb-1">تقرير الخبراء:</p>
-                      {company.feedback}
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-2 pt-2 text-[11px] text-slate-400">
-                    <ShieldCheck className="h-3.5 w-3.5 text-brand-orange" />
-                    <span>جهة الاعتماد: {company.evaluatorName}</span>
+                  <div className="w-12 h-12 rounded-2xl bg-white border border-sanad-silver flex items-center justify-center text-sanad-blue">
+                    <Award size={24} />
                   </div>
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-6 text-center text-slate-400 space-y-2">
-                  <Clock className="h-7 w-7 text-orange-300 animate-pulse" />
-                  <p className="text-xs font-bold text-slate-600">قيد التقييم المهني</p>
-                  <p className="text-[11px] text-slate-400 max-w-xs">
-                    يتم فحص الحلول المكتملة وتوثيقها مهنياً بواسطة خبراء شركة Elite Synergy عبر نظام الـ ERP.
+
+                {ac.feedback && (
+                  <div className="rounded-2xl bg-white border border-sanad-silver/80 p-4">
+                    <p className="text-xs font-bold text-sanad-navy mb-1.5">
+                      {isAr ? 'ملاحظات عضو هيئة التدريس:' : 'Instructor Feedback:'}
+                    </p>
+                    <p className="text-sm text-text-body leading-relaxed whitespace-pre-line">
+                      {ac.feedback}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-sanad-bg border border-dashed border-sanad-silver p-6 text-center text-sm text-text-muted">
+                {ac.message ||
+                  (isAr
+                    ? 'لم يصدر التقييم الأكاديمي بعد لهذا المشروع.'
+                    : 'Academic evaluation has not been published yet.')}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-sanad-silver/60 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+            <span>
+              {ac.evaluatorName
+                ? `${isAr ? 'المُقيّم:' : 'Evaluator:'} ${ac.evaluatorName}`
+                : isAr
+                  ? 'دكتور المقرر'
+                  : 'Course Instructor'}
+            </span>
+            {ac.evaluatedAt && (
+              <span className="tabular-nums">
+                {new Date(ac.evaluatedAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US')}
+              </span>
+            )}
+          </div>
+        </Card>
+
+        {/* Track 2: Professional Evaluation */}
+        <Card padding="lg" className="border-t-4 border-t-sanad-orange flex flex-col justify-between">
+          <div>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-orange-50 text-sanad-orange-dark flex items-center justify-center shrink-0">
+                  <Briefcase size={22} />
+                </div>
+                <div>
+                  <h3 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy">
+                    {isAr ? 'التقييم المهني' : 'Professional Evaluation'}
+                  </h3>
+                  <p className="text-xs text-text-muted">
+                    {isAr ? 'مراجعة تطبيقية مستقلة وفق معايير السوق' : 'Independent Practical Review'}
                   </p>
                 </div>
+              </div>
+
+              {co.status === 'EVALUATED' ? (
+                <Badge variant={statusMeta?.variant || 'orange'}>
+                  {statusMeta ? (isAr ? statusMeta.ar : statusMeta.en) : isAr ? 'مُقيّم مهنيًا' : 'Reviewed'}
+                </Badge>
+              ) : (
+                <Badge variant="silver">
+                  <Clock size={13} />
+                  <span>{isAr ? 'في الانتظار' : 'Pending'}</span>
+                </Badge>
               )}
             </div>
+
+            {co.status === 'EVALUATED' ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-4 space-y-1">
+                  <MetricRow
+                    label={isAr ? 'جودة الحل المقترح' : 'Solution Quality'}
+                    value={co.solutionQuality}
+                  />
+                  <MetricRow
+                    label={isAr ? 'جودة التنفيذ التطبيقي' : 'Implementation Quality'}
+                    value={co.implementationQuality}
+                  />
+                  <MetricRow
+                    label={isAr ? 'الالتزام بالمعايير المهنية' : 'Professional Standards'}
+                    value={co.professionalStandards}
+                  />
+                  <MetricRow
+                    label={isAr ? 'الملاءمة لمتطلبات السوق' : 'Market Relevance'}
+                    value={co.marketRelevance}
+                  />
+                </div>
+
+                {co.feedback && (
+                  <div className="rounded-2xl bg-white border border-sanad-silver/80 p-4">
+                    <p className="text-xs font-bold text-sanad-navy mb-1.5">
+                      {isAr ? 'التوصيات والملاحظات المهنية:' : 'Professional Feedback:'}
+                    </p>
+                    <p className="text-sm text-text-body leading-relaxed whitespace-pre-line">
+                      {co.feedback}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-sanad-bg border border-dashed border-sanad-silver p-6 text-center text-sm text-text-muted">
+                {co.message ||
+                  (isAr
+                    ? 'لم تصدر المراجعة المهنية بعد لهذا المشروع.'
+                    : 'Professional review has not been published yet.')}
+              </div>
+            )}
           </div>
-        </div>
+
+          <div className="mt-5 pt-4 border-t border-sanad-silver/60 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+            <span>
+              {isAr ? 'جهة التقييم: هيئة المراجعة المهنية المستقلة' : 'Evaluator: Independent Professional Review'}
+            </span>
+            {co.evaluatedAt && (
+              <span className="tabular-nums">
+                {new Date(co.evaluatedAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US')}
+              </span>
+            )}
+          </div>
+        </Card>
       </div>
     </div>
-  );
+  )
 }

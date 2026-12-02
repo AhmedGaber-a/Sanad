@@ -1,174 +1,231 @@
-// src/app/auth/change-password/page.tsx
-// Forced password change for a first login with a temporary password.
-// Step 1: current password + new password. Step 2: the 6-digit code sent to the university email.
-'use client';
-import React, { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Lock } from 'lucide-react';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
+'use client'
+import React, { Suspense, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Mail, Lock, KeyRound, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { AuthSplitShell } from '@/components/auth/AuthSplitShell'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { useLanguage } from '@/lib/context/LanguageContext'
 
-const COOLDOWN_SECONDS = 60;
+function ChangePasswordContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
 
-function ChangePasswordForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const email = (searchParams.get('email') || '').trim().toLowerCase();
-
-  const [step, setStep] = useState<1 | 2>(1);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [code, setCode] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
-  const [cooldown, setCooldown] = useState(0);
+  const [step, setStep] = useState<'start' | 'confirm'>('start')
+  const [email, setEmail] = useState(searchParams.get('email') || '')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
 
   useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
+    const q = searchParams.get('email')
+    if (q) setEmail(q)
+  }, [searchParams])
 
-  const requestCode = async (): Promise<boolean> => {
-    const res = await fetch('/api/auth/change-password/start', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, currentPassword }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || 'تعذر إرسال الكود، تأكد من كلمة المرور الحالية.');
-      return false;
+  const handleStart = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    if (!email.trim() || !currentPassword) {
+      setError(
+        isAr
+          ? 'يرجى إدخال البريد وكلمة المرور المؤقتة.'
+          : 'Enter your email and temporary password.'
+      )
+      return
     }
-    setInfo(data.message || 'تم إرسال الكود.');
-    setCooldown(COOLDOWN_SECONDS);
-    return true;
-  };
+    setLoading(true)
+    try {
+      const res = await fetch('/api/auth/change-password/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), currentPassword }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error || (isAr ? 'بيانات الدخول غير صحيحة.' : 'Invalid credentials.'))
+        return
+      }
+      setInfo(
+        data.message ||
+          (isAr
+            ? 'تم إرسال كود التأكيد إلى بريدك الجامعي.'
+            : 'Confirmation code sent to your university email.')
+      )
+      setStep('confirm')
+    } catch {
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  const submitStep1 = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setInfo('');
-    if (!email) { setError('الإيميل مش موجود، ارجع لصفحة الدخول وحاول تاني.'); return; }
-    if (!currentPassword) { setError('اكتب كلمة المرور الحالية.'); return; }
-    if (password.length < 8) { setError('كلمة المرور الجديدة لازم تكون 8 أحرف على الأقل.'); return; }
-    if (password !== confirm) { setError('كلمة المرور الجديدة وتأكيدها مش متطابقين.'); return; }
-    if (password === currentPassword) { setError('كلمة المرور الجديدة لازم تكون غير الحالية.'); return; }
-
-    setIsLoading(true);
-    const sent = await requestCode();
-    setIsLoading(false);
-    if (sent) setStep(2);
-  };
-
-  const submitStep2 = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setInfo('');
-    if (!/^\d{6}$/.test(code.trim())) { setError('الكود لازم يكون 6 أرقام.'); return; }
-
-    setIsLoading(true);
+  const handleConfirm = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (newPassword.length < 8) {
+      setError(
+        isAr ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.' : 'Password must be at least 8 characters.'
+      )
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError(isAr ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.')
+      return
+    }
+    setLoading(true)
     try {
       const res = await fetch('/api/auth/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code: code.trim(), password }),
-      });
-      const data = await res.json().catch(() => ({}));
+        body: JSON.stringify({
+          email: email.trim(),
+          code: code.trim(),
+          password: newPassword,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error || 'الكود غير صحيح أو منتهي.');
-        return;
+        setError(data.error || (isAr ? 'تعذر تغيير كلمة المرور.' : 'Password change failed.'))
+        return
       }
-      router.replace('/auth/login?reset=true');
+      router.replace('/auth/login?reset=1')
     } catch {
-      setError('حصلت مشكلة في الاتصال، حاول تاني.');
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setIsLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen flex bg-bg-cream p-6 items-center justify-center">
-      <div className="w-full max-w-sm">
-        <h2 className="text-3xl font-extrabold text-text-primary mb-2 text-center">تغيير كلمة المرور</h2>
-        <p className="text-center text-xs text-text-muted mb-6">
-          {step === 1
-            ? 'عشان تكمل، غيّر كلمة المرور المؤقتة لكلمة مرور خاصة بيك.'
-            : `اكتب الكود اللي وصلك على ${email}`}
-        </p>
+    <AuthSplitShell
+      title={isAr ? 'تغيير كلمة المرور الإلزامي' : 'Required Password Update'}
+      subtitle={
+        step === 'start'
+          ? isAr
+            ? 'لأول تسجيل دخول بكلمة مرور مؤقتة، أكد كلمة المرور الحالية لإرسال كود التفعيل.'
+            : 'Confirm your temporary password to receive an email verification code.'
+          : isAr
+            ? 'أدخل الكود المرسل إلى بريدك وكلمة المرور الجديدة.'
+            : 'Enter the emailed code and your new password.'
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm text-rose-800"
+        >
+          <AlertCircle size={18} className="shrink-0 mt-0.5 text-rose-600" />
+          <span>{error}</span>
+        </div>
+      )}
+      {info && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800">
+          <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-emerald-600" />
+          <span>{info}</span>
+        </div>
+      )}
 
-        {error && <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-2xl text-xs mb-5">{error}</div>}
-        {info && <div className="bg-green-50 border border-green-200 text-green-700 p-3 rounded-2xl text-xs mb-5">{info}</div>}
+      {step === 'start' ? (
+        <form onSubmit={handleStart} className="space-y-4">
+          <Input
+            type="email"
+            dir="ltr"
+            required
+            label={isAr ? 'البريد الجامعي' : 'University Email'}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            leftIcon={<Mail size={16} />}
+          />
+          <Input
+            type={showPass ? 'text' : 'password'}
+            dir="ltr"
+            required
+            label={isAr ? 'كلمة المرور المؤقتة' : 'Temporary Password'}
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            leftIcon={<Lock size={16} />}
+            rightIcon={
+              <button type="button" onClick={() => setShowPass((v) => !v)}>
+                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+            {isAr ? 'إرسال كود التأكيد' : 'Send Confirmation Code'}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleConfirm} className="space-y-4">
+          <Input
+            type="text"
+            dir="ltr"
+            inputMode="numeric"
+            maxLength={6}
+            required
+            label={isAr ? 'كود التأكيد (6 أرقام)' : 'Confirmation Code (6 digits)'}
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            leftIcon={<KeyRound size={16} />}
+            className="tracking-[0.35em] font-mono font-bold text-center"
+          />
+          <Input
+            type={showPass ? 'text' : 'password'}
+            dir="ltr"
+            required
+            label={isAr ? 'كلمة المرور الجديدة' : 'New Password'}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            leftIcon={<Lock size={16} />}
+            rightIcon={
+              <button type="button" onClick={() => setShowPass((v) => !v)}>
+                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+          <Input
+            type={showPass ? 'text' : 'password'}
+            dir="ltr"
+            required
+            label={isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            leftIcon={<Lock size={16} />}
+          />
+          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
+            {isAr ? 'اعتماد كلمة المرور الجديدة' : 'Confirm New Password'}
+          </Button>
+        </form>
+      )}
 
-        {step === 1 ? (
-          <form onSubmit={submitStep1} className="space-y-4">
-            <Input
-              label="كلمة المرور الحالية (المؤقتة)"
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              leftIcon={<Lock size={16} />}
-              autoComplete="current-password"
-            />
-            <Input
-              label="كلمة المرور الجديدة"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              leftIcon={<Lock size={16} />}
-              autoComplete="new-password"
-            />
-            <Input
-              label="تأكيد كلمة المرور الجديدة"
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              leftIcon={<Lock size={16} />}
-              autoComplete="new-password"
-            />
-            <Button type="submit" variant="primary" fullWidth isLoading={isLoading} size="lg" className="rounded-xl h-11 font-bold">
-              إرسال الكود
-            </Button>
-          </form>
-        ) : (
-          <form onSubmit={submitStep2} className="space-y-4">
-            <Input
-              label="كود التأكيد"
-              inputMode="numeric"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="000000"
-            />
-            <Button type="submit" variant="primary" fullWidth isLoading={isLoading} size="lg" className="rounded-xl h-11 font-bold">
-              تأكيد وتغيير كلمة المرور
-            </Button>
-            <div className="flex items-center justify-between text-xs">
-              <button
-                type="button"
-                onClick={async () => { setIsLoading(true); await requestCode(); setIsLoading(false); }}
-                disabled={cooldown > 0 || isLoading}
-                className="font-bold text-brand-orange hover:underline disabled:text-text-muted disabled:no-underline disabled:cursor-not-allowed"
-              >
-                {cooldown > 0 ? `إعادة الإرسال بعد ${cooldown} ثانية` : 'إعادة إرسال الكود'}
-              </button>
-              <button type="button" onClick={() => { setStep(1); setCode(''); setError(''); setInfo(''); }} className="font-bold text-brand-orange hover:underline">
-                رجوع
-              </button>
-            </div>
-          </form>
-        )}
+      <div className="mt-5 pt-4 border-t border-sanad-silver/70 text-center text-xs">
+        <Link href="/auth/login" className="font-semibold text-sanad-blue hover:text-sanad-navy">
+          {isAr ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
+        </Link>
       </div>
-    </div>
-  );
+    </AuthSplitShell>
+  )
 }
 
 export default function ChangePasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">...</div>}>
-      <ChangePasswordForm />
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-sanad-bg flex items-center justify-center">
+          <div className="h-10 w-10 rounded-2xl bg-sanad-blue-soft animate-pulse" />
+        </div>
+      }
+    >
+      <ChangePasswordContent />
     </Suspense>
-  );
+  )
 }

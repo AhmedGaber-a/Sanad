@@ -1,474 +1,320 @@
-// src/app/onboarding/register/page.tsx
-'use client';
-import React, { useState, useRef, useEffect, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowRight, Camera, Linkedin, Facebook, User, Mail, Lock, Eye, EyeOff, AlertTriangle, GraduationCap } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Avatar } from '@/components/ui/Avatar';
-import { useOnboarding } from '@/lib/context/OnboardingContext';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import { resizeImageToDataUrl } from '@/lib/utils/resizeImage';
-import { EGYPT_FACULTIES } from '@/lib/data/egyptFaculties';
+'use client'
+import React, { Suspense, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Mail, Lock, User, Building2, GraduationCap, Link2, Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react'
+import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
+import { Input, Select } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { useOnboarding } from '@/lib/context/OnboardingContext'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { EGYPT_FACULTIES } from '@/lib/data/egyptFaculties'
+import { cn } from '@/lib/utils/cn'
 
-function XIcon({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
+function RegisterStepContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { state, updateState } = useOnboarding()
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+  const NextArrow = isAr ? ArrowLeft : ArrowRight
 
-function RegisterContent() {
-  const { t } = useLanguage();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { state, updateState } = useOnboarding();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const queryEmail = searchParams.get('email') || '';
-  const queryError = searchParams.get('error');
-
-  const [email, setEmail] = useState(queryEmail || state.email || '');
-  const [fullName, setFullName] = useState(state.fullName || '');
-  const [avatarType, setAvatarType] = useState<'male' | 'female'>(state.avatarType || 'male');
-  const [college, setCollege] = useState(state.college || '');
-  const [facultyChoice, setFacultyChoice] = useState(college && (EGYPT_FACULTIES as readonly string[]).includes(college) ? college : '');
-  const [academicYear, setAcademicYear] = useState<number | null>(state.academicYear ?? null);
-  const [password, setPassword] = useState(state.password || '');
-  const [confirmPassword, setConfirmPassword] = useState(state.password || '');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [profilePreview, setProfilePreview] = useState<string | null>(null);
-  const [linkedin, setLinkedin] = useState(state.socialLinks?.linkedin || '');
-  const [twitter, setTwitter] = useState(state.socialLinks?.twitter || '');
-  const [facebook, setFacebook] = useState(state.socialLinks?.facebook || '');
-  const [error, setError] = useState('');
-  const [warning, setWarning] = useState('');
-  const [loading, setLoading] = useState(false);
+  const queryEmail = searchParams.get('email') || ''
+  const [email, setEmail] = useState(queryEmail || state.email || '')
+  const [fullName, setFullName] = useState(state.fullName || '')
+  const [avatarType, setAvatarType] = useState<'male' | 'female'>(state.avatarType || 'male')
+  const [college, setCollege] = useState(state.college || '')
+  const [facultyChoice, setFacultyChoice] = useState(
+    state.college && (EGYPT_FACULTIES as readonly string[]).includes(state.college)
+      ? state.college
+      : state.college
+        ? '__other__'
+        : ''
+  )
+  const [academicYear, setAcademicYear] = useState<number | null>(state.academicYear ?? null)
+  const [password, setPassword] = useState(state.password || '')
+  const [confirmPassword, setConfirmPassword] = useState(state.password || '')
+  const [showPass, setShowPass] = useState(false)
+  const [linkedin, setLinkedin] = useState(state.socialLinks?.linkedin || '')
+  const [twitter, setTwitter] = useState(state.socialLinks?.twitter || '')
+  const [facebook, setFacebook] = useState(state.socialLinks?.facebook || '')
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    if (queryError === 'must_onboard') {
-      setWarning(t('reg.warnNewAccount'));
+    if (queryEmail) setEmail(queryEmail)
+  }, [queryEmail])
+
+  const finalFaculty =
+    facultyChoice === '__other__' ? college.trim() : facultyChoice || college.trim()
+
+  const handleContinue = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setError(isAr ? 'يرجى إدخال الاسم الكامل.' : 'Please enter your full name.')
+      return
     }
-  }, [queryError, t]);
-
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      resizeImageToDataUrl(file, 256, 0.85).then(setProfilePreview);
+    if (!email.trim() || !email.includes('@')) {
+      setError(isAr ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.')
+      return
     }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    const cleanEmail = email.toLowerCase().trim();
-
-    if (!cleanEmail || !password || !confirmPassword || !fullName) {
-      setError(t('reg.fillAll'));
-      return;
-    }
-
-    // Format check only; the server decides which addresses are accepted.
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError(t('reg.badEmail'));
-      return;
-    }
-
-    if (password.length < 8) {
-      setError(t('reg.passShort'));
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError(t('reg.passMismatch'));
-      return;
-    }
-
-    const finalFaculty = facultyChoice;
     if (!finalFaculty || !academicYear) {
-      setError(t('reg.pickCollegeYear'));
-      return;
+      setError(
+        isAr
+          ? 'يرجى اختيار الكلية / التخصص والسنة الدراسية.'
+          : 'Please select your faculty/department and academic year.'
+      )
+      return
     }
-
-    setLoading(true);
-
-    const firstName = fullName.trim().split(' ')[0] || 'Student';
+    if (password.length < 8) {
+      setError(
+        isAr
+          ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.'
+          : 'Password must be at least 8 characters.'
+      )
+      return
+    }
+    if (password !== confirmPassword) {
+      setError(isAr ? 'كلمتا المرور غير متطابقتين.' : 'Passwords do not match.')
+      return
+    }
 
     updateState({
-      name: firstName,
+      name: fullName.trim().split(' ')[0] || fullName.trim(),
       fullName: fullName.trim(),
-      email: cleanEmail,
+      email: email.trim().toLowerCase(),
       password,
+      avatarType,
       college: finalFaculty,
       academicYear,
-      avatarType,
+      specialty: finalFaculty,
       socialLinks: {
-        linkedin,
-        twitter,
-        facebook,
+        ...(linkedin.trim() ? { linkedin: linkedin.trim() } : {}),
+        ...(twitter.trim() ? { twitter: twitter.trim() } : {}),
+        ...(facebook.trim() ? { facebook: facebook.trim() } : {}),
       },
-    });
+    })
 
-    setLoading(false);
-    router.push('/onboarding/skills');
-  };
-
-  const passwordStrength = (): { label: string; color: string; width: string } => {
-    if (password.length === 0) return { label: '', color: 'bg-gray-200', width: 'w-0' };
-    if (password.length < 6) return { label: 'Weak', color: 'bg-red-400', width: 'w-1/4' };
-    if (password.length < 8) return { label: 'Fair', color: 'bg-yellow-400', width: 'w-1/2' };
-    if (password.length < 12) return { label: 'Good', color: 'bg-blue-400', width: 'w-3/4' };
-    return { label: 'Strong', color: 'bg-green-500', width: 'w-full' };
-  };
-
-  const strength = passwordStrength();
+    router.push('/onboarding/skills')
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-navy via-brand-blue to-brand-navy flex flex-col items-center justify-center px-4 py-12 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -start-40 w-96 h-96 bg-brand-orange/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -end-40 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
-      </div>
+    <OnboardingShell
+      step={1}
+      title={isAr ? 'إنشاء حساب طالب جديد' : 'Create Student Account'}
+      subtitle={
+        isAr
+          ? 'أدخل بياناتك الأكاديمية الأساسية لربط ملفك بمقرراتك ومشروعاتك العملية داخل منصة سند.'
+          : 'Enter your academic details to connect your profile with your enrolled courses and practical projects.'
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm text-rose-800"
+        >
+          <AlertCircle size={18} className="shrink-0 mt-0.5 text-rose-600" />
+          <span>{error}</span>
+        </div>
+      )}
 
-      <div className="w-full max-w-lg relative z-10">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-white/10 text-white/80 text-xs font-semibold px-4 py-1.5 rounded-full mb-4 backdrop-blur-sm">
-            <span className="w-2 h-2 bg-brand-orange rounded-full animate-pulse" />
-            {t('reg.step1')}
-          </div>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-white mb-2">{t('reg.joinTitle')}</h1>
-          <p className="text-white/60 text-sm">{t('reg.joinSub')}</p>
+      <form onSubmit={handleContinue} className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            required
+            label={isAr ? 'الاسم الكامل' : 'Full Name'}
+            placeholder={isAr ? 'مثال: أحمد محمد حسن' : 'e.g. Ahmed Mohamed'}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            leftIcon={<User size={16} />}
+          />
+
+          <Input
+            type="email"
+            dir="ltr"
+            required
+            label={isAr ? 'البريد الجامعي' : 'University Email'}
+            placeholder="student@fa-hists.edu.eg"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            leftIcon={<Mail size={16} />}
+          />
         </div>
 
-        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-          {/* Progress Bar */}
-          <div className="h-1 bg-gray-100">
-            <div className="h-1 bg-brand-orange w-[20%] rounded-full transition-all duration-500" />
-          </div>
-
-          <div className="p-7 md:p-8">
-            {/* Registration notice */}
-            {warning && (
-              <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3.5 rounded-2xl text-xs md:text-sm mb-5 flex items-start gap-2.5">
-                <AlertTriangle size={18} className="flex-shrink-0 mt-0.5 text-amber-600" />
-                <p className="font-semibold leading-relaxed">{warning}</p>
-              </div>
-            )}
-
-            {/* Profile Photo Upload */}
-            <div className="flex flex-col items-center mb-7">
-              <div
-                className="relative cursor-pointer group"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <div
-                  className={`w-24 h-24 rounded-full border-4 border-dashed flex items-center justify-center overflow-hidden transition-all group-hover:border-brand-orange ${
-                    profilePreview ? 'border-brand-orange' : 'border-gray-200'
-                  }`}
-                >
-                  {profilePreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profilePreview} alt="Profile preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="flex flex-col items-center gap-1 text-gray-400 group-hover:text-brand-orange transition-colors">
-                      <User size={28} />
-                      <span className="text-[10px] font-medium">{t('onb.photoLabel')}</span>
-                    </div>
-                  )}
-                </div>
-                <div className="absolute -bottom-1 -end-1 w-8 h-8 bg-brand-orange text-white rounded-full flex items-center justify-center shadow-md group-hover:bg-brand-orange-dark transition-colors">
-                  <Camera size={14} />
-                </div>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoChange}
-                className="hidden"
-              />
-              <p className="text-xs text-text-muted mt-3 text-center">
-                {t('reg.photo')}<br />
-                <span className="text-text-muted/60">{t('onb.photoFormats')}</span>
-              </p>
-            </div>
-
-            {/* Error */}
-            {error && (
-              <div className="bg-red-50 text-red-600 p-3 rounded-xl text-xs md:text-sm mb-5 border border-red-100 flex items-start gap-2">
-                <span className="mt-0.5 flex-shrink-0">⚠️</span>
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Full Name */}
-              <div>
-                <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                  {t('reg.fullName')} <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <User size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    required
-                    className="w-full ps-10 pe-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-orange bg-gray-50 text-sm transition-all"
-                    placeholder={t('reg.namePh')}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {/* Gender / Avatar Selection */}
-              <div>
-                <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                  {t('reg.gender')} <span className="text-red-500">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setAvatarType('male')}
-                    className={`flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all ${
-                      avatarType === 'male'
-                        ? 'border-brand-orange bg-orange-50 text-brand-orange ring-1 ring-brand-orange shadow-sm'
-                        : 'border-gray-200 bg-gray-50 text-text-muted hover:border-gray-300'
-                    }`}
-                  >
-                    <Avatar name={t('reg.studentMale')} avatarType="male" size="xs" />
-                    <span>{t('reg.male')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAvatarType('female')}
-                    className={`flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all ${
-                      avatarType === 'female'
-                        ? 'border-brand-orange bg-orange-50 text-brand-orange ring-1 ring-brand-orange shadow-sm'
-                        : 'border-gray-200 bg-gray-50 text-text-muted hover:border-gray-300'
-                    }`}
-                  >
-                    <Avatar name={t('reg.studentFemale')} avatarType="female" size="xs" />
-                    <span>{t('reg.female')}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Institutional Email */}
-              <div>
-                <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                  {t('reg.uniEmail')} <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Mail size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="email"
-                    required
-                    className="w-full ps-10 pe-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-orange bg-gray-50 text-sm transition-all dir-ltr"
-                    placeholder="name@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                
-              </div>
-
-              {/* Academic year (الفرقة) */}
-              <div>
-                <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                  {t('reg.yearLabel')} <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={academicYear ?? ''}
-                  onChange={(e) => setAcademicYear(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full px-3 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-orange bg-gray-50 text-xs sm:text-sm"
-                >
-                  <option value="">{t('reg.pickYear')}</option>
-                  {(['reg.year1', 'reg.year2', 'reg.year3', 'reg.year4', 'reg.year5'] as const).map((k, i) => (
-                    <option key={i + 1} value={i + 1}>{t(k)}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* College & Specialization */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                    {t('reg.college')} <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={facultyChoice}
-                      onChange={(e) => setFacultyChoice(e.target.value)}
-                      className="w-full px-3 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-orange bg-gray-50 text-xs sm:text-sm"
-                    >
-                      <option value="">{t('reg.pickCollege')}</option>
-                      {EGYPT_FACULTIES.map((f) => (
-                        <option key={f} value={f}>{f}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                  {t('reg.password')} <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Lock size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    className="w-full ps-10 pe-10 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-orange bg-gray-50 text-sm transition-all"
-                    placeholder={t('reg.passPh')}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-text-primary transition-colors"
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-                {/* Password Strength */}
-                {password.length > 0 && (
-                  <div className="mt-2">
-                    <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full transition-all duration-300 ${strength.color} ${strength.width}`} />
-                    </div>
-                    <p className={`text-xs mt-1 font-medium ${strength.color.replace('bg-', 'text-').replace('-400', '-600').replace('-500', '-600')}`}>
-                      {strength.label}
-                    </p>
-                  </div>
+        {/* Gender / Avatar Style */}
+        <div>
+          <span className="block text-sm font-semibold text-sanad-navy mb-2">
+            {isAr ? 'الصورة الرمزية للملف' : 'Profile Avatar'}
+          </span>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { id: 'male' as const, label: isAr ? 'طالب' : 'Male Student' },
+              { id: 'female' as const, label: isAr ? 'طالبة' : 'Female Student' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setAvatarType(opt.id)}
+                className={cn(
+                  'rounded-xl border px-4 py-3 text-sm font-semibold transition-all',
+                  avatarType === opt.id
+                    ? 'border-sanad-blue bg-sanad-blue-soft text-sanad-blue ring-2 ring-sanad-blue/20'
+                    : 'border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue/40'
                 )}
-              </div>
-
-              {/* Confirm Password */}
-              <div>
-                <label className="block text-sm font-semibold text-text-primary mb-1.5">
-                  {t('reg.confirmPass')} <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Lock size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type={showConfirm ? 'text' : 'password'}
-                    required
-                    className={`w-full ps-10 pe-10 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-brand-orange bg-gray-50 text-sm transition-all ${
-                      confirmPassword && password !== confirmPassword
-                        ? 'border-red-300 bg-red-50'
-                        : confirmPassword && password === confirmPassword
-                        ? 'border-green-300 bg-green-50'
-                        : 'border-gray-200'
-                    }`}
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-text-primary transition-colors"
-                  >
-                    {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Social Links */}
-              <div className="pt-2">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="flex-1 h-px bg-gray-200" />
-                  <span className="text-xs font-semibold text-text-muted uppercase tracking-wider whitespace-nowrap">{t('reg.links')}</span>
-                  <div className="flex-1 h-px bg-gray-200" />
-                </div>
-
-                <div className="space-y-3">
-                  {/* LinkedIn */}
-                  <div className="relative">
-                    <div className="absolute start-3.5 top-1/2 -translate-y-1/2">
-                      <Linkedin size={16} className="text-[#0077B5]" />
-                    </div>
-                    <input
-                      type="text"
-                      className="w-full ps-10 pe-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0077B5]/40 bg-gray-50 text-sm transition-all"
-                      placeholder="linkedin.com/in/your-profile"
-                      value={linkedin}
-                      onChange={(e) => setLinkedin(e.target.value)}
-                    />
-                  </div>
-
-                  {/* X / Twitter */}
-                  <div className="relative">
-                    <div className="absolute start-3.5 top-1/2 -translate-y-1/2">
-                      <XIcon className="w-4 h-4 text-gray-800" />
-                    </div>
-                    <input
-                      type="text"
-                      className="w-full ps-10 pe-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400/40 bg-gray-50 text-sm transition-all"
-                      placeholder="x.com/your-handle"
-                      value={twitter}
-                      onChange={(e) => setTwitter(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Facebook */}
-                  <div className="relative">
-                    <div className="absolute start-3.5 top-1/2 -translate-y-1/2">
-                      <Facebook size={16} className="text-[#1877F2]" />
-                    </div>
-                    <input
-                      type="text"
-                      className="w-full ps-10 pe-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#1877F2]/30 bg-gray-50 text-sm transition-all"
-                      placeholder="facebook.com/your-profile"
-                      value={facebook}
-                      onChange={(e) => setFacebook(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                fullWidth
-                size="lg"
-                isLoading={loading}
-                className="mt-4 rounded-xl font-bold text-base h-12"
               >
-                {t('reg.nextStep')} <ArrowRight size={18} className="ms-2" />
-              </Button>
-            </form>
-
-            <p className="text-center text-sm text-text-muted mt-6">
-              {t('reg.haveAccount')}{' '}
-              <Link href="/auth/login" className="text-brand-orange font-semibold hover:underline">
-                {t('reg.signIn')}
-              </Link>
-            </p>
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <p className="text-center text-white/40 text-xs mt-6">
-          {t('reg.terms')}
-        </p>
-      </div>
-    </div>
-  );
+        {/* Faculty & Academic Year */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Select
+            required
+            label={isAr ? 'الكلية / التخصص' : 'Faculty / Department'}
+            value={facultyChoice}
+            onChange={(e) => {
+              const val = e.target.value
+              setFacultyChoice(val)
+              if (val !== '__other__') setCollege(val)
+              else setCollege('')
+            }}
+          >
+            <option value="">{isAr ? 'اختر الكلية أو التخصص...' : 'Select faculty...'}</option>
+            {EGYPT_FACULTIES.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+            <option value="__other__">{isAr ? 'أخرى (تحديد يدوي)' : 'Other (specify)'}</option>
+          </Select>
+
+          <Select
+            required
+            label={isAr ? 'الفرقة الدراسية' : 'Academic Year'}
+            value={academicYear ?? ''}
+            onChange={(e) => setAcademicYear(e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">{isAr ? 'اختر الفرقة...' : 'Select year...'}</option>
+            <option value="1">{isAr ? 'الفرقة الأولى' : 'Year 1'}</option>
+            <option value="2">{isAr ? 'الفرقة الثانية' : 'Year 2'}</option>
+            <option value="3">{isAr ? 'الفرقة الثالثة' : 'Year 3'}</option>
+            <option value="4">{isAr ? 'الفرقة الرابعة' : 'Year 4'}</option>
+          </Select>
+        </div>
+
+        {facultyChoice === '__other__' && (
+          <Input
+            required
+            label={isAr ? 'اسم الكلية أو القسم' : 'Specify Faculty / Department'}
+            placeholder={isAr ? 'أدخل اسم الكلية أو الشعبة' : 'Enter department name'}
+            value={college}
+            onChange={(e) => setCollege(e.target.value)}
+            leftIcon={<Building2 size={16} />}
+          />
+        )}
+
+        {/* Password */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            type={showPass ? 'text' : 'password'}
+            dir="ltr"
+            required
+            label={isAr ? 'كلمة المرور' : 'Password'}
+            placeholder="••••••••"
+            hint={isAr ? '8 أحرف على الأقل' : 'Minimum 8 characters'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            leftIcon={<Lock size={16} />}
+            rightIcon={
+              <button
+                type="button"
+                onClick={() => setShowPass((v) => !v)}
+                aria-label={showPass ? 'إخفاء' : 'إظهار'}
+              >
+                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+          <Input
+            type={showPass ? 'text' : 'password'}
+            dir="ltr"
+            required
+            label={isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            leftIcon={<Lock size={16} />}
+          />
+        </div>
+
+        {/* Optional Social Profiles */}
+        <div className="pt-3 border-t border-sanad-silver/70">
+          <div className="flex items-center gap-2 text-xs font-bold text-sanad-navy mb-3">
+            <GraduationCap size={15} className="text-sanad-blue" />
+            <span>
+              {isAr
+                ? 'روابط مهنية إضافية (اختياري)'
+                : 'Optional Professional Links'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              type="url"
+              dir="ltr"
+              placeholder="LinkedIn URL"
+              value={linkedin}
+              onChange={(e) => setLinkedin(e.target.value)}
+              leftIcon={<Link2 size={14} />}
+            />
+            <Input
+              type="url"
+              dir="ltr"
+              placeholder="X / Twitter URL"
+              value={twitter}
+              onChange={(e) => setTwitter(e.target.value)}
+              leftIcon={<Link2 size={14} />}
+            />
+            <Input
+              type="url"
+              dir="ltr"
+              placeholder="GitHub / Portfolio URL"
+              value={facebook}
+              onChange={(e) => setFacebook(e.target.value)}
+              leftIcon={<Link2 size={14} />}
+            />
+          </div>
+        </div>
+
+        <div className="pt-4 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+          <Link
+            href="/auth/login"
+            className="text-xs font-semibold text-text-muted hover:text-sanad-navy"
+          >
+            {isAr ? 'مسجّل بالفعل؟ تسجيل الدخول' : 'Already registered? Sign in'}
+          </Link>
+          <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto">
+            <span>{isAr ? 'التالي: اختيار المهارات' : 'Next: Select Skills'}</span>
+            <NextArrow size={17} />
+          </Button>
+        </div>
+      </form>
+    </OnboardingShell>
+  )
 }
 
-export default function RegisterPage() {
+export default function OnboardingRegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white"><div className="w-8 h-8 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" /></div>}>
-      <RegisterContent />
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-sanad-bg flex items-center justify-center">
+          <div className="h-10 w-10 rounded-2xl bg-sanad-blue-soft animate-pulse" />
+        </div>
+      }
+    >
+      <RegisterStepContent />
     </Suspense>
-  );
+  )
 }

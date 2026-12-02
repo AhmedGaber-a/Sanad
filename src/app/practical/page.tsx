@@ -1,283 +1,478 @@
-// src/app/practical/page.tsx
-'use client';
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { Users, User, ArrowRight, Clock, BookOpen, Shield, ChevronRight, Zap, FolderGit2 } from 'lucide-react';
-import { AppLayout } from '@/components/layout/AppLayout';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
+'use client'
+import React, { Suspense, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useSearchParams, useRouter } from 'next/navigation'
+import {
+  Briefcase,
+  Search,
+  Users,
+  UserCheck,
+  Clock,
+  Sparkles,
+  BookOpen,
+  ArrowLeft,
+  ArrowRight,
+  X,
+  FolderKanban,
+} from 'lucide-react'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Tabs } from '@/components/ui/Tabs'
+import { Modal } from '@/components/ui/Modal'
+import { LoadingState, EmptyState, ErrorState } from '@/components/ui/StateDisplay'
+import { useAuth } from '@/lib/context/AuthContext'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { cn } from '@/lib/utils/cn'
 
-export interface PracticalProjectItem {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  type: 'TEAM' | 'SOLO';
-  maxTeams: number;
-  teamsCount: number;
-  availableTeamsCount: number;
-  domain: string;
-  forStudents?: string;
-  level: number;
-  doctor?: string;
-  score: number;
-  completionTime: string;
-  maxSlots: number;
-  isMega: boolean;
-  phases: string[];
-  category: string;
-  createdAt?: string;
-  updatedAt?: string;
-  teams?: Array<{
-    id: string;
-    name: string;
-    emoji: string;
-    slots: number;
-    maxSlots: number;
-    membersCount: number;
-  }>;
-  submissionsCount?: number;
+interface PracticalProjectItem {
+  id: string
+  slug: string
+  title: string
+  description: string
+  type: 'TEAM' | 'SOLO' | string
+  maxTeams: number
+  teamsCount: number
+  availableTeamsCount: number
+  domain: string
+  level: string
+  doctor?: string | null
+  completionTime?: string | null
+  maxSlots: number
+  isMega?: boolean
+  academicOfferingId?: string | null
+  courseName?: string | null
+  courseCode?: string | null
+  submissionsCount?: number
 }
 
-export default function PracticalPage() {
-  const { t, lang } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'TEAM' | 'SOLO'>('TEAM');
-  const [projects, setProjects] = useState<PracticalProjectItem[]>([]);
-  const [loading, setLoading] = useState(true);
+interface MatchResult {
+  topRecommendation?: {
+    teamId: string
+    teamName: string
+    matchScore: number
+    recommendedRole: string
+    synergyAnalysis: string
+  } | null
+  allMatches?: Array<{
+    teamId: string
+    teamName: string
+    matchScore: number
+    recommendedRole: string
+    synergyAnalysis: string
+  }>
+  overallAdvice?: string
+}
 
-  const loadProjects = useCallback(async () => {
+function PracticalProjectsContent() {
+  const { user, isLoading: authLoading } = useAuth()
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight
+
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const offeringFilter = searchParams.get('offering') || ''
+
+  const [projects, setProjects] = useState<PracticalProjectItem[]>([])
+  const [enrolledOfferingsCount, setEnrolledOfferingsCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [search, setSearch] = useState('')
+  const [typeTab, setTypeTab] = useState<'ALL' | 'TEAM' | 'SOLO'>('ALL')
+  const [domainFilter, setDomainFilter] = useState<string>('ALL')
+
+  // AI Team Matcher state
+  const [matchOpen, setMatchOpen] = useState(false)
+  const [matchLoading, setMatchLoading] = useState(false)
+  const [matchResult, setMatchResult] = useState<MatchResult | null>(null)
+  const [matchError, setMatchError] = useState('')
+
+  const loadProjects = async () => {
+    setLoading(true)
+    setError('')
     try {
-      setLoading(true);
-      const res = await fetch('/api/projects', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(data.projects || []);
+      const res = await fetch('/api/projects', {
+        credentials: 'include',
+        cache: 'no-store',
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        setError(d.error || (isAr ? 'تعذر تحميل المشروعات.' : 'Failed to load projects.'))
+        return
       }
-    } catch (err) {
-      console.error('Failed to load projects from DB:', err);
+      const data = await res.json()
+      setProjects(Array.isArray(data.projects) ? data.projects : [])
+      setEnrolledOfferingsCount(Number(data.enrolledOfferingsCount) || 0)
+    } catch {
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }
 
   useEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
+    if (!authLoading && user) {
+      loadProjects()
+    }
+  }, [authLoading, user])
 
-  const filteredProjects = projects.filter((p) => p.type === activeTab);
+  const domains = useMemo(() => {
+    const set = new Set<string>()
+    projects.forEach((p) => {
+      if (p.domain) set.add(p.domain)
+    })
+    return Array.from(set)
+  }, [projects])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return projects.filter((p) => {
+      if (offeringFilter && p.academicOfferingId !== offeringFilter) return false
+      if (typeTab !== 'ALL' && p.type !== typeTab) return false
+      if (domainFilter !== 'ALL' && p.domain !== domainFilter) return false
+      if (q) {
+        const hay = `${p.title} ${p.description} ${p.domain || ''} ${p.courseName || ''} ${p.doctor || ''}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [projects, offeringFilter, typeTab, domainFilter, search])
+
+  const runAiMatch = async () => {
+    setMatchOpen(true)
+    setMatchLoading(true)
+    setMatchError('')
+    try {
+      const res = await fetch('/api/ai/match-team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({}),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setMatchError(json.error || (isAr ? 'تعذر تشغيل مطابقة الفرق.' : 'Matching unavailable.'))
+        return
+      }
+      setMatchResult(json)
+    } catch {
+      setMatchError(isAr ? 'تعذر الاتصال بخدمة المطابقة.' : 'Network error.')
+    } finally {
+      setMatchLoading(false)
+    }
+  }
 
   return (
-    <AppLayout>
-      <div className="bg-bg-cream min-h-screen pb-20">
-        {/* Academic Hub Hero */}
-        <div className="relative bg-gradient-to-br from-brand-navy via-brand-blue to-brand-navy text-white overflow-hidden py-14 md:py-18">
-          <div className="section-container relative z-10 text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-white/10 text-orange-300 text-xs font-bold px-4 py-1.5 rounded-full mb-4 border border-white/10 shadow-sm">
-              <Zap size={14} /> {lang === 'ar' ? 'المشاريع التطبيقية والعملية المعتمدة' : 'Official Academic Practical Projects'}
-            </div>
-            <h1 className="text-3xl md:text-5xl font-black mb-4 leading-tight">
-              {lang === 'ar' ? 'مشاريع الدكاترة والأساتذة' : 'Faculty Approved Projects'}
-            </h1>
-            <p className="text-blue-200 text-sm md:text-base leading-relaxed">
-              {lang === 'ar'
-                ? 'استكشف التحديات والمشاريع التطبيقية المطروحة من أساتذة الكلية. اختر بين العمل الجماعي ضمن فرق معتمدة أو المشاريع الفردية المستقلة.'
-                : 'Browse challenges and capstones assigned by department faculty. Choose between collaborative team endeavors or independent solo projects.'}
-            </p>
-
-            {/* Academic Tabs Switcher (TEAM vs. SOLO) */}
-            <div className="flex items-center justify-center gap-3 mt-8">
-              <button
-                onClick={() => setActiveTab('TEAM')}
-                className={`flex items-center gap-2.5 px-6 py-3 rounded-2xl text-sm font-bold transition-all shadow-md ${
-                  activeTab === 'TEAM'
-                    ? 'bg-brand-orange text-white ring-2 ring-white/20 scale-105'
-                    : 'bg-white/15 text-white/80 hover:bg-white/25 hover:text-white'
-                }`}
-              >
-                <Users size={18} />
-                <span>{lang === 'ar' ? 'مشاريع الفرق (Team Projects)' : 'Team Projects'}</span>
-                <span className="text-xs bg-black/20 px-2 py-0.5 rounded-full font-mono">
-                  {projects.filter((p) => p.type === 'TEAM').length}
-                </span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('SOLO')}
-                className={`flex items-center gap-2.5 px-6 py-3 rounded-2xl text-sm font-bold transition-all shadow-md ${
-                  activeTab === 'SOLO'
-                    ? 'bg-brand-orange text-white ring-2 ring-white/20 scale-105'
-                    : 'bg-white/15 text-white/80 hover:bg-white/25 hover:text-white'
-                }`}
-              >
-                <User size={18} />
-                <span>{lang === 'ar' ? 'المشاريع الفردية (Solo Projects)' : 'Solo Projects'}</span>
-                <span className="text-xs bg-black/20 px-2 py-0.5 rounded-full font-mono">
-                  {projects.filter((p) => p.type === 'SOLO').length}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Content Section */}
-        <div className="section-container py-10">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h2 className="text-xl md:text-2xl font-black text-text-primary">
-                {activeTab === 'TEAM'
-                  ? (lang === 'ar' ? 'قائمة مشاريع فرق العمل الأكاديمية' : 'Academic Team Projects')
-                  : (lang === 'ar' ? 'قائمة المشاريع الأكاديمية الفردية' : 'Solo Practical Projects')}
-              </h2>
-              <p className="text-xs md:text-sm text-text-muted mt-0.5">
-                {activeTab === 'TEAM'
-                  ? (lang === 'ar' ? 'اختر مشروعاً للانضمام لفريق أو تأسيس فريق جديد ضمن الحد المسموح' : 'Select a project to join or form a team within the quota limit')
-                  : (lang === 'ar' ? 'مشاريع يتم إنجازها وتسليم مخرجاتها بشكل فردي ومباشر لأستاذ المادة' : 'Individual assignments submitted directly to your professor')}
+    <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Hero Header */}
+        <Card variant="navy" padding="lg" className="relative overflow-hidden">
+          <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <Badge variant="orange" className="mb-3">
+                <Briefcase size={13} />
+                <span>{isAr ? 'المشروعات والتحديات العملية' : 'Practical Projects Hub'}</span>
+              </Badge>
+              <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                {isAr ? 'المشروعات العملية المرتبطة بمقرراتك' : 'Course-Aligned Practical Projects'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                {isAr
+                  ? 'اختر مشروعًا فرديًا أو جماعيًا مرتبطًا بمقرراتك المسجلة، كوّن فريقك أو انضم لزملائك، وابدأ التنفيذ التطبيقي.'
+                  : 'Explore course-linked individual and team projects, collaborate in dedicated workspaces, and submit real deliverables.'}
               </p>
             </div>
 
-            <span className="text-xs font-bold text-text-muted bg-white px-3.5 py-1.5 rounded-full border border-gray-200 shadow-xs">
-              {filteredProjects.length} {lang === 'ar' ? 'مشاريع متاحة' : 'Available'}
-            </span>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
+                <p className="font-kufi text-xl font-extrabold text-white tabular-nums">
+                  {projects.length}
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  {isAr ? 'مشروع متاح لك' : 'Available Projects'}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
+                <p className="font-kufi text-xl font-extrabold text-white tabular-nums">
+                  {enrolledOfferingsCount}
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  {isAr ? 'مقررات مرتبطة' : 'Course Offerings'}
+                </p>
+              </div>
+              <Button variant="accent" size="md" onClick={runAiMatch}>
+                <Sparkles size={16} />
+                <span>{isAr ? 'اقتراح فريق بالذكاء الاصطناعي' : 'AI Team Match'}</span>
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        {/* Search + Filters */}
+        <Card padding="md" className="space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex-1 max-w-md">
+              <Input
+                placeholder={
+                  isAr
+                    ? 'ابحث بعنوان المشروع، المقرر، المجال أو الدكتور...'
+                    : 'Search by project title, course, domain, instructor...'
+                }
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                leftIcon={<Search size={16} />}
+              />
+            </div>
+
+            <Tabs
+              value={typeTab}
+              onChange={setTypeTab}
+              options={[
+                { key: 'ALL', label: isAr ? 'الكل' : 'All', badge: projects.length },
+                {
+                  key: 'TEAM',
+                  label: isAr ? 'مشروعات فرق' : 'Team',
+                  badge: projects.filter((p) => p.type === 'TEAM').length,
+                },
+                {
+                  key: 'SOLO',
+                  label: isAr ? 'مشروعات فردية' : 'Solo',
+                  badge: projects.filter((p) => p.type === 'SOLO').length,
+                },
+              ]}
+            />
           </div>
 
-          {loading ? (
-            <div className="py-24 text-center">
-              <div className="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-xs font-bold text-text-muted">{t('prac.loading')}</p>
-            </div>
-          ) : filteredProjects.length === 0 ? (
-            /* Clean Zero State */
-            <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 shadow-sm max-w-xl mx-auto">
-              <div className="w-20 h-20 bg-orange-50 text-brand-orange rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
-                {activeTab === 'TEAM' ? '🤝' : '🎯'}
-              </div>
-              <h3 className="text-xl font-black text-text-primary mb-2">
-                {activeTab === 'TEAM'
-                  ? t('prac.noTeam')
-                  : t('prac.noSolo')}
-              </h3>
-              <p className="text-sm text-text-muted mb-6 leading-relaxed">
-                {lang === 'ar'
-                  ? t('prac.note')
-                  : 'Practical projects are uploaded and approved directly by faculty professors. They will appear here once published.'}
-              </p>
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-text-muted bg-gray-50 px-4 py-2 rounded-xl border border-gray-200">
-                <Shield size={14} className="text-brand-orange" />
-                <span>{t('prac.waitApproval')}</span>
-              </div>
-            </div>
-          ) : (
-            /* Projects Grid */
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProjects.map((project) => (
-                <div
-                  key={project.id}
-                  className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between group"
+          {(domains.length > 1 || offeringFilter) && (
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-sanad-silver/60">
+              {offeringFilter && (
+                <button
+                  type="button"
+                  onClick={() => router.replace('/practical')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 text-sanad-orange-dark border border-orange-200 px-3 py-1 text-xs font-bold"
                 >
-                  <div>
-                    {/* Header badges */}
-                    <div className="flex items-start justify-between gap-2 mb-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="navy" className="text-xs bg-blue-50 text-brand-navy border-none font-bold">
-                          {project.category || project.domain}
-                        </Badge>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-text-muted">
-                          Level {project.level}
-                        </span>
-                      </div>
+                  <span>{isAr ? 'مُصفّى حسب المقرر' : 'Filtered by Course'}</span>
+                  <X size={13} />
+                </button>
+              )}
 
-                      {project.type === 'TEAM' ? (
-                        <span
-                          className={`text-xs font-black px-2.5 py-1 rounded-full ${
-                            project.availableTeamsCount > 0
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-red-100 text-red-700'
-                          }`}
-                        >
-                          {project.availableTeamsCount > 0
-                            ? `${project.availableTeamsCount} ${t('prac.slotsTeams')}`
-                            : t('prac.teamsFull')}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
-                          {t('prac.individual')}
-                        </span>
+              {domains.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setDomainFilter('ALL')}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-xs font-semibold transition-all',
+                      domainFilter === 'ALL'
+                        ? 'bg-sanad-navy text-white'
+                        : 'bg-sanad-bg text-sanad-navy hover:bg-sanad-blue-soft'
+                    )}
+                  >
+                    {isAr ? 'كل المجالات' : 'All Domains'}
+                  </button>
+                  {domains.map((dom) => (
+                    <button
+                      key={dom}
+                      type="button"
+                      onClick={() => setDomainFilter(dom)}
+                      className={cn(
+                        'rounded-full px-3 py-1 text-xs font-semibold transition-all',
+                        domainFilter === dom
+                          ? 'bg-sanad-blue text-white'
+                          : 'bg-sanad-bg text-sanad-navy hover:bg-sanad-blue-soft'
                       )}
-                    </div>
+                    >
+                      {dom}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+        </Card>
 
-                    <h3 className="font-extrabold text-lg text-text-primary mb-2 group-hover:text-brand-orange transition-colors line-clamp-2">
-                      {project.title}
-                    </h3>
-                    <p className="text-xs text-text-body mb-4 line-clamp-3 leading-relaxed">
-                      {project.description}
-                    </p>
-
-                    {/* Metadata Box */}
-                    <div className="bg-gray-50/80 rounded-2xl p-3.5 mb-4 space-y-2 text-xs border border-gray-100">
-                      {project.doctor && (
-                        <div className="flex items-center justify-between text-text-muted">
-                          <span>{t('prac.supervisor')}</span>
-                          <span className="font-bold text-text-primary">{project.doctor}</span>
-                        </div>
-                      )}
-                      {project.createdAt && (
-                        <div className="flex items-center justify-between text-text-muted">
-                          <span className="flex items-center gap-1">
-                            <Clock size={12} className="text-brand-orange" /> {t('prac.pubDate')}
-                          </span>
-                          <span className="font-semibold text-text-primary text-[11px]" title={formatArabicTimeAgo(project.createdAt).exact}>
-                            {formatArabicTimeAgo(project.createdAt).exact} ({formatArabicTimeAgo(project.createdAt).relative})
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between text-text-muted">
-                        <span>{t('prac.duration')}</span>
-                        <span className="font-semibold text-text-primary flex items-center gap-1">
-                          <Clock size={12} /> {project.completionTime}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-text-muted">
-                        <span>{t('prac.score')}</span>
-                        <span className="font-bold text-brand-orange font-mono">
-                          +{project.score} pts
-                        </span>
-                      </div>
-                      {project.type === 'TEAM' && (
-                        <div className="flex items-center justify-between text-text-muted pt-1 border-t border-gray-200/50">
-                          <span>{t('prac.teamsRegistered')}</span>
-                          <span className="font-bold text-text-primary">
-                            {project.teamsCount} {t('prac.teamsOf')} {project.maxTeams} {t('prac.teamsWord')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
+        {/* Projects Grid */}
+        {loading ? (
+          <LoadingState label={isAr ? 'جارٍ تحميل المشروعات...' : 'Loading practical projects...'} />
+        ) : error ? (
+          <ErrorState description={error} onRetry={loadProjects} />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={FolderKanban}
+            title={isAr ? 'لا توجد مشروعات مطابقة حاليًا' : 'No Matching Projects'}
+            description={
+              isAr
+                ? 'لم يتم نشر مشروعات تطابق خيارات التصفية الحالية أو مقرراتك المسجلة بعد.'
+                : 'No published projects match your filters or current course enrollments.'
+            }
+            action={
+              offeringFilter || search || typeTab !== 'ALL' || domainFilter !== 'ALL' ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSearch('')
+                    setTypeTab('ALL')
+                    setDomainFilter('ALL')
+                    if (offeringFilter) router.replace('/practical')
+                  }}
+                >
+                  {isAr ? 'إعادة ضبط التصفية' : 'Reset Filters'}
+                </Button>
+              ) : (
+                <Link href="/courses">
+                  <Button variant="primary">{isAr ? 'عرض مقرراتي' : 'View My Courses'}</Button>
+                </Link>
+              )
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map((project) => (
+              <Card key={project.id} hover padding="lg" className="flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                    <Badge variant={project.type === 'TEAM' ? 'blue' : 'orange'}>
+                      {project.type === 'TEAM'
+                        ? isAr
+                          ? 'مشروع جماعي (TEAM)'
+                          : 'Team Project'
+                        : isAr
+                          ? 'مشروع فردي (SOLO)'
+                          : 'Solo Project'}
+                    </Badge>
+                    <Badge variant="silver">{project.domain || 'Practical'}</Badge>
                   </div>
 
-                  {/* Action Link */}
-                  <div className="pt-3 border-t border-gray-100">
-                    <Link href={`/practical/${project.slug || project.id}`}>
-                      <Button
-                        variant="primary"
-                        fullWidth
-                        className="rounded-xl py-3 font-bold text-xs flex items-center justify-center gap-2 group-hover:shadow-md transition-all"
-                      >
-                        <span>
-                          {project.type === 'TEAM'
-                            ? (lang === 'ar' ? 'دخول تفاصيل المشروع وفرق العمل' : 'View Project & Teams')
-                            : (lang === 'ar' ? 'دخول مساحة التسليم الفردي' : 'View Project & Submit')}
+                  <h2 className="font-kufi text-lg font-bold text-sanad-navy leading-snug mb-2">
+                    {project.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-text-body line-clamp-3 leading-relaxed">
+                    {project.description}
+                  </p>
+
+                  <div className="mt-4 pt-3.5 border-t border-sanad-silver/60 space-y-1.5 text-xs text-text-muted">
+                    {project.courseName && (
+                      <div className="flex items-center gap-2 text-sanad-navy font-semibold">
+                        <BookOpen size={14} className="text-sanad-blue shrink-0" />
+                        <span className="truncate">
+                          {project.courseName}
+                          {project.courseCode ? ` (${project.courseCode})` : ''}
                         </span>
-                        <ArrowRight size={14} className="group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
-                      </Button>
-                    </Link>
+                      </div>
+                    )}
+                    {project.doctor && (
+                      <div className="flex items-center gap-2">
+                        <UserCheck size={14} className="text-sanad-blue shrink-0" />
+                        <span className="truncate">{project.doctor}</span>
+                      </div>
+                    )}
+                    {project.type === 'TEAM' && (
+                      <div className="flex items-center gap-2">
+                        <Users size={14} className="text-sanad-blue shrink-0" />
+                        <span>
+                          {isAr
+                            ? `الفرق المسجلة: ${project.teamsCount} / ${project.maxTeams} (متاح ${project.availableTeamsCount})`
+                            : `Teams: ${project.teamsCount}/${project.maxTeams} (${project.availableTeamsCount} open)`}
+                        </span>
+                      </div>
+                    )}
+                    {project.completionTime && (
+                      <div className="flex items-center gap-2">
+                        <Clock size={14} className="text-sanad-blue shrink-0" />
+                        <span>{project.completionTime}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                <div className="mt-5 pt-3 border-t border-sanad-silver/60">
+                  <Link href={`/practical/${project.id}`} className="block">
+                    <Button variant="primary" size="md" fullWidth>
+                      <span>{isAr ? 'دخول مساحة المشروع' : 'Open Project Workspace'}</span>
+                      <ArrowIcon size={16} />
+                    </Button>
+                  </Link>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* AI Team Match Modal */}
+      {matchOpen && (
+        <Modal
+          open={matchOpen}
+          onClose={() => setMatchOpen(false)}
+          title={isAr ? 'ترشيح الفرق المناسبة لمهاراتك' : 'AI Team Match Recommendations'}
+          icon={<Sparkles size={20} />}
+          maxWidth="lg"
+          footer={
+            <Button variant="primary" onClick={() => setMatchOpen(false)}>
+              {isAr ? 'إغلاق' : 'Close'}
+            </Button>
+          }
+        >
+          {matchLoading ? (
+            <LoadingState label={isAr ? 'جارٍ تحليل مهاراتك والفرق المتاحة...' : 'Matching skills...'} />
+          ) : matchError ? (
+            <ErrorState description={matchError} onRetry={runAiMatch} />
+          ) : !matchResult || (!matchResult.topRecommendation && (!matchResult.allMatches || matchResult.allMatches.length === 0)) ? (
+            <p className="text-sm text-text-muted text-center py-6">
+              {matchResult?.overallAdvice ||
+                (isAr
+                  ? 'لا توجد فرق مفتوحة حاليًا ضمن مقرراتك المسجلة. يمكنك إنشاء فريق جديد من داخل المشروع.'
+                  : 'No open teams available in your enrolled courses right now. You can start a new team inside any project.')}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {matchResult.overallAdvice && (
+                <p className="text-xs sm:text-sm text-text-body rounded-2xl bg-sanad-bg p-3.5 border border-sanad-silver/80">
+                  {matchResult.overallAdvice}
+                </p>
+              )}
+              {(matchResult.allMatches && matchResult.allMatches.length > 0
+                ? matchResult.allMatches
+                : matchResult.topRecommendation
+                  ? [matchResult.topRecommendation]
+                  : []
+              ).map((rec) => (
+                <Card key={rec.teamId} variant="outlined" padding="sm">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h4 className="font-kufi text-sm font-bold text-sanad-navy">{rec.teamName}</h4>
+                    <Badge variant="emerald">{rec.matchScore}%</Badge>
+                  </div>
+                  <p className="text-xs font-semibold text-sanad-blue mb-1">
+                    {isAr ? `الدور المقترح: ${rec.recommendedRole}` : `Role: ${rec.recommendedRole}`}
+                  </p>
+                  <p className="text-xs text-text-body leading-relaxed">{rec.synergyAnalysis}</p>
+                </Card>
               ))}
             </div>
           )}
-        </div>
-      </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+export default function PracticalPage() {
+  return (
+    <AppLayout>
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-sanad-bg flex items-center justify-center">
+            <LoadingState />
+          </div>
+        }
+      >
+        <PracticalProjectsContent />
+      </Suspense>
     </AppLayout>
-  );
+  )
 }

@@ -12,6 +12,7 @@ const PUBLIC_ROUTES = [
   '/auth/verify',
   '/auth/forgot',
   '/auth/reset',
+  '/auth/change-password',
   '/privacy',
   '/terms',
   '/resources',
@@ -19,7 +20,7 @@ const PUBLIC_ROUTES = [
   '/onboarding/skills',
   '/onboarding/projects',
   '/onboarding/cv',
-  '/onboarding/review'
+  '/onboarding/review',
 ]
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -36,8 +37,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     if (mounted && !isLoading) {
       const hasSession = isAuthenticated || !!user
       if (!hasSession) {
-        // If the route is not public, redirect to login
-        const isPublic = PUBLIC_ROUTES.includes(pathname) || pathname.startsWith('/assets') || pathname.startsWith('/auth/verify')
+        const isPublic =
+          PUBLIC_ROUTES.includes(pathname) ||
+          pathname.startsWith('/assets') ||
+          pathname.startsWith('/auth/verify')
         if (!isPublic) {
           router.push(`/auth/login?redirect=${encodeURIComponent(pathname)}`)
         }
@@ -48,7 +51,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   // Doctors (INSTRUCTOR) have their own area. Any student page sends them to the doctor dashboard.
   const isInstructor = !!user && user.userRole === 'INSTRUCTOR'
   const isDoctorArea = pathname.startsWith('/instructor')
-  const isAuthOrLegal = pathname.startsWith('/auth/') || pathname === '/privacy' || pathname === '/terms'
+  const isAuthOrLegal =
+    pathname.startsWith('/auth/') || pathname === '/privacy' || pathname === '/terms'
 
   useEffect(() => {
     if (mounted && !isLoading && isInstructor && !isDoctorArea && !isAuthOrLegal) {
@@ -56,24 +60,24 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isLoading, isInstructor, isDoctorArea, isAuthOrLegal, router])
 
-  // Wait for hydration (localStorage is only readable on the client).
   if (!mounted) return null
-  const isPublic = PUBLIC_ROUTES.includes(pathname) || pathname.startsWith('/assets') || pathname.startsWith('/auth/verify')
-  // Public pages render right away while the session check runs, so the first paint is not blank.
-  // Protected pages still wait, to avoid flashing private content.
+  const isPublic =
+    PUBLIC_ROUTES.includes(pathname) ||
+    pathname.startsWith('/assets') ||
+    pathname.startsWith('/auth/verify')
+
   if (isLoading && !isPublic) return null
   if (!isAuthenticated && !user && !isPublic) return null
 
-  // Doctors never see the student Navbar or Footer. Instructor routes render DoctorShell directly.
   if (isInstructor || isDoctorArea) {
     return <main className="min-h-screen">{children}</main>
   }
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-sanad-bg">
       <Navbar />
-      <main className="min-h-screen">{children}</main>
+      <main className="flex-1">{children}</main>
       <Footer />
-    </>
+    </div>
   )
 }

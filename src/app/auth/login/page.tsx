@@ -1,204 +1,225 @@
-// src/app/auth/login/page.tsx
-'use client';
-import React, { useState, useEffect, Suspense } from 'react';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { useAuth } from '@/lib/context/AuthContext';
-import { safeRedirectPath } from '@/lib/utils/sanitize';
+'use client'
+import React, { Suspense, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Mail, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, LogIn } from 'lucide-react'
+import { AuthSplitShell } from '@/components/auth/AuthSplitShell'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/lib/context/AuthContext'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { safeRedirectPath } from '@/lib/utils/sanitize'
 
-function LoginForm() {
-  const { login, user, isLoading: authLoading } = useAuth();
-  const { t } = useLanguage();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const rawRedirect = searchParams.get('redirect');
-  const redirectTo = safeRedirectPath(rawRedirect, '/');
-  const hasExplicitValidRedirect = !!rawRedirect && safeRedirectPath(rawRedirect, '') !== '';
-  const isVerifiedParam = searchParams.get('verified') === 'true';
-  const isResetParam = searchParams.get('reset') === 'true';
+function LoginFormContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { user, isLoading: authLoading, login } = useAuth()
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw] = useState(false);
-  const [remember, setRemember] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [notRegistered, setNotRegistered] = useState(false);
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const rawRedirect = searchParams.get('redirect')
+  const redirectTo = safeRedirectPath(rawRedirect, '/dashboard')
+  const hasExplicitValidRedirect = !!rawRedirect && safeRedirectPath(rawRedirect, '') !== ''
+  const isVerifiedParam = searchParams.get('verified') === '1' || searchParams.get('verified') === 'true'
+  const isResetParam = searchParams.get('reset') === '1' || searchParams.get('reset') === 'true'
+  const isExpiredParam = searchParams.get('expired') === '1'
 
-  // A user who is already signed in should not see the login form again.
-  // replace() (not push) keeps this page out of the browser history, so Back does not return here.
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
   useEffect(() => {
-    if (authLoading || !user || isVerifiedParam || isResetParam) return;
-    const dest = user.userRole === 'INSTRUCTOR' && !hasExplicitValidRedirect ? '/instructor/grading' : redirectTo;
-    router.replace(dest);
-  }, [authLoading, user, isVerifiedParam, isResetParam, redirectTo, hasExplicitValidRedirect, router]);
+    if (authLoading || !user || isVerifiedParam || isResetParam) return
+    const dest =
+      user.userRole === 'INSTRUCTOR' && !hasExplicitValidRedirect ? '/instructor' : redirectTo
+    router.replace(dest)
+  }, [authLoading, user, isVerifiedParam, isResetParam, redirectTo, hasExplicitValidRedirect, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setError(t('login.fillAll'));
-      return;
-    }
-    setIsLoading(true);
-    setError('');
-    setNotRegistered(false);
-    setUnverifiedEmail(null);
-
-    const result = await login(email, password);
-
-    if (result.mustChangePassword) {
-      router.replace(`/auth/change-password?email=${encodeURIComponent(email.toLowerCase().trim())}`);
-      return;
+    e.preventDefault()
+    setError('')
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !password) {
+      setError(isAr ? 'يرجى إدخال البريد الإلكتروني وكلمة المرور.' : 'Please enter your email and password.')
+      return
     }
 
-    if (result.success) {
-      // Doctors land on their dashboard unless the page was opened with an explicit valid ?redirect=.
-      const destination = result.role === 'INSTRUCTOR' && !hasExplicitValidRedirect ? '/instructor/grading' : redirectTo;
-      router.replace(destination);
-    } else {
-      setError(result.error || t('login.failed'));
-      setNotRegistered(!!result.notRegistered);
-      if (result.unverified) {
-        setUnverifiedEmail(email.toLowerCase().trim());
+    setLoading(true)
+    try {
+      const result = await login(trimmedEmail, password)
+
+      if (result.mustChangePassword) {
+        router.replace(`/auth/change-password?email=${encodeURIComponent(trimmedEmail)}`)
+        return
       }
-      setIsLoading(false);
+      if (result.unverified) {
+        router.push(`/auth/verify?email=${encodeURIComponent(trimmedEmail)}`)
+        return
+      }
+      if (!result.success) {
+        setError(
+          result.error ||
+            (isAr ? 'البريد أو كلمة المرور غير صحيحة.' : 'Invalid email or password.')
+        )
+        return
+      }
+
+      const destination =
+        result.role === 'INSTRUCTOR' && !hasExplicitValidRedirect ? '/instructor' : redirectTo
+      router.replace(destination)
+    } catch {
+      setError(
+        isAr
+          ? 'حدث خطأ أثناء الاتصال بالخادم، يرجى المحاولة مرة أخرى.'
+          : 'Network error while signing in. Please try again.'
+      )
+    } finally {
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left form panel */}
-      <div className="flex-1 flex items-center justify-center bg-bg-cream p-6">
-        <div className="w-full max-w-sm">
-          <h2 className="text-3xl font-extrabold text-text-primary mb-2 text-center">{t('login.title')}</h2>
-          <p className="text-center text-xs text-text-muted mb-6">{t('login.sub')}</p>
-
-          {isResetParam && (
-            <div className="bg-green-50 border border-green-200 text-green-700 p-3.5 rounded-2xl text-xs mb-5 flex items-start gap-2">
-              <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
-              <span>{t('login.resetDone')}</span>
-            </div>
-          )}
-
-          {isVerifiedParam && (
-            <div className="bg-green-50 border border-green-200 text-green-700 p-3.5 rounded-2xl text-xs mb-5 flex items-start gap-2">
-              <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0 text-green-600" />
-              <span>{t('login.verifiedDone')}</span>
-            </div>
-          )}
-
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-3.5 rounded-2xl text-xs mb-5 space-y-2">
-              <div className="flex items-start gap-2">
-                <AlertCircle size={16} className="mt-0.5 flex-shrink-0 text-red-500" />
-                <span className="font-semibold leading-relaxed">{error}</span>
-              </div>
-
-              {notRegistered && (
-                <div className="pt-2">
-                  <Link
-                    href={`/onboarding/register?email=${encodeURIComponent(email)}`}
-                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-brand-orange text-white rounded-xl font-bold text-xs hover:bg-brand-orange-dark transition-all shadow-md"
-                  >
-                    {t('login.signUp')} <ArrowRight size={14} />
-                  </Link>
-                </div>
-              )}
-
-              {unverifiedEmail && (
-                <div className="pt-2 border-t border-red-200/60">
-                  <Link
-                    href={`/auth/verify?email=${encodeURIComponent(unverifiedEmail)}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-orange hover:underline bg-white px-3 py-1.5 rounded-lg border border-red-200 shadow-sm"
-                  >
-                    {t('login.verifyNow')} <ArrowRight size={13} />
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label={t('login.email')}
-              type="email"
-              dir="ltr"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t('login.emailPh')}
-              leftIcon={<Mail size={16} />}
-              className="text-left"
-              autoComplete="email"
-            />
-            <Input
-              label={t('login.password')}
-              type={showPw ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t('login.passwordPh')}
-              leftIcon={<Lock size={16} />}
-              rightIcon={
-                <button
-                  type="button"
-                  onClick={() => setShowPw(!showPw)}
-                  aria-label={showPw ? 'Hide password' : 'Show password'}
-                >
-                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              }
-              autoComplete="current-password"
-            />
-
-            <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-2 cursor-pointer text-text-muted">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                  className="rounded text-brand-orange focus:ring-brand-orange"
-                />
-                {t('login.remember')}
-              </label>
-              <Link href="/auth/forgot" className="text-brand-orange hover:underline font-semibold">
-                {t('login.forgot')}
-              </Link>
-            </div>
-
-            <Button type="submit" variant="primary" fullWidth isLoading={isLoading} size="lg" className="rounded-xl h-11 font-bold">
-              {t('login.submit')}
-            </Button>
-
-            <p className="text-center text-xs text-text-muted mt-5">
-              {t('login.noAccount')}{' '}
-              <Link href="/onboarding/register" className="text-brand-orange hover:underline font-bold">
-                {t('login.createNow')}
-              </Link>
-            </p>
-          </form>
+    <AuthSplitShell
+      title={isAr ? 'تسجيل الدخول إلى سند' : 'Sign in to Sanad'}
+      subtitle={
+        isAr
+          ? 'أدخل بريدك الجامعي وكلمة المرور للوصول إلى مقرراتك ومشروعاتك.'
+          : 'Enter your university email and password to access your courses and projects.'
+      }
+    >
+      {isVerifiedParam && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800">
+          <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-emerald-600" />
+          <span>
+            {isAr
+              ? 'تم تفعيل حسابك بنجاح! يمكنك تسجيل الدخول الآن.'
+              : 'Your account has been verified. You can sign in now.'}
+          </span>
         </div>
-      </div>
+      )}
 
-      {/* Right branding panel (Clean Logo Only - No subtitle text) */}
-      <div className="hidden lg:flex w-[45%] bg-bg-cream flex-col items-center justify-center p-12 border-l border-orange-100">
-        <div className="relative w-full max-w-md aspect-[16/9]">
-          <Image src="/assets/logo.png" alt="Elite Synergy Logo" fill className="object-contain" priority />
+      {isResetParam && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800">
+          <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-emerald-600" />
+          <span>
+            {isAr
+              ? 'تم تحديث كلمة المرور بنجاح! سجّل الدخول بكلمتك الجديدة.'
+              : 'Your password was updated. Sign in with your new password.'}
+          </span>
         </div>
+      )}
+
+      {isExpiredParam && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-900">
+          <AlertCircle size={18} className="shrink-0 mt-0.5 text-amber-600" />
+          <span>
+            {isAr
+              ? 'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مجددًا.'
+              : 'Your session expired. Please sign in again.'}
+          </span>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm text-rose-800"
+        >
+          <AlertCircle size={18} className="shrink-0 mt-0.5 text-rose-600" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          type="email"
+          dir="ltr"
+          autoComplete="email"
+          required
+          label={isAr ? 'البريد الجامعي' : 'University Email'}
+          placeholder="student@fa-hists.edu.eg"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          leftIcon={<Mail size={16} />}
+          className="text-start"
+        />
+
+        <Input
+          type={showPass ? 'text' : 'password'}
+          dir="ltr"
+          autoComplete="current-password"
+          required
+          label={isAr ? 'كلمة المرور' : 'Password'}
+          placeholder="••••••••"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          leftIcon={<Lock size={16} />}
+          rightIcon={
+            <button
+              type="button"
+              onClick={() => setShowPass((v) => !v)}
+              aria-label={showPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+              className="text-text-muted hover:text-sanad-navy"
+            >
+              {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          }
+          className="text-start"
+        />
+
+        <div className="flex items-center justify-between text-xs pt-1">
+          <Link
+            href="/auth/forgot"
+            className="font-semibold text-sanad-blue hover:text-sanad-navy transition-colors"
+          >
+            {isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
+          </Link>
+          <Link
+            href="/auth/verify"
+            className="font-semibold text-text-muted hover:text-sanad-navy transition-colors"
+          >
+            {isAr ? 'تفعيل الحساب بكود' : 'Verify with code'}
+          </Link>
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          isLoading={loading}
+          className="mt-2"
+        >
+          <LogIn size={18} />
+          <span>{isAr ? 'تسجيل الدخول' : 'Sign In'}</span>
+        </Button>
+      </form>
+
+      <div className="mt-6 pt-5 border-t border-sanad-silver/70 text-center text-sm text-text-muted">
+        <span>{isAr ? 'طالب جديد في الأكاديمية؟ ' : 'New student? '}</span>
+        <Link
+          href="/onboarding/register"
+          className="font-bold text-sanad-blue hover:text-sanad-navy transition-colors"
+        >
+          {isAr ? 'إنشاء حساب طالب' : 'Create Student Account'}
+        </Link>
       </div>
-    </div>
-  );
+    </AuthSplitShell>
+  )
 }
 
 export default function LoginPage() {
-  const { t } = useLanguage();
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{t('login.loading')}</div>}>
-      <LoginForm />
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-sanad-bg flex items-center justify-center">
+          <div className="h-10 w-10 rounded-2xl bg-sanad-blue-soft animate-pulse" />
+        </div>
+      }
+    >
+      <LoginFormContent />
     </Suspense>
-  );
+  )
 }

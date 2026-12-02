@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect } from 'react'
+import { AlertTriangle, RotateCcw } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { Button } from '@/components/ui/Button'
+import { SanadLogo } from '@/components/brand/SanadLogo'
 
 export default function GlobalError({
   error,
@@ -16,21 +19,21 @@ export default function GlobalError({
   }, [error])
 
   return (
-    <div
-      dir="rtl"
-      className="flex min-h-[60vh] flex-col items-center justify-center gap-6 px-4 text-center"
-    >
-      <div className="text-5xl">⚠️</div>
-      <h2 className="text-2xl font-bold text-gray-800">{t('err.title')}</h2>
-      <p className="max-w-md text-gray-500">
-        {t('err.desc')}
-      </p>
-      <button
-        onClick={() => reset()}
-        className="rounded-xl bg-[#1E2A3A] px-8 py-3 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#2a3b50] active:scale-95"
-      >
-        {t('err.retry')}
-      </button>
+    <div className="min-h-[75vh] bg-sanad-bg flex items-center justify-center px-4 py-12">
+      <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-sanad-silver shadow-sanad text-center space-y-5">
+        <div className="flex justify-center">
+          <SanadLogo variant="light" size="sm" />
+        </div>
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <AlertTriangle size={28} />
+        </div>
+        <h2 className="font-kufi text-xl sm:text-2xl font-bold text-sanad-navy">{t('err.title')}</h2>
+        <p className="text-sm text-text-body leading-relaxed">{t('err.desc')}</p>
+        <Button variant="primary" onClick={() => reset()} className="w-full sm:w-auto">
+          <RotateCcw size={16} />
+          <span>{t('err.retry')}</span>
+        </Button>
+      </div>
     </div>
   )
 }

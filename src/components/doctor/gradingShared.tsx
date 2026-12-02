@@ -1,189 +1,233 @@
-'use client';
-// src/components/doctor/gradingShared.tsx
-// Shared building blocks for the doctor's grading pages: layout, controls and the grade editor.
-// Colors come from the app's brand tokens (brand-navy, brand-orange, bg-cream) in tailwind.config.ts.
-import React from 'react';
-import { useAuth } from '@/lib/context/AuthContext';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import type { BonusColor } from '@/lib/skillBonus';
+'use client'
+import React, { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { Check, Loader2, Inbox, type LucideIcon } from 'lucide-react'
+import { useAuth } from '@/lib/context/AuthContext'
+import { cn } from '@/lib/utils/cn'
 
 export type Student = {
-  id: string;
-  name: string;
-  fullName: string | null;
-  college: string | null;
-  academicYear: number | null;
-};
+  id: string
+  name: string
+  fullName: string | null
+  college: string
+  academicYear: number | null
+}
 
-export type Draft = { grade: string; feedback: string };
-export type Notice = { type: 'ok' | 'err'; text: string } | null;
+export type Draft = { grade: string; feedback: string }
+export type Notice = { type: 'ok' | 'err'; text: string } | null
 
 export function studentName(s: Student) {
-  return s.fullName || s.name;
+  return (s.fullName || s.name).trim()
 }
 
 export async function postJson(url: string, body: unknown) {
   const res = await fetch(url, {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'حصل خطأ، حاول تاني');
-  return data;
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data
 }
 
 export function parseGrade(raw: string, max: number): number | null {
-  if (raw.trim() === '') return null;
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= 0 && n <= max ? n : null;
+  const t = raw.trim()
+  if (t === '') return null
+  const n = Number(t)
+  if (!Number.isInteger(n) || n < 0 || n > max) return null
+  return n
 }
 
-const TONE_CLASS: Record<BonusColor, string> = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  blue: 'bg-sky-50 text-sky-700 ring-sky-600/20',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-600/25',
-  red: 'bg-rose-50 text-rose-700 ring-rose-600/20',
-  gray: 'bg-slate-100 text-slate-600 ring-slate-500/20',
-};
+const TONE = {
+  neutral: 'bg-slate-100 text-sanad-navy ring-sanad-silver',
+  gray: 'bg-slate-100 text-slate-700 ring-slate-300/70',
+  brand: 'bg-sanad-blue-soft text-sanad-blue ring-sanad-blue/20',
+  blue: 'bg-sanad-blue-soft text-sanad-blue ring-sanad-blue/20',
+  ok: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  warn: 'bg-orange-50 text-sanad-orange-dark ring-orange-200',
+  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
+  red: 'bg-rose-50 text-rose-700 ring-rose-200',
+} as const
 
 export function Pill({
-  tone = 'gray',
   children,
-  className = '',
+  tone = 'neutral',
 }: {
-  tone?: BonusColor;
-  children: React.ReactNode;
-  className?: string;
+  children: React.ReactNode
+  tone?: keyof typeof TONE
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONE_CLASS[tone]} ${className}`}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset whitespace-nowrap',
+        TONE[tone] || TONE.neutral
+      )}
     >
       {children}
     </span>
-  );
+  )
 }
 
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('') || '؟';
+  const parts = name.trim().split(/\s+/)
+  const letters = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '؟'
   return (
-    <span
-      aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full bg-brand-navy font-bold text-white ${
-        size === 'md' ? 'h-10 w-10 text-sm' : 'h-8 w-8 text-xs'
-      }`}
+    <div
+      className={cn(
+        'grid shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sanad-navy to-sanad-blue font-bold text-white shadow-sm',
+        size === 'sm' ? 'h-9 w-9 text-xs' : 'h-11 w-11 text-sm'
+      )}
     >
-      {initials}
-    </span>
-  );
+      {letters}
+    </div>
+  )
 }
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm ${className}`}>{children}</div>;
+  return (
+    <div className={cn('rounded-2xl bg-white border border-sanad-silver/80 shadow-sanad', className)}>
+      {children}
+    </div>
+  )
 }
 
 export function EmptyState({
-  icon: Icon,
+  icon: Icon = Inbox,
+  children,
   title,
   description,
-  children,
+  hint,
+  action,
 }: {
-  icon?: React.ComponentType<{ className?: string }>;
-  title?: string;
-  description?: string;
-  children?: React.ReactNode;
+  icon?: LucideIcon | React.ComponentType<{ className?: string; size?: number | string }>
+  children?: React.ReactNode
+  title?: string
+  description?: string
+  hint?: string
+  action?: React.ReactNode
 }) {
+  const subtitle = description || hint
   return (
-    <Card className="flex flex-col items-center justify-center py-12 text-center text-sm text-text-body">
-      {Icon && <Icon className="h-10 w-10 text-slate-300 mb-3" />}
-      {title && <p className="text-base font-extrabold text-brand-navy mb-1">{title}</p>}
-      {description && <p className="max-w-md text-xs text-slate-500 leading-relaxed mb-2">{description}</p>}
-      {children}
+    <Card className="px-6 py-14 text-center">
+      <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-sanad-blue-soft text-sanad-blue">
+        <Icon className="h-6 w-6" aria-hidden="true" />
+      </div>
+      {title && <p className="font-kufi mt-4 text-base font-bold text-sanad-navy">{title}</p>}
+      {children && <div className="mx-auto mt-3 max-w-md text-sm font-medium text-text-muted">{children}</div>}
+      {subtitle && <p className="mx-auto mt-1.5 max-w-md text-xs text-text-muted leading-relaxed">{subtitle}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </Card>
-  );
+  )
 }
 
 export function PageHeader({
   title,
   subtitle,
+  meta,
   actions,
 }: {
-  title: string;
-  subtitle?: string;
-  actions?: React.ReactNode;
+  title: string
+  subtitle?: string
+  meta?: React.ReactNode
+  actions?: React.ReactNode
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="flex flex-wrap items-end justify-between gap-4 pb-2">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-text-body">{subtitle}</p>}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold tracking-tight text-sanad-navy">
+            {title}
+          </h1>
+          {meta}
+        </div>
+        {subtitle && <p className="mt-1.5 text-xs sm:text-sm text-text-muted">{subtitle}</p>}
       </div>
-      {actions}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
-  );
+  )
 }
 
 export function Segmented<T extends string>({
   label,
   value,
-  options,
   onChange,
+  options,
 }: {
-  label: string;
-  value: T;
-  options: readonly (readonly [T, string])[];
-  onChange: (next: T) => void;
+  label?: string
+  value: T
+  onChange: (v: T) => void
+  options: ReadonlyArray<{ value: T; label: string; count?: number } | readonly [T, string]>
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-xl bg-slate-100 p-1">
-      {options.map(([id, text]) => {
-        const active = value === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(id)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
-              active ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600 hover:text-brand-navy'
-            }`}
-          >
-            {text}
-          </button>
-        );
-      })}
+    <div className="flex flex-wrap items-center gap-2.5">
+      {label && <span className="text-xs font-bold text-text-muted">{label}</span>}
+      <div className="inline-flex flex-wrap rounded-2xl bg-slate-100/90 p-1.5 border border-sanad-silver/60">
+        {options.map((raw) => {
+          const item = Array.isArray(raw)
+            ? { value: raw[0] as T, label: raw[1] as string, count: undefined }
+            : (raw as { value: T; label: string; count?: number })
+          const active = item.value === value
+          return (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => onChange(item.value)}
+              className={cn(
+                'rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all',
+                active
+                  ? 'bg-white text-sanad-navy shadow-sm ring-1 ring-sanad-silver/80'
+                  : 'text-text-muted hover:text-sanad-navy'
+              )}
+            >
+              {item.label}
+              {item.count !== undefined && (
+                <span
+                  className={cn(
+                    'ms-1.5 rounded-full px-2 py-0.5 text-[11px] tabular-nums',
+                    active ? 'bg-sanad-blue-soft text-sanad-blue' : 'bg-white text-slate-600'
+                  )}
+                >
+                  {item.count}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
     </div>
-  );
+  )
 }
 
 export function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <Card className="p-4">
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tabular-nums text-brand-navy">{value}</p>
+    <Card className="px-4 py-3.5">
+      <p className="text-[11px] font-semibold text-text-muted">{label}</p>
+      <p className="font-kufi mt-1 text-2xl font-extrabold text-sanad-navy tabular-nums">{value}</p>
     </Card>
-  );
+  )
 }
 
 export function NoticeBar({ notice }: { notice: Notice }) {
-  if (!notice) return null;
-  const ok = notice.type === 'ok';
+  if (!notice) return null
   return (
     <div
       role="status"
-      className={`mb-4 flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ring-1 ring-inset ${
-        ok ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/20' : 'bg-rose-50 text-rose-700 ring-rose-600/20'
-      }`}
+      aria-live="polite"
+      className={cn(
+        'fixed bottom-5 end-5 z-50 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-bold shadow-sanad-lg border',
+        notice.type === 'ok'
+          ? 'bg-sanad-navy text-white border-white/15'
+          : 'bg-rose-600 text-white border-rose-400'
+      )}
     >
-      <span aria-hidden="true">{ok ? '✓' : '!'}</span>
-      {notice.text}
+      {notice.type === 'ok' && <Check className="h-4 w-4 text-emerald-400" />}
+      <span>{notice.text}</span>
     </div>
-  );
+  )
 }
-
-const INPUT_FOCUS = 'focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/30';
 
 export function GradeEditor({
   max,
@@ -192,56 +236,81 @@ export function GradeEditor({
   onChange,
   onSave,
 }: {
-  max: number;
-  draft: Draft;
-  saving: boolean;
-  onChange: (patch: Partial<Draft>) => void;
-  onSave: () => void;
+  max: number
+  draft: Draft
+  saving: boolean
+  onChange: (next: Draft) => void
+  onSave: () => void
 }) {
-  const { t } = useLanguage();
+  const bad = draft.grade.trim() !== '' && parseGrade(draft.grade, max) === null
+  const canSave = !saving && parseGrade(draft.grade, max) !== null
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className={`flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 ${INPUT_FOCUS}`}>
+    <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-sanad-silver/60">
+      <div className="flex items-center gap-1.5">
         <input
           type="number"
           min={0}
           max={max}
           step={1}
-          inputMode="numeric"
+          dir="ltr"
+          placeholder="0"
           value={draft.grade}
-          onChange={(e) => onChange({ grade: e.target.value })}
-          aria-label={`${t('instr.grading.gradeLabel')} ${max}`}
-          className="w-12 bg-transparent text-center text-base font-bold tabular-nums text-brand-navy focus:outline-none"
+          onChange={(e) => onChange({ ...draft, grade: e.target.value })}
+          className={cn(
+            'w-20 rounded-xl border bg-white px-3 py-2 text-center text-sm font-bold text-sanad-navy focus:outline-none focus:ring-2',
+            bad
+              ? 'border-rose-400 focus:ring-rose-400'
+              : 'border-sanad-silver focus:border-sanad-blue focus:ring-sanad-blue'
+          )}
         />
-        <span className="text-sm text-slate-500">/ {max}</span>
-      </label>
+        <span className="text-xs font-bold text-text-muted">/ {max}</span>
+      </div>
+
       <input
+        type="text"
+        placeholder="ملاحظات أكاديمية للطالب (اختياري)..."
         value={draft.feedback}
-        onChange={(e) => onChange({ feedback: e.target.value })}
-        placeholder={t('instr.grading.feedbackPh')}
-        className={`min-w-[160px] flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm ${INPUT_FOCUS}`}
+        onChange={(e) => onChange({ ...draft, feedback: e.target.value })}
+        className="flex-1 min-w-[180px] rounded-xl border border-sanad-silver bg-white px-3.5 py-2 text-xs text-sanad-navy placeholder:text-slate-400 focus:border-sanad-blue focus:outline-none focus:ring-2 focus:ring-sanad-blue"
       />
+
       <button
         type="button"
+        disabled={!canSave}
         onClick={onSave}
-        disabled={saving}
-        className="rounded-xl bg-brand-navy px-5 py-2 text-sm font-bold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-sanad-blue px-4 py-2 text-xs font-bold text-white hover:bg-sanad-navy disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
       >
-        {saving ? t('instr.grading.savingDraft') : t('instr.grading.saveDraft')}
+        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+        <span>حفظ الدرجة</span>
       </button>
     </div>
-  );
+  )
 }
 
-/** Sign-in / doctor check. `gate` is a ready message when the page must not render, otherwise null. */
 export function useDoctorGate() {
-  const { user, isAuthenticated } = useAuth();
-  const { t } = useLanguage();
-  const isDoctor = user?.userRole === 'INSTRUCTOR';
-  const gate = !isAuthenticated ? (
-    <EmptyState>{t('instr.gate.loginRequired')}</EmptyState>
+  const { user, isLoading } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (isLoading) return
+    if (!user) router.replace('/auth/login?redirect=/instructor')
+    else if (user.userRole !== 'INSTRUCTOR') router.replace('/dashboard')
+  }, [isLoading, user, router])
+
+  const isDoctor = !isLoading && user?.userRole === 'INSTRUCTOR'
+  const gate = isLoading ? (
+    <div className="py-20 text-center text-sm font-semibold text-text-muted">جارٍ التحقق من الصلاحية...</div>
   ) : !isDoctor ? (
-    <EmptyState>{t('instr.gate.instructorOnly')}</EmptyState>
-  ) : null;
-  return { isAuthenticated, isDoctor, gate };
+    <div className="py-20 text-center text-sm font-semibold text-text-muted">جارٍ التوجيه...</div>
+  ) : null
+
+  return {
+    isAuthenticated: !!user,
+    isLoading,
+    isDoctor,
+    ready: isDoctor,
+    user,
+    gate,
+  }
 }

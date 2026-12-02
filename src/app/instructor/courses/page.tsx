@@ -93,7 +93,7 @@ export default function InstructorCoursesPage() {
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-black text-brand-navy md:text-3xl">{t('instr.courses.title')}</h1>
+              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.courses.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.courses.subtitle')}
               </p>
@@ -106,8 +106,8 @@ export default function InstructorCoursesPage() {
                 onClick={() => setActiveTab('assigned')}
                 className={`rounded-lg px-4 py-2 transition ${
                   activeTab === 'assigned'
-                    ? 'bg-white text-brand-navy shadow-sm'
-                    : 'text-slate-600 hover:text-brand-navy'
+                    ? 'bg-white text-sanad-navy shadow-sm'
+                    : 'text-slate-600 hover:text-sanad-navy'
                 }`}
               >
                 {t('instr.courses.tabAssigned')} ({courses.length})
@@ -117,8 +117,8 @@ export default function InstructorCoursesPage() {
                 onClick={() => setActiveTab('catalog')}
                 className={`rounded-lg px-4 py-2 transition ${
                   activeTab === 'catalog'
-                    ? 'bg-white text-brand-navy shadow-sm'
-                    : 'text-slate-600 hover:text-brand-navy'
+                    ? 'bg-white text-sanad-navy shadow-sm'
+                    : 'text-slate-600 hover:text-sanad-navy'
                 }`}
               >
                 {t('instr.courses.tabCatalog')}
@@ -129,13 +129,13 @@ export default function InstructorCoursesPage() {
           {/* Search and Year Filters */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder={t('instr.courses.searchPh')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                className="w-full rounded-xl border border-sanad-silver bg-white py-2.5 ps-10 pe-4 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
               />
             </div>
 
@@ -145,7 +145,7 @@ export default function InstructorCoursesPage() {
                 onClick={() => setSelectedYear('ALL')}
                 className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                   selectedYear === 'ALL'
-                    ? 'bg-brand-navy text-white shadow-sm'
+                    ? 'bg-sanad-navy text-white shadow-sm'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -158,7 +158,7 @@ export default function InstructorCoursesPage() {
                   onClick={() => setSelectedYear(year)}
                   className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                     selectedYear === year
-                      ? 'bg-brand-navy text-white shadow-sm'
+                      ? 'bg-sanad-navy text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -211,8 +211,8 @@ export default function InstructorCoursesPage() {
                       <div>
                         {/* Badges */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                          <span className="flex items-center gap-1.5 rounded-lg bg-brand-navy/5 px-2.5 py-1 text-xs font-bold text-brand-navy">
-                            <Layers className="h-3.5 w-3.5 text-brand-orange" />
+                          <span className="flex items-center gap-1.5 rounded-lg bg-sanad-navy/5 px-2.5 py-1 text-xs font-bold text-sanad-navy">
+                            <Layers className="h-3.5 w-3.5 text-sanad-orange" />
                             {lang === 'ar' ? (YEAR_NAMES[course.academicYear] || `الفرقة ${course.academicYear}`) : `${t('instr.courses.yearLabel')} ${course.academicYear}`} · {t('instr.courses.termLabel')} {course.term}
                           </span>
                           <div className="flex items-center gap-1.5">
@@ -227,7 +227,7 @@ export default function InstructorCoursesPage() {
 
                         {/* Title */}
                         <div className="mt-4">
-                          <h3 className="text-xl font-extrabold text-brand-navy group-hover:text-brand-orange transition">
+                          <h3 className="text-xl font-extrabold text-sanad-navy group-hover:text-sanad-orange transition">
                             {lang === 'ar' ? course.courseName : (course.courseNameEn || course.courseName)}
                           </h3>
                           {course.courseNameEn && lang === 'ar' && (
@@ -243,19 +243,19 @@ export default function InstructorCoursesPage() {
                         {/* Metrics */}
                         <div className="mt-6 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
                           <div>
-                            <span className="block text-lg font-black text-brand-navy tabular-nums">
+                            <span className="block text-lg font-black text-sanad-navy tabular-nums">
                               {course.enrolledCount}
                             </span>
                             <span className="text-xs font-semibold text-slate-500">{t('instr.courses.studentsLabel')}</span>
                           </div>
                           <div>
-                            <span className="block text-lg font-black text-brand-navy tabular-nums">
+                            <span className="block text-lg font-black text-sanad-navy tabular-nums">
                               {course.projectsCount}
                             </span>
                             <span className="text-xs font-semibold text-slate-500">{t('instr.courses.projectsLabel')}</span>
                           </div>
                           <div>
-                            <span className={`block text-lg font-black tabular-nums ${course.pendingSubmissions > 0 ? 'text-brand-orange' : 'text-emerald-600'}`}>
+                            <span className={`block text-lg font-black tabular-nums ${course.pendingSubmissions > 0 ? 'text-sanad-orange' : 'text-emerald-600'}`}>
                               {course.pendingSubmissions}
                             </span>
                             <span className="text-xs font-semibold text-slate-500">{t('instr.courses.pendingLabel')}</span>
@@ -267,16 +267,16 @@ export default function InstructorCoursesPage() {
                       <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
                         <Link
                           href={`/instructor/students?year=${course.academicYear}`}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-brand-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-navy/90"
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sanad-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-sanad-navy/90"
                         >
                           <Users className="h-3.5 w-3.5" />
                           {t('instr.courses.studentList')}
                         </Link>
                         <Link
                           href="/instructor/grading/projects"
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-brand-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-sanad-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
                         >
-                          <FileCheck className="h-3.5 w-3.5 text-brand-orange" />
+                          <FileCheck className="h-3.5 w-3.5 text-sanad-orange" />
                           {t('instr.courses.grades')}
                         </Link>
                       </div>
@@ -300,9 +300,9 @@ export default function InstructorCoursesPage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-sanad-silver bg-white shadow-sm">
                 <table className="w-full text-right text-sm">
-                  <thead className="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200">
+                  <thead className="bg-slate-50 text-xs font-bold text-slate-500 border-b border-sanad-silver">
                     <tr>
                       <th className="px-5 py-3.5">#</th>
                       <th className="px-5 py-3.5">{t('instr.courses.colName')}</th>
@@ -316,7 +316,7 @@ export default function InstructorCoursesPage() {
                     {filteredCatalog.map((c, idx) => (
                       <tr key={`${c.dept}-${c.year}-${c.term}-${c.nameAr}`} className="hover:bg-slate-50/80 transition">
                         <td className="px-5 py-3 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
-                        <td className="px-5 py-3 font-bold text-brand-navy">{c.nameAr}</td>
+                        <td className="px-5 py-3 font-bold text-sanad-navy">{c.nameAr}</td>
                         <td className="px-5 py-3 text-xs">{c.dept}</td>
                         <td className="px-5 py-3 text-xs">{lang === 'ar' ? (YEAR_NAMES[c.year] || `فرقة ${c.year}`) : `${t('instr.courses.yearLabel')} ${c.year}`}</td>
                         <td className="px-5 py-3 text-xs">{t('instr.courses.termLabel')} {c.term}</td>

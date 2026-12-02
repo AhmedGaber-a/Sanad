@@ -1,9 +1,11 @@
 'use client'
 import React, { useState } from 'react'
-import { X } from 'lucide-react'
+import { Award, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { cn } from '@/lib/utils/cn'
 
 interface EndorseModalProps {
   learnerId: string
@@ -11,68 +13,116 @@ interface EndorseModalProps {
   onClose: () => void
 }
 
-/** Teach a skill from your own profile to a connected peer. The peer then takes an AI exam. */
 export function EndorseModal({ learnerId, learnerName, onClose }: EndorseModalProps) {
-  const { t } = useLanguage()
   const { user } = useAuth()
-  const mySkills = Array.from(new Set([...(user?.skills || []), ...(user?.extraSkills || [])]))
-  const [skill, setSkill] = useState('')
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
 
-  const submit = async () => {
+  const mySkills = Array.from(new Set([...(user?.skills || []), ...(user?.extraSkills || [])]))
+  const [skill, setSkill] = useState(mySkills[0] || '')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  const handleEndorse = async () => {
+    if (!skill) return
+    setSending(true)
     setError('')
-    setMessage('')
-    setBusy(true)
-    const res = await fetch('/api/peers/endorse', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ learnerId, skill }),
-    })
-    const body = await res.json().catch(() => ({}))
-    setBusy(false)
-    if (!res.ok) {
-      setError(body.error || 'Error')
-      return
+    try {
+      const res = await fetch('/api/peers/endorse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ learnerId, skill }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(json.error || (isAr ? 'تعذر إرسال التزكية.' : 'Could not send endorsement.'))
+        return
+      }
+      setDone(true)
+    } catch {
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
+    } finally {
+      setSending(false)
     }
-    setMessage(t('endorse.created'))
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md shadow-xl">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-extrabold text-text-primary">{t('endorse.title')}</h3>
-          <button onClick={onClose} aria-label={t('common.close')} className="text-text-muted hover:text-text-primary"><X size={20} /></button>
-        </div>
-        <p className="text-sm text-text-body mb-4">{t('endorse.subtitle')}</p>
-        <p className="text-sm text-text-muted mb-1">{t('endorse.peer')}</p>
-        <p className="font-bold text-text-primary mb-5">{learnerName}</p>
-
-        {mySkills.length === 0 ? (
-          <p className="text-text-body mb-2">{t('endorse.noSkills')}</p>
+    <Modal
+      open
+      onClose={onClose}
+      title={isAr ? `تزكية مهارة لـ ${learnerName}` : `Endorse Skill for ${learnerName}`}
+      icon={<Award size={20} />}
+      footer={
+        done ? (
+          <Button variant="primary" onClick={onClose}>
+            {isAr ? 'إغلاق' : 'Close'}
+          </Button>
         ) : (
           <>
-            <label htmlFor="endorse-skill" className="block text-sm font-bold text-text-primary mb-2">{t('endorse.skill')}</label>
-            <select
-              id="endorse-skill"
-              value={skill}
-              onChange={(e) => setSkill(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 mb-5 bg-white"
+            <Button variant="ghost" onClick={onClose}>
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!skill}
+              isLoading={sending}
+              onClick={handleEndorse}
             >
-              <option value="">{t('endorse.selectSkill')}</option>
-              {mySkills.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-            <Button variant="primary" disabled={!skill || busy} onClick={submit}>{t('endorse.submit')}</Button>
+              {isAr ? 'إرسال التزكية والاختبار' : 'Send Skill Check'}
+            </Button>
           </>
-        )}
-        {message && <p className="mt-4 text-green-700 font-semibold">{message}</p>}
-        {error && <p className="mt-4 text-red-600 font-semibold">{error}</p>}
-      </div>
-    </div>
+        )
+      }
+    >
+      {done ? (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-sm text-emerald-800">
+          <CheckCircle2 size={18} className="shrink-0 text-emerald-600" />
+          <span>
+            {isAr
+              ? `تم إرسال تقييم مهارة "${skill}" إلى ${learnerName}.`
+              : `Skill check for "${skill}" sent to ${learnerName}.`}
+          </span>
+        </div>
+      ) : mySkills.length === 0 ? (
+        <p className="text-sm text-text-muted py-4">
+          {isAr
+            ? 'أضف مهارات إلى ملفك الشخصي أولًا لتتمكن من تعليمها وتزكية زملائك بها.'
+            : 'Add skills to your profile first before endorsing peers.'}
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {error && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-center gap-2">
+              <AlertCircle size={15} />
+              <span>{error}</span>
+            </div>
+          )}
+          <p className="text-xs text-text-muted">
+            {isAr
+              ? 'اختر المهارة التي شاركتها مع زميلك لإرسال اختبار التأكيد السريع له:'
+              : 'Select the skill you taught this peer:'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {mySkills.map((sk) => (
+              <button
+                key={sk}
+                type="button"
+                onClick={() => setSkill(sk)}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all',
+                  skill === sk
+                    ? 'border-sanad-blue bg-sanad-blue text-white'
+                    : 'border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue/50'
+                )}
+              >
+                {sk}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Modal>
   )
 }

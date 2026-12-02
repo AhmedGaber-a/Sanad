@@ -176,7 +176,7 @@ export default function DoctorProjectsGradingPage() {
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={studentName(row.student)} />
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-brand-navy">{studentName(row.student)}</p>
+                      <p className="truncate font-bold text-sanad-navy">{studentName(row.student)}</p>
                       <p className="truncate text-xs text-slate-500">
                         {row.student.college || '—'}
                         {row.student.academicYear ? ` · ${lang === 'ar' ? (YEAR_NAMES[row.student.academicYear] || `الفرقة ${row.student.academicYear}`) : `${t('instr.students.yearPrefix')} ${row.student.academicYear}`}` : ''}
@@ -200,7 +200,7 @@ export default function DoctorProjectsGradingPage() {
                           href={safeUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="font-semibold text-brand-blue underline-offset-2 hover:underline"
+                          className="font-semibold text-sanad-blue underline-offset-2 hover:underline"
                         >
                           {t('instr.grading.openFile')} ↗
                         </a>

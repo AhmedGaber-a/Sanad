@@ -1,262 +1,344 @@
-// src/app/collab/[id]/page.tsx
-'use client';
-import React, { useCallback, useEffect, useState } from 'react';
-import { useLanguage } from '@/lib/context/LanguageContext';
-import Link from 'next/link';
-import { ArrowLeft, FileText, Trash2, Video, BookOpen } from 'lucide-react';
-import { AppLayout } from '@/components/layout/AppLayout';
-import { Button } from '@/components/ui/Button';
-import { Avatar } from '@/components/ui/Avatar';
-import { checkUploadSize, uploadCommunityFile } from '@/lib/utils/communityUpload';
+'use client'
+import React, { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { Video, Plus, Trash2, FileText, ExternalLink, ArrowLeft, ArrowRight, StickyNote } from 'lucide-react'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Input, Select, Textarea } from '@/components/ui/Input'
+import { Avatar } from '@/components/ui/Avatar'
+import { LoadingState, ErrorState } from '@/components/ui/StateDisplay'
+import { useLanguage } from '@/lib/context/LanguageContext'
+import { uploadCommunityFile, checkUploadSize, communityFileSrc } from '@/lib/utils/communityUpload'
 
-type Person = { id: string; name: string; fullName?: string | null; avatar?: string | null; avatarType?: string | null };
-type Item = {
-  id: string;
-  kind: 'NOTE' | 'SKILL' | 'FILE';
-  title: string | null;
-  body: string | null;
-  url: string | null;
-  createdAt: string;
-  authorId: string;
-  author: { id: string; name: string; fullName?: string | null };
-};
-type Room = { id: string; callToken: string; peer: Person; items: Item[] };
+interface CollabItem {
+  id: string
+  kind: 'NOTE' | 'SKILL' | 'FILE'
+  title?: string | null
+  body?: string | null
+  url?: string | null
+  authorId: string
+  author?: { id: string; name: string; fullName?: string | null }
+  createdAt: string
+}
 
+interface RoomData {
+  id: string
+  callToken: string
+  peer: {
+    id: string
+    name: string
+    fullName?: string | null
+    avatar?: string
+    avatarType?: 'male' | 'female' | 'MALE' | 'FEMALE' | null
+  }
+  items: CollabItem[]
+}
 
-export default function CollabRoomPage({ params }: { params: { id: string } }) {
-  const { t, lang } = useLanguage();
-  const KIND_LABEL: Record<Item['kind'], string> = { NOTE: t('collab.kindNote'), SKILL: t('collab.kindSkill'), FILE: t('collab.kindFile') };
-  const [room, setRoom] = useState<Room | null>(null);
-  const [meId, setMeId] = useState<string>('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'content' | 'call'>('content');
+export default function CollabRoomPage() {
+  const params = useParams<{ id: string }>()
+  const roomId = params?.id || ''
+  const { lang } = useLanguage()
+  const isAr = lang === 'ar'
+  const BackArrow = isAr ? ArrowRight : ArrowLeft
 
-  const [kind, setKind] = useState<'NOTE' | 'SKILL' | 'FILE'>('NOTE');
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [room, setRoom] = useState<RoomData | null>(null)
+  const [meId, setMeId] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [showCall, setShowCall] = useState(false)
 
-  const load = useCallback(async () => {
+  const [kind, setKind] = useState<'NOTE' | 'SKILL' | 'FILE'>('NOTE')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [url, setUrl] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const load = async () => {
+    if (!roomId) return
+    setLoading(true)
+    setError('')
     try {
-      const res = await fetch(`/api/collab/${params.id}`, { cache: 'no-store' });
-      const data = await res.json();
+      const res = await fetch(`/api/collab/${roomId}`, {
+        credentials: 'include',
+        cache: 'no-store',
+      })
       if (!res.ok) {
-        setError(data.error || t('collab.loadFail'));
-        return;
+        const d = await res.json().catch(() => ({}))
+        setError(d.error || (isAr ? 'تعذر فتح غرفة التعاون.' : 'Room unavailable.'))
+        return
       }
-      setRoom(data.room);
-      setMeId(data.meId);
+      const data = await res.json()
+      setRoom(data.room)
+      setMeId(data.meId)
     } catch {
-      setError(t('collab.serverErr'));
+      setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [params.id, t]);
+  }
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load()
+  }, [roomId])
 
-  const addItem = async (payload: Record<string, unknown>) => {
-    const res = await fetch(`/api/collab/${params.id}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || t('collab.addFail'));
-    await load();
-  };
-
-  const submitText = async () => {
-    setFormError(null);
-    setBusy(true);
-    try {
-      await addItem({ kind, title, body: text });
-      setTitle('');
-      setText('');
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : t('collab.addFail'));
-    } finally {
-      setBusy(false);
+  const handleFileUpload = async (file: File) => {
+    const err = checkUploadSize(file, 'file')
+    if (err) {
+      setError(err)
+      return
     }
-  };
-
-  const submitFile = async (file: File) => {
-    setFormError(null);
-    const sizeError = checkUploadSize(file, 'file');
-    if (sizeError) return setFormError(sizeError);
-    setBusy(true);
+    setUploading(true)
     try {
-      const url = await uploadCommunityFile(file, 'file');
-      await addItem({ kind: 'FILE', title: title || file.name, url });
-      setTitle('');
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : t('collab.uploadFail'));
+      const blobUrl = await uploadCommunityFile(file, 'file')
+      setKind('FILE')
+      setTitle(file.name)
+      setUrl(blobUrl)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed')
     } finally {
-      setBusy(false);
+      setUploading(false)
     }
-  };
-
-  const removeItem = async (itemId: string) => {
-    await fetch(`/api/collab/${params.id}?itemId=${itemId}`, { method: 'DELETE' });
-    await load();
-  };
-
-  if (loading) {
-    return (
-      <AppLayout>
-        <div className="min-h-[60vh] flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" />
-        </div>
-      </AppLayout>
-    );
   }
 
-  if (error || !room) {
-    return (
-      <AppLayout>
-        <div className="max-w-2xl mx-auto p-8 text-center">
-          <p className="text-text-body mb-4">{error || t('collab.unavailable')}</p>
-          <Link href="/peers"><Button variant="primary">{t('collab.backPeers')}</Button></Link>
-        </div>
-      </AppLayout>
-    );
+  const addItem = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/collab/${roomId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          kind,
+          title: title.trim() || undefined,
+          body: body.trim() || undefined,
+          url: url.trim() || undefined,
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(json.error || (isAr ? 'تعذر إضافة العنصر.' : 'Failed to add item.'))
+        return
+      }
+      setTitle('')
+      setBody('')
+      setUrl('')
+      await load()
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const peerName = room.peer.fullName || room.peer.name;
-  const callUrl = `https://meet.jit.si/EliteCollab-${room.id}-${room.callToken}`;
+  const deleteItem = async (itemId: string) => {
+    await fetch(`/api/collab/${roomId}?itemId=${encodeURIComponent(itemId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    await load()
+  }
+
+  const peerName = room?.peer.fullName || room?.peer.name || ''
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-6">
-        <Link href={`/peers/${room.peer.id}`} className="inline-flex items-center gap-2 text-sm font-bold text-text-muted hover:text-brand-orange">
-          <ArrowLeft size={16} /> {t('collab.backProfile')}
-        </Link>
-
-        <div className="bg-white rounded-3xl p-5 md:p-6 border border-gray-100 shadow-sm flex items-center gap-4">
-          <Avatar src={room.peer.avatar || ''} name={room.peer.name} size="lg" />
-          <div>
-            <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{t('collab.roomLabel')}</p>
-            <h1 className="text-xl md:text-2xl font-extrabold text-text-primary">{peerName}</h1>
-          </div>
-        </div>
-
-        <div className="flex gap-2 border-b border-gray-200">
-          <button
-            onClick={() => setTab('content')}
-            className={`px-4 py-2 text-sm font-bold flex items-center gap-2 border-b-2 -mb-px ${tab === 'content' ? 'border-brand-orange text-brand-orange' : 'border-transparent text-text-muted'}`}
+      <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
+          <Link
+            href="/peers"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-sanad-navy hover:text-sanad-blue"
           >
-            <BookOpen size={16} /> {t('collab.content')}
-          </button>
-          <button
-            onClick={() => setTab('call')}
-            className={`px-4 py-2 text-sm font-bold flex items-center gap-2 border-b-2 -mb-px ${tab === 'call' ? 'border-brand-orange text-brand-orange' : 'border-transparent text-text-muted'}`}
-          >
-            <Video size={16} /> {t('collab.video')}
-          </button>
-        </div>
+            <BackArrow size={16} />
+            <span>{isAr ? 'العودة إلى التعاون الطلابي' : 'Back to Peers'}</span>
+          </Link>
 
-        {tab === 'content' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {(['NOTE', 'SKILL', 'FILE'] as const).map((k) => (
-                  <button
-                    key={k}
-                    onClick={() => setKind(k)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${kind === k ? 'bg-brand-navy text-white border-brand-navy' : 'border-gray-200 text-text-muted'}`}
-                  >
-                    {KIND_LABEL[k]}
-                  </button>
-                ))}
-              </div>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={kind === 'SKILL' ? t('collab.skillName') : kind === 'FILE' ? t('collab.fileNameOpt') : t('collab.titleOpt')}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"
-              />
-              {kind !== 'FILE' ? (
-                <>
-                  <textarea
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    rows={3}
-                    placeholder={kind === 'SKILL' ? t('collab.explainPh') : t('collab.writeNote')}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"
-                  />
-                  <Button variant="primary" size="sm" isLoading={busy} onClick={submitText} className="rounded-xl">{t('collab.add')}</Button>
-                </>
-              ) : (
-                <label className="inline-flex items-center gap-2 bg-brand-navy text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer">
-                  <FileText size={16} /> {busy ? t('collab.uploading') : t('collab.pickFile')}
-                  <input
-                    type="file"
-                    className="hidden"
-                    disabled={busy}
-                    accept=".pdf,.docx,.pptx,.zip"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) submitFile(f);
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
-              )}
-              {formError && <p className="text-xs text-red-600 font-semibold">{formError}</p>}
-            </div>
-
-            <div className="space-y-3">
-              {room.items.length === 0 && (
-                <p className="text-sm text-text-muted text-center py-8">{t('collab.empty')}</p>
-              )}
-              {room.items.map((item) => (
-                <div key={item.id} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-orange">{KIND_LABEL[item.kind]}</span>
-                      {item.title && <p className="font-bold text-text-primary">{item.title}</p>}
-                      {item.body && <p className="text-sm text-text-body whitespace-pre-line mt-1">{item.body}</p>}
-                      {item.url && (item.url.startsWith('https://') || item.url.startsWith('http://') || item.url.startsWith('/')) && (
-                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-brand-navy underline">
-                          {t('collab.openFile')}
-                        </a>
-                      )}
-                      <p className="text-[11px] text-text-muted mt-2">
-                        {item.author.fullName || item.author.name} · {new Date(item.createdAt).toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG')}
-                      </p>
+          {loading ? (
+            <LoadingState label={isAr ? 'جارٍ تحميل غرفة التعاون...' : 'Loading room...'} />
+          ) : error && !room ? (
+            <ErrorState description={error} onRetry={load} />
+          ) : room ? (
+            <>
+              <Card variant="navy" padding="lg" className="relative overflow-hidden">
+                <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <Avatar
+                      src={room.peer.avatar || undefined}
+                      name={peerName}
+                      avatarType={room.peer.avatarType || undefined}
+                      size="md"
+                    />
+                    <div>
+                      <Badge variant="orange" className="mb-1.5">
+                        {isAr ? 'غرفة التعاون المشتركة' : 'Shared Collab Room'}
+                      </Badge>
+                      <h1 className="font-kufi text-xl sm:text-2xl font-extrabold text-white">
+                        {isAr ? `جلسة العمل مع ${peerName}` : `Session with ${peerName}`}
+                      </h1>
                     </div>
-                    {item.authorId === meId && (
-                      <button onClick={() => removeItem(item.id)} className="p-2 text-text-muted hover:text-red-600" aria-label={t('collab.delete')}>
-                        <Trash2 size={16} />
-                      </button>
-                    )}
                   </div>
+                  <Button variant="accent" size="sm" onClick={() => setShowCall((v) => !v)}>
+                    <Video size={16} />
+                    <span>
+                      {showCall
+                        ? isAr
+                          ? 'إخفاء اجتماع الفيديو'
+                          : 'Hide Video Call'
+                        : isAr
+                          ? 'بدء اجتماع فيديو'
+                          : 'Join Video Call'}
+                    </span>
+                  </Button>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
+              </Card>
 
-        {tab === 'call' && (
-          <div className="bg-white rounded-3xl p-3 border border-gray-100 shadow-sm">
-            <div className="aspect-video w-full rounded-2xl overflow-hidden bg-gray-900">
-              <iframe
-                src={callUrl}
-                title={t('collab.video')}
-                allow="camera; microphone; fullscreen; display-capture; autoplay"
-                className="w-full h-full border-0"
-              />
-            </div>
-            <p className="text-xs text-text-muted mt-3">
-              {t('collab.callNote')}
-            </p>
-          </div>
-        )}
+              {showCall && (
+                <Card padding="none" className="overflow-hidden">
+                  <iframe
+                    src={`https://meet.jit.si/${encodeURIComponent(room.callToken)}`}
+                    allow="camera; microphone; fullscreen; display-capture"
+                    title="Sanad Video Session"
+                    className="w-full h-[460px] border-0"
+                  />
+                </Card>
+              )}
+
+              {error && (
+                <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800">
+                  {error}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <Card padding="lg" className="lg:col-span-5">
+                  <h2 className="font-kufi text-base font-bold text-sanad-navy mb-4">
+                    {isAr ? 'إضافة ملاحظة أو مهارة أو ملف' : 'Add Note, Skill, or File'}
+                  </h2>
+                  <form onSubmit={addItem} className="space-y-4">
+                    <Select
+                      label={isAr ? 'نوع الإضافة' : 'Item Type'}
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value as 'NOTE' | 'SKILL' | 'FILE')}
+                    >
+                      <option value="NOTE">{isAr ? 'ملاحظة أو خطة' : 'Note / Plan'}</option>
+                      <option value="SKILL">{isAr ? 'موضوع مهارة مشروح' : 'Skill Topic'}</option>
+                      <option value="FILE">{isAr ? 'ملف مرفق' : 'Uploaded File'}</option>
+                    </Select>
+
+                    <Input
+                      label={isAr ? 'العنوان' : 'Title'}
+                      placeholder={isAr ? 'عنوان مختصر...' : 'Short title...'}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                    />
+
+                    {kind !== 'FILE' ? (
+                      <Textarea
+                        label={isAr ? 'التفاصيل' : 'Details'}
+                        placeholder={isAr ? 'اكتب الملاحظات أو خطوات الشرح...' : 'Write notes...'}
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                      />
+                    ) : (
+                      <div className="space-y-2">
+                        <label className="inline-flex items-center gap-2 rounded-xl bg-sanad-blue-soft text-sanad-blue px-3.5 py-2 text-xs font-bold cursor-pointer">
+                          <FileText size={14} />
+                          <span>{uploading ? (isAr ? 'جارٍ الرفع...' : 'Uploading...') : isAr ? 'اختيار ملف ورفعه' : 'Upload File'}</span>
+                          <input
+                            type="file"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0]
+                              if (f) handleFileUpload(f)
+                            }}
+                          />
+                        </label>
+                        {url && (
+                          <p className="text-xs text-emerald-700 truncate" dir="ltr">
+                            {url}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <Button type="submit" variant="primary" fullWidth isLoading={saving}>
+                      <Plus size={16} />
+                      <span>{isAr ? 'حفظ في الغرفة' : 'Add to Room'}</span>
+                    </Button>
+                  </form>
+                </Card>
+
+                <div className="lg:col-span-7 space-y-3">
+                  {room.items.length === 0 ? (
+                    <Card padding="lg" className="text-center text-sm text-text-muted">
+                      {isAr
+                        ? 'الغرفة جاهزة! أضف أول ملاحظة أو خطة عمل لتبدأوا التبادل والتعاون.'
+                        : 'No shared notes or files yet.'}
+                    </Card>
+                  ) : (
+                    room.items.map((item) => {
+                      const safeUrl = communityFileSrc(item.url)
+                      return (
+                        <Card key={item.id} padding="md">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 mb-1.5">
+                                <Badge variant={item.kind === 'FILE' ? 'orange' : 'blue'}>
+                                  <StickyNote size={12} />
+                                  <span>{item.kind}</span>
+                                </Badge>
+                                <span className="text-xs text-text-muted">
+                                  {item.author?.fullName || item.author?.name || ''}
+                                </span>
+                              </div>
+                              {item.title && (
+                                <h3 className="font-kufi text-sm font-bold text-sanad-navy">
+                                  {item.title}
+                                </h3>
+                              )}
+                              {item.body && (
+                                <p className="text-xs sm:text-sm text-text-body mt-1 whitespace-pre-wrap leading-relaxed">
+                                  {item.body}
+                                </p>
+                              )}
+                              {safeUrl && (
+                                <a
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-bold text-sanad-blue hover:underline mt-2"
+                                >
+                                  <span>{isAr ? 'فتح الملف' : 'Open File'}</span>
+                                  <ExternalLink size={12} />
+                                </a>
+                              )}
+                            </div>
+
+                            {item.authorId === meId && (
+                              <button
+                                type="button"
+                                onClick={() => deleteItem(item.id)}
+                                className="p-1.5 text-text-muted hover:text-rose-600 rounded-lg"
+                                aria-label="حذف"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </Card>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
     </AppLayout>
-  );
+  )
 }

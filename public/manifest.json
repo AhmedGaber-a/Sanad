@@ -1,11 +1,11 @@
 {
-  "name": "Elite Synergy",
-  "short_name": "Synergy",
-  "description": "Student Collaboration Platform",
+  "name": "سند | Sanad",
+  "short_name": "سند",
+  "description": "منصة سند للتعلم العملي والمشروعات الواقعية وتبادل المهارات",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFF8F0",
-  "theme_color": "#1E2A3A",
+  "background_color": "#F4F7FC",
+  "theme_color": "#101D35",
   "icons": [
     {
       "src": "/icon.png",

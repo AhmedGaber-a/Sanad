@@ -83,6 +83,8 @@ function PracticalProjectsContent() {
 
   const [search, setSearch] = useState('')
   const [typeTab, setTypeTab] = useState<'ALL' | 'TEAM' | 'SOLO'>('ALL')
+  // Scope: GENERAL = projects not linked to a subject; COURSES = projects grouped by subject
+  const [scope, setScope] = useState<'GENERAL' | 'COURSES'>('GENERAL')
   const [domainFilter, setDomainFilter] = useState<string>('ALL')
 
   // AI Team Matcher state
@@ -132,6 +134,8 @@ function PracticalProjectsContent() {
     const q = search.trim().toLowerCase()
     return projects.filter((p) => {
       if (offeringFilter && p.academicOfferingId !== offeringFilter) return false
+      if (scope === 'GENERAL' && p.academicOfferingId) return false
+      if (scope === 'COURSES' && !p.academicOfferingId) return false
       if (typeTab !== 'ALL' && p.type !== typeTab) return false
       if (domainFilter !== 'ALL' && p.domain !== domainFilter) return false
       if (q) {
@@ -140,7 +144,20 @@ function PracticalProjectsContent() {
       }
       return true
     })
-  }, [projects, offeringFilter, typeTab, domainFilter, search])
+  }, [projects, offeringFilter, typeTab, domainFilter, search, scope])
+
+  // Course view: group filtered projects by subject name (each subject once, in its own block)
+  const courseGroups = useMemo(() => {
+    const map = new Map<string, PracticalProjectItem[]>()
+    filtered.forEach((p) => {
+      const key = p.courseName
+        ? `${p.courseName}${p.courseCode ? ` (${p.courseCode})` : ''}`
+        : (isAr ? 'بدون مادة' : 'No subject')
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(p)
+    })
+    return Array.from(map.entries())
+  }, [filtered, isAr])
 
   const runAiMatch = async () => {
     setMatchOpen(true)
@@ -228,6 +245,23 @@ function PracticalProjectsContent() {
                 leftIcon={<Search size={16} />}
               />
             </div>
+
+            <Tabs
+              value={scope}
+              onChange={(v) => setScope(v as 'GENERAL' | 'COURSES')}
+              options={[
+                {
+                  key: 'GENERAL',
+                  label: isAr ? 'عام' : 'General',
+                  badge: projects.filter((p) => !p.academicOfferingId).length,
+                },
+                {
+                  key: 'COURSES',
+                  label: isAr ? 'مشروعات المواد' : 'Course Projects',
+                  badge: projects.filter((p) => !!p.academicOfferingId).length,
+                },
+              ]}
+            />
 
             <Tabs
               value={typeTab}
@@ -331,8 +365,17 @@ function PracticalProjectsContent() {
             }
           />
         ) : (
+          <div className="space-y-10">
+          {(scope === 'GENERAL'
+            ? [['', filtered] as [string, PracticalProjectItem[]]]
+            : courseGroups
+          ).map(([groupName, items]) => (
+          <section key={groupName || 'general'} className="space-y-4">
+            {scope === 'COURSES' && (
+              <h2 className="font-kufi text-lg font-extrabold text-sanad-navy">{groupName}</h2>
+            )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((project) => (
+            {items.map((project) => (
               <Card key={project.id} hover padding="lg" className="flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
@@ -400,6 +443,9 @@ function PracticalProjectsContent() {
                 </div>
               </Card>
             ))}
+          </div>
+          </section>
+          ))}
           </div>
         )}
       </div>

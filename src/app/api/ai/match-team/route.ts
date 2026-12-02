@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     const teamsFromDb = await prisma.team.findMany({
       where: {
         slots: { gt: 0 },
-        projectId: { not: null },
+        projectId: body.projectId ? String(body.projectId) : { not: null },
         project: {
           isPublished: true,
           OR: [

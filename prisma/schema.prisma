@@ -120,6 +120,10 @@ model User {
   @@index([college])
   // ── Phase 1 performance index ──────────────────────────────
   @@index([userRole, isVerified])
+  // ── Phase 2: learning path & skill exams ──────────────────
+  uploadedKnowledge  KnowledgeResource[] @relation("UploadedKnowledge")
+  examAttempts       ExamAttempt[]       @relation("StudentExamAttempts")
+  lessonProgress     LessonProgress[]    @relation("StudentLessonProgress")
 }
 
 // Portfolio projects uploaded during registration / prior experience
@@ -225,6 +229,7 @@ model Project {
   @@index([createdAt(sort: Desc)])
   @@index([isPublished, visibility])
   @@index([academicOfferingId])
+  exams              Exam[]
 }
 
 model SoloSubmission {
@@ -905,6 +910,7 @@ model AcademicOffering {
   @@index([facultyId])
   @@index([department])
   @@index([academicYear, term])
+  learningModules    LearningModule[]   @relation("OfferingLearningModules")
 }
 
 model AcademicEnrollment {
@@ -965,4 +971,132 @@ model ErpUsedNonce {
   createdAt DateTime @default(now())
 
   @@index([expiresAt])
+}
+
+// ── Phase 2: learning path, RAG knowledge, and skill exams ───────────────
+// Answers (correctIndex) are never sent to the client by the API.
+
+model LearningModule {
+  id                 String           @id @default(cuid())
+  title              String
+  description        String?          @db.Text
+  skillTag           String?          // skill this module teaches
+  academicOfferingId String?
+  academicOffering   AcademicOffering? @relation("OfferingLearningModules", fields: [academicOfferingId], references: [id], onDelete: SetNull)
+  order              Int              @default(0)
+  isPublished        Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  lessons            LearningLesson[]
+
+  @@index([skillTag])
+  @@index([academicOfferingId])
+}
+
+model LearningLesson {
+  id          String         @id @default(cuid())
+  moduleId    String
+  module      LearningModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title       String
+  content     String         @db.Text
+  order       Int            @default(0)
+  isPublished Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  exam        Exam?
+  progress    LessonProgress[]
+
+  @@index([moduleId])
+}
+
+// Source material used for RAG when generating exam questions.
+model KnowledgeResource {
+  id                 String           @id @default(cuid())
+  title              String
+  body               String           @db.Text
+  skillTag           String?
+  academicOfferingId String?
+  uploadedById       String?
+  uploadedBy         User?            @relation("UploadedKnowledge", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime         @default(now())
+  chunks             KnowledgeChunk[]
+
+  @@index([skillTag])
+  @@index([academicOfferingId])
+}
+
+// Embedding stored as pgvector. Requires `CREATE EXTENSION IF NOT EXISTS vector;` on the database.
+model KnowledgeChunk {
+  id         String            @id @default(cuid())
+  resourceId String
+  resource   KnowledgeResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  content    String            @db.Text
+  embedding  Unsupported("vector(768)")?
+  order      Int               @default(0)
+
+  @@index([resourceId])
+}
+
+model Exam {
+  id               String         @id @default(cuid())
+  kind             String         @default("LESSON") // LESSON | ENTRY
+  lessonId         String?        @unique
+  lesson           LearningLesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  projectId        String?
+  project          Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skillTag         String?
+  questionCount    Int            @default(10)
+  timeLimitMinutes Int            @default(20)
+  passMark         Int            @default(70)
+  retryWaitMinutes Int            @default(30)
+  isPublished      Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  questions        ExamQuestion[]
+  attempts         ExamAttempt[]
+
+  @@index([skillTag])
+  @@index([projectId])
+}
+
+model ExamQuestion {
+  id            String  @id @default(cuid())
+  examId        String
+  exam          Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  text          String  @db.Text
+  options       Json    // string[]
+  correctIndex  Int
+  sourceChunkId String?
+  order         Int     @default(0)
+
+  @@index([examId])
+}
+
+model ExamAttempt {
+  id               String   @id @default(cuid())
+  examId           String
+  exam             Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          User     @relation("StudentExamAttempts", fields: [studentId], references: [id], onDelete: Cascade)
+  score            Int      // percentage 0-100
+  passed           Boolean
+  answers          Json     // [{ questionId, chosenIndex, isCorrect }]
+  gradedBy         String   @default("AI") // AI | STAFF (review)
+  retryAvailableAt DateTime?
+  createdAt        DateTime @default(now())
+
+  @@index([examId, studentId])
+  @@index([studentId])
+}
+
+model LessonProgress {
+  id        String         @id @default(cuid())
+  studentId String
+  student   User           @relation("StudentLessonProgress", fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    LearningLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed Boolean        @default(false)
+  bestScore Int?
+  updatedAt DateTime       @updatedAt
+
+  @@unique([studentId, lessonId])
 }

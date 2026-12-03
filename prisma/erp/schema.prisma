@@ -1,0 +1,103 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("ERP_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/erp-client"
+}
+
+model StaffPermission {
+  id         String   @id @default(cuid())
+  staffEmail String
+  permission String
+  grantedBy  String
+  createdAt  DateTime @default(now())
+
+  @@unique([staffEmail, permission])
+}
+
+model PartnerCompany {
+  id           String        @id @default(cuid())
+  name         String
+  contactEmail String
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  cases        CompanyCase[]
+}
+
+model CompanyCase {
+  id         String                  @id @default(cuid())
+  companyId  String
+  company    PartnerCompany          @relation(fields: [companyId], references: [id])
+  title      String
+  type       String // SOLO | TEAM
+  state      String                  @default("RECEIVED") // RECEIVED | FILES_REVIEWED | DEMO_CHECKED | SENT_TO_COMPANY | COMPANY_REVIEWED | PUBLISHED
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+  events     CaseEvent[]
+  evaluation ProfessionalEvaluation?
+}
+
+model CaseEvent {
+  id        String      @id @default(cuid())
+  caseId    String
+  case      CompanyCase @relation(fields: [caseId], references: [id])
+  fromState String
+  toState   String
+  byStaff   String
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+model ProfessionalEvaluation {
+  id           String      @id @default(cuid())
+  caseId       String      @unique
+  case         CompanyCase @relation(fields: [caseId], references: [id])
+  studentId    String
+  scorePercent Int // 0..100, enforced in code
+  notes        String?
+  published    Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+}
+
+model ModerationDecision {
+  id              String   @id @default(cuid())
+  communityItemId String
+  decision        String // CORRECT | WRONG
+  byStaff         String
+  createdAt       DateTime @default(now())
+
+  @@unique([communityItemId, byStaff])
+}
+
+model SecurityReview {
+  id           String   @id @default(cuid())
+  submissionId String
+  result       String // PASSED | ISSUE
+  notes        String?
+  byStaff      String
+  createdAt    DateTime @default(now())
+}
+
+model ContactTicket {
+  id        String   @id @default(cuid())
+  studentId String
+  subject   String
+  status    String   @default("OPEN") // OPEN | IN_PROGRESS | CLOSED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actor      String
+  action     String
+  targetType String
+  targetId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

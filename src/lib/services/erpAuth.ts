@@ -273,24 +273,48 @@ export async function verifyErpM2mRequest(
   return { actor: 'erp-m2m-gateway', role: 'ADMIN', mode: 'HMAC' };
 }
 
+export type ErpStaffVerificationResult =
+  | { ok: true; auth: ErpAuthResult }
+  | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Human Company Staff Bearer JWT Verification (status-aware for ERP v2 routes).
+ * Distinguishes invalid/missing tokens (401) from inactive staff accounts (403).
+ */
+export async function verifyErpStaffRequestWithStatus(
+  req: NextRequest
+): Promise<ErpStaffVerificationResult> {
+  const authHeader = req.headers.get('authorization') || '';
+  const secret = getErpJwtSecret();
+  if (!authHeader.startsWith('Bearer ') || !secret) {
+    return { ok: false, status: 401, error: 'Unauthorized' };
+  }
+
+  try {
+    const payload = jwt.verify(authHeader.slice(7), secret) as { staffId?: string; typ?: string };
+    if (payload.typ !== 'erp' || !payload.staffId) {
+      return { ok: false, status: 401, error: 'Unauthorized' };
+    }
+    const staff = await prisma.erpStaff.findUnique({ where: { id: payload.staffId } });
+    if (!staff) {
+      return { ok: false, status: 401, error: 'Unauthorized' };
+    }
+    if (!staff.active) {
+      return { ok: false, status: 403, error: 'Staff account is inactive' };
+    }
+    return { ok: true, auth: { actor: staff.email, role: staff.role, mode: 'STAFF_JWT' } };
+  } catch {
+    return { ok: false, status: 401, error: 'Unauthorized' };
+  }
+}
+
 /**
  * Human Company Staff Bearer JWT Verification
  * For authorized human staff operations (e.g. reviewing submissions, student details).
  */
 export async function verifyErpStaffRequest(req: NextRequest): Promise<ErpAuthResult | null> {
-  const authHeader = req.headers.get('authorization') || '';
-  const secret = getErpJwtSecret();
-  if (!authHeader.startsWith('Bearer ') || !secret) return null;
-
-  try {
-    const payload = jwt.verify(authHeader.slice(7), secret) as { staffId?: string; typ?: string };
-    if (payload.typ !== 'erp' || !payload.staffId) return null;
-    const staff = await prisma.erpStaff.findUnique({ where: { id: payload.staffId } });
-    if (!staff || !staff.active) return null;
-    return { actor: staff.email, role: staff.role, mode: 'STAFF_JWT' };
-  } catch {
-    return null;
-  }
+  const result = await verifyErpStaffRequestWithStatus(req);
+  return result.ok ? result.auth : null;
 }
 
 /**

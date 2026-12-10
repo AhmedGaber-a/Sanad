@@ -2,11 +2,12 @@
 // Blocks requests coming through VPN / proxy / Tor addresses before they reach any page or API.
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIp, isBlockedIp } from '@/lib/services/ipRisk';
+import { withErpCors } from '@/lib/services/erpCors';
 
 export async function middleware(req: NextRequest) {
   // Server-to-server ERP APIs authenticate via HMAC-SHA256 / Staff JWT and may originate from cloud gateways.
   if (req.nextUrl.pathname.startsWith('/api/erp/')) {
-    return NextResponse.next();
+    return withErpCors(req);
   }
 
   const ip = clientIp(req.headers);

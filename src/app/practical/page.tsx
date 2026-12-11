@@ -331,7 +331,13 @@ function PracticalProjectsContent() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div
+            className={cn(
+              // auto-fit drops empty tracks, so a single project fills the row instead of leaving an empty column
+              'grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]',
+              filtered.length === 1 && 'max-w-3xl mx-auto'
+            )}
+          >
             {filtered.map((project) => (
               <Card key={project.id} hover padding="lg" className="flex flex-col justify-between">
                 <div>

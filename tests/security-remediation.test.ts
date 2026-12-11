@@ -45,7 +45,7 @@ import { POST as logoutPost } from '@/app/api/auth/logout/route';
 import { POST as resetPost } from '@/app/api/auth/reset/route';
 import { POST as registerPost } from '@/app/api/auth/register/route';
 import { hashCode } from '@/lib/services/resetCodes';
-import { middleware } from '../middleware';
+import { middleware } from '../src/middleware';
 
 function studentReqHeaders(userId: string, email = '2024001@fa-hists.edu.eg') {
   const token = signToken({ userId, email, userRole: 'STUDENT', role: 'STUDENT', tv: 0 });

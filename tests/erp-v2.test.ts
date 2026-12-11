@@ -13,7 +13,7 @@ import { NextRequest } from 'next/server';
 import prisma from '@/lib/prisma';
 import erpDb from '@/lib/erp/db';
 import { verifyErpStaffRequest } from '@/lib/services/erpAuth';
-import { middleware } from '../middleware';
+import { middleware } from '../src/middleware';
 import {
   CASE_STATES,
   canTransitionCase,
@@ -428,10 +428,12 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
     const originalCaseUpdateMany = erpDb.companyCase.updateMany;
     const originalCaseCreate = erpDb.companyCase.create;
     const originalCaseEventCreate = erpDb.caseEvent.create;
+    const originalEvalFindMany = erpDb.professionalEvaluation.findMany;
     const originalEvalFindUnique = erpDb.professionalEvaluation.findUnique;
     const originalEvalCreate = erpDb.professionalEvaluation.create;
     const originalModFindUnique = erpDb.moderationDecision.findUnique;
     const originalModCreate = erpDb.moderationDecision.create;
+    const originalSecFindMany = erpDb.securityReview.findMany;
     const originalSecCreate = erpDb.securityReview.create;
     const originalTicketFindUnique = erpDb.contactTicket.findUnique;
     const originalTicketUpdate = erpDb.contactTicket.update;
@@ -443,6 +445,8 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
     let hasModeration = false;
     let lastAuditQueryArgs: Record<string, unknown> | null = null;
     let lastPermQueryArgs: Record<string, unknown> | null = null;
+    let lastEvalQueryArgs: Record<string, unknown> | null = null;
+    let lastSecQueryArgs: Record<string, unknown> | null = null;
 
     (erpDb as unknown as { $transaction: unknown }).$transaction = async (
       fn: (tx: typeof erpDb) => Promise<unknown>
@@ -506,6 +510,13 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
       return row;
     };
 
+    (erpDb.professionalEvaluation as unknown as { findMany: unknown }).findMany = async (
+      args: Record<string, unknown>
+    ) => {
+      lastEvalQueryArgs = args;
+      return [{ id: 'eval-1', caseId: 'case-1', studentId: 'stu-1', scorePercent: 88 }];
+    };
+
     (erpDb.professionalEvaluation as unknown as { findUnique: unknown }).findUnique = async () =>
       hasEvaluation ? { id: 'eval-1' } : null;
 
@@ -528,6 +539,13 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
     }) => {
       hasModeration = true;
       return { id: 'mod-1', ...data };
+    };
+
+    (erpDb.securityReview as unknown as { findMany: unknown }).findMany = async (
+      args: Record<string, unknown>
+    ) => {
+      lastSecQueryArgs = args;
+      return [{ id: 'sec-1', submissionId: 'sub-1', result: 'ISSUE' }];
     };
 
     (erpDb.securityReview as unknown as { create: unknown }).create = async ({
@@ -690,6 +708,15 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
             );
             assert.equal(evalDup.status, 409);
 
+            const evalFiltered = await evaluationsGet(
+              new NextRequest(
+                'http://localhost:3000/api/erp/v2/evaluations/professional?caseId=case-1',
+                { headers: authHeader }
+              )
+            );
+            assert.equal(evalFiltered.status, 200);
+            assert.deepEqual((lastEvalQueryArgs as { where: unknown }).where, { caseId: 'case-1' });
+
             // Moderation: ignores spoofed byStaff in body, rejects duplicate with 409
             const modBad = await moderationPost(
               new NextRequest('http://localhost:3000/api/erp/v2/moderation', {
@@ -742,6 +769,17 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
               })
             );
             assert.equal(secOk.status, 201);
+
+            const secFiltered = await securityReviewsGet(
+              new NextRequest(
+                'http://localhost:3000/api/erp/v2/security-reviews?submissionId=sub-1',
+                { headers: authHeader }
+              )
+            );
+            assert.equal(secFiltered.status, 200);
+            assert.deepEqual((lastSecQueryArgs as { where: unknown }).where, {
+              submissionId: 'sub-1',
+            });
 
             // Ticket PATCH
             const ticketBad = await ticketPatch(
@@ -807,12 +845,15 @@ describe('ERP v2 Integration Tests (Offline Mocked DBs)', () => {
       (erpDb.companyCase as unknown as { updateMany: unknown }).updateMany = originalCaseUpdateMany;
       (erpDb.companyCase as unknown as { create: unknown }).create = originalCaseCreate;
       (erpDb.caseEvent as unknown as { create: unknown }).create = originalCaseEventCreate;
+      (erpDb.professionalEvaluation as unknown as { findMany: unknown }).findMany =
+        originalEvalFindMany;
       (erpDb.professionalEvaluation as unknown as { findUnique: unknown }).findUnique =
         originalEvalFindUnique;
       (erpDb.professionalEvaluation as unknown as { create: unknown }).create = originalEvalCreate;
       (erpDb.moderationDecision as unknown as { findUnique: unknown }).findUnique =
         originalModFindUnique;
       (erpDb.moderationDecision as unknown as { create: unknown }).create = originalModCreate;
+      (erpDb.securityReview as unknown as { findMany: unknown }).findMany = originalSecFindMany;
       (erpDb.securityReview as unknown as { create: unknown }).create = originalSecCreate;
       (erpDb.contactTicket as unknown as { findUnique: unknown }).findUnique = originalTicketFindUnique;
       (erpDb.contactTicket as unknown as { update: unknown }).update = originalTicketUpdate;

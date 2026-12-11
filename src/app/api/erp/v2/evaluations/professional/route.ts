@@ -22,7 +22,14 @@ export async function GET(req: NextRequest) {
   if (!guard.ok) return guard.response;
 
   try {
+    const rawCaseId = req.nextUrl.searchParams.get('caseId');
+    const caseId = rawCaseId ? parseNonEmptyString(rawCaseId, 100) : null;
+    if (rawCaseId && rawCaseId.trim().length > 0 && !caseId) {
+      return NextResponse.json({ error: 'Invalid caseId query parameter' }, { status: 400 });
+    }
+
     const items = await erpDb.professionalEvaluation.findMany({
+      where: caseId ? { caseId } : undefined,
       orderBy: { createdAt: 'desc' },
     });
     return NextResponse.json({ items }, { headers: NO_STORE_HEADERS });

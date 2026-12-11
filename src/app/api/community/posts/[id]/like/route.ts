@@ -18,7 +18,10 @@ export async function POST(
     }
     const userId = authUser.id;
 
-    const target = await prisma.post.findUnique({ where: { id: postId }, select: { community: true } });
+    const target = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { community: true, authorId: true },
+    });
     if (!target) {
       return NextResponse.json({ error: 'المنشور غير موجود' }, { status: 404 });
     }
@@ -37,34 +40,34 @@ export async function POST(
 
     let liked = false;
     if (existing) {
-      await prisma.postLike.delete({
-        where: {
-          postId_userId: {
-            postId,
-            userId,
-          },
-        },
+      await prisma.postLike.deleteMany({
+        where: { postId, userId },
       });
       liked = false;
     } else {
-      await prisma.postLike.create({
-        data: {
-          postId,
-          userId,
-        },
-      });
+      let createdNewLike = false;
+      try {
+        await prisma.postLike.create({
+          data: {
+            postId,
+            userId,
+          },
+        });
+        createdNewLike = true;
+      } catch (err) {
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? (err as { code?: unknown }).code
+            : undefined;
+        // Concurrent double-tap can hit unique (postId, userId) constraint; treat as idempotent like.
+        if (code !== 'P2002') throw err;
+      }
       liked = true;
 
-      // Create notification for post author
-      const post = await prisma.post.findUnique({
-        where: { id: postId },
-        select: { authorId: true, content: true },
-      });
-
-      if (post && post.authorId !== userId) {
+      if (createdNewLike && target.authorId !== userId) {
         await prisma.notification.create({
           data: {
-            userId: post.authorId,
+            userId: target.authorId,
             senderId: userId,
             category: 'community',
             title: 'إعجاب جديد بمنشورك',

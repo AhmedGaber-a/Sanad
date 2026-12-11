@@ -21,7 +21,14 @@ export async function GET(req: NextRequest) {
   if (!guard.ok) return guard.response;
 
   try {
+    const rawSubmissionId = req.nextUrl.searchParams.get('submissionId');
+    const submissionId = rawSubmissionId ? parseNonEmptyString(rawSubmissionId, 100) : null;
+    if (rawSubmissionId && rawSubmissionId.trim().length > 0 && !submissionId) {
+      return NextResponse.json({ error: 'Invalid submissionId query parameter' }, { status: 400 });
+    }
+
     const items = await erpDb.securityReview.findMany({
+      where: submissionId ? { submissionId } : undefined,
       orderBy: { createdAt: 'desc' },
     });
     return NextResponse.json({ items }, { headers: NO_STORE_HEADERS });

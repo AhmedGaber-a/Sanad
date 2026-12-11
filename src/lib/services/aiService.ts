@@ -14,6 +14,51 @@ function getAi(): GoogleGenAI | null {
 
 // gemini-2.5-flash was retired for new users (404). Override with GEMINI_MODEL if needed.
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const GEMINI_FALLBACK_MODELS = ['gemini-3.6-flash'];
+
+function isTransientAiError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const record = error as { status?: unknown; code?: unknown; message?: unknown };
+  const status = typeof record.status === 'number' ? record.status : Number(record.status);
+  if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
+  const msg = String(record.message ?? record.code ?? '').toLowerCase();
+  return (
+    msg.includes('503') ||
+    msg.includes('unavailable') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('429') ||
+    msg.includes('timeout')
+  );
+}
+
+async function generateJsonWithRetry<T>(client: GoogleGenAI, prompt: string): Promise<T> {
+  const models = Array.from(new Set([GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS]));
+  let lastError: unknown;
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await client.models.generateContent({
+          model,
+          contents: prompt,
+          config: { responseMimeType: 'application/json' },
+        });
+        return JSON.parse(extractJsonFromText(response.text || '')) as T;
+      } catch (error) {
+        lastError = error;
+        if (!isTransientAiError(error)) break;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+      }
+    }
+  }
+
+  throw lastError;
+}
 
 /** Thrown when the AI plan cannot be generated. Never replaced with a made-up template. */
 export class AiUnavailableError extends Error {
@@ -202,17 +247,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
   }
 
   try {
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-      },
-    });
-
-    const outputText = response.text || '';
-    const parsed = JSON.parse(extractJsonFromText(outputText)) as MatchTeamResult;
-    return parsed;
+    return await generateJsonWithRetry<MatchTeamResult>(client, prompt);
   } catch (error) {
     console.error('Gemini API team matching error:', error);
     return generateFallbackTeamMatch(student, teams);
@@ -298,17 +333,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
   }
 
   try {
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-      },
-    });
-
-    const outputText = response.text || '';
-    const parsed = JSON.parse(extractJsonFromText(outputText)) as ProjectBreakdownResult;
-    return parsed;
+    return await generateJsonWithRetry<ProjectBreakdownResult>(client, prompt);
   } catch (error) {
     console.error('Gemini API project assistant error:', error);
     throw new AiUnavailableError();
@@ -570,12 +595,7 @@ RESPOND ONLY WITH VALID JSON:
 `;
 
   try {
-    const response = await client.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: { responseMimeType: 'application/json' },
-    });
-    const parsed = JSON.parse(extractJsonFromText(response.text || '')) as MatchProjectResult;
+    const parsed = await generateJsonWithRetry<MatchProjectResult>(client, prompt);
     const allowed = new Set(projects.map((p) => p.id));
     parsed.recommendations = (parsed.recommendations || []).filter((r) => allowed.has(r.projectId));
     return parsed;

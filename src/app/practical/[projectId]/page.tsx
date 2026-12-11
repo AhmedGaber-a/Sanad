@@ -544,9 +544,17 @@ export default function PracticalProjectWorkspacePage() {
                     <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white leading-snug">
                       {project.title}
                     </h1>
-                    <p className="text-xs sm:text-sm text-slate-200 mt-2.5 leading-relaxed">
-                      {project.description}
-                    </p>
+                    <div className="text-xs sm:text-sm text-slate-200 mt-2.5 leading-relaxed space-y-1.5">
+                      {/* Strip stray markdown bold markers and put each numbered item on its own line */}
+                      {(project.description || '')
+                        .replace(/\*\*/g, '')
+                        .split(/\s(?=\d{1,2}\.\s)/)
+                        .map((line, i) => (
+                          <p key={i} className="m-0">
+                            {line.trim()}
+                          </p>
+                        ))}
+                    </div>
                   </div>
 
                   {project.type === 'TEAM' && (

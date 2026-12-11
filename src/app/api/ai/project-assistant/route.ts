@@ -7,7 +7,7 @@ import {
   rateLimitResponse,
   RATE_LIMIT_CONFIG,
 } from '@/lib/services/rateLimit';
-import { generateProjectPlan, ProjectBreakdownInput } from '@/lib/services/aiService';
+import { AiUnavailableError, generateProjectPlan, ProjectBreakdownInput } from '@/lib/services/aiService';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,8 +75,18 @@ export async function POST(req: NextRequest) {
       deadlineWeeks,
     };
 
-    const result = await generateProjectPlan(input);
-    return NextResponse.json(result);
+    try {
+      const result = await generateProjectPlan(input);
+      return NextResponse.json(result);
+    } catch (planError) {
+      if (planError instanceof AiUnavailableError) {
+        return NextResponse.json(
+          { error: 'المساعد الذكي غير متاح الآن، حاول مرة أخرى بعد قليل.' },
+          { status: 503 }
+        );
+      }
+      throw planError;
+    }
   } catch (error) {
     console.error('AI project-assistant error:', error);
     return NextResponse.json({ error: 'حدث خطأ أثناء إعداد خطة المشروع' }, { status: 500 });

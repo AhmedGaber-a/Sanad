@@ -12,8 +12,16 @@ function getAi(): GoogleGenAI | null {
   return _ai;
 }
 
-// Default model as specified: gemini-2.5-flash
-export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// gemini-2.5-flash was retired for new users (404). Override with GEMINI_MODEL if needed.
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+
+/** Thrown when the AI plan cannot be generated. Never replaced with a made-up template. */
+export class AiUnavailableError extends Error {
+  constructor() {
+    super('AI_UNAVAILABLE');
+    this.name = 'AiUnavailableError';
+  }
+}
 
 // ─── Interfaces & Types ────────────────────────────────────────────────────────
 
@@ -218,7 +226,7 @@ export async function generateProjectPlan(
   projectData: ProjectBreakdownInput
 ): Promise<ProjectBreakdownResult> {
   if (!process.env.GEMINI_API_KEY || process.env.NODE_ENV === 'test') {
-    return generateFallbackProjectBreakdown(projectData);
+    throw new AiUnavailableError();
   }
 
   const prompt = `
@@ -286,7 +294,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
 
   const client = getAi();
   if (!client) {
-    return generateFallbackProjectBreakdown(projectData);
+    throw new AiUnavailableError();
   }
 
   try {
@@ -303,7 +311,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
     return parsed;
   } catch (error) {
     console.error('Gemini API project assistant error:', error);
-    return generateFallbackProjectBreakdown(projectData);
+    throw new AiUnavailableError();
   }
 }
 

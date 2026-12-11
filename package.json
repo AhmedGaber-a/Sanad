@@ -3,15 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && npm run erp:generate",
     "dev": "prisma generate && next dev -p 3000 -H 0.0.0.0",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && npm run erp:generate && next build",
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "next lint",
     "test": "tsx --test tests/**/*.test.ts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "erp:generate": "prisma generate --schema=prisma/erp/schema.prisma",
+    "erp:migrate": "prisma migrate dev --schema=prisma/erp/schema.prisma",
+    "erp:deploy": "prisma migrate deploy --schema=prisma/erp/schema.prisma"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",

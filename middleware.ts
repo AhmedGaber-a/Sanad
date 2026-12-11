@@ -2,11 +2,22 @@
 // Blocks requests coming through VPN / proxy / Tor addresses before they reach any page or API.
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIp, isBlockedIp } from '@/lib/services/ipRisk';
+import { buildErpCorsHeaders } from '@/lib/erp/cors';
 
 export async function middleware(req: NextRequest) {
-  // Server-to-server ERP APIs authenticate via HMAC-SHA256 / Staff JWT and may originate from cloud gateways.
+  // Server-to-server & Flutter ERP APIs authenticate via HMAC-SHA256 / Staff JWT and apply strict origin CORS.
   if (req.nextUrl.pathname.startsWith('/api/erp/')) {
-    return NextResponse.next();
+    const corsHeaders = buildErpCorsHeaders(req.headers.get('origin'));
+
+    if (req.method === 'OPTIONS') {
+      return new NextResponse(null, { status: 204, headers: corsHeaders });
+    }
+
+    const res = NextResponse.next();
+    corsHeaders.forEach((value, key) => {
+      res.headers.set(key, value);
+    });
+    return res;
   }
 
   const ip = clientIp(req.headers);

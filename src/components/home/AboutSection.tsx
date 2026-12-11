@@ -14,6 +14,7 @@ export function AboutSection() {
   const items = [
     {
       icon: Compass,
+      accent: 'bg-sanad-blue-soft text-sanad-blue',
       title: isAr ? 'رؤية منصة سند' : 'Our Vision',
       desc: isAr
         ? 'بناء جيل طلابي يمتلك الخبرة التطبيقية إلى جانب المعرفة الأكاديمية، وقادر على تحويل المفاهيم الدراسية إلى حلول واقعية.'
@@ -21,6 +22,7 @@ export function AboutSection() {
     },
     {
       icon: Target,
+      accent: 'bg-orange-50 text-sanad-orange',
       title: isAr ? 'رسالتنا التعليمية' : 'Our Mission',
       desc: isAr
         ? 'ربط المقررات الدراسية بمشروعات عملية، وتوفير بيئة تشاركية يتبادل فيها الطلاب مهاراتهم ويتعاونون فيها عبر التخصصات.'
@@ -28,6 +30,7 @@ export function AboutSection() {
     },
     {
       icon: ShieldCheck,
+      accent: 'bg-emerald-50 text-emerald-700',
       title: isAr ? 'استقلالية التقييم' : 'Evaluation Integrity',
       desc: isAr
         ? 'نحترم الحدود الأكاديمية؛ التقييم الأكاديمي يختص به أستاذ المقرر، بينما التقييم المهني مسار مستقل تماماً دون أي دمج.'
@@ -58,13 +61,17 @@ export function AboutSection() {
             return (
               <div
                 key={item.title}
-                className="bg-white rounded-3xl p-7 border border-sanad-silver/80 shadow-sanad flex flex-col justify-between"
+                className="bg-white rounded-3xl p-7 border border-sanad-silver/80 shadow-sanad hover:shadow-sanad-lg hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-12 h-12 rounded-2xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center mb-5">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-5 ${item.accent}`}
+                  >
                     <Icon size={22} />
                   </div>
-                  <h3 className="font-kufi text-lg font-bold text-sanad-navy mb-2.5">{item.title}</h3>
+                  <h3 className="font-kufi text-lg font-bold text-sanad-navy mb-2.5">
+                    {item.title}
+                  </h3>
                   <p className="text-sm text-text-body leading-[1.85]">{item.desc}</p>
                 </div>
               </div>

@@ -5,6 +5,9 @@ import { randomUUID } from 'crypto';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { normalizeEmail } from '@/lib/services/studentEmail';
+import { extractClientIp } from './clientIp';
+
+export { extractClientIp };
 
 export interface RateLimitOptions {
   scope: string;            // Rate limit bucket/scope (e.g. 'auth:resend-otp:ip', 'ai:user')
@@ -41,79 +44,7 @@ export function clearRateLimits(): void {
   memoryStore.clear();
 }
 
-function normalizeIpValue(raw: string): string {
-  let ip = raw.trim();
-
-  // Strip IPv4-mapped IPv6 prefix (e.g. "::ffff:192.168.1.1" -> "192.168.1.1")
-  if (ip.startsWith('::ffff:')) {
-    ip = ip.substring(7);
-  }
-
-  // Handle bracketed IPv6 with optional port (e.g. "[2001:db8::1]:8080" -> "2001:db8::1")
-  if (ip.startsWith('[') && ip.includes(']')) {
-    ip = ip.slice(1, ip.indexOf(']'));
-  }
-
-  // Strip port if present in IPv4 (e.g. "203.0.113.195:4321" -> "203.0.113.195")
-  if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d+$/.test(ip)) {
-    ip = ip.split(':')[0];
-  }
-
-  // Canonicalize to lowercase and remove any stray null bytes
-  return ip.replace(/\0/g, '').trim().toLowerCase();
-}
-
-function isPrivateIp(ip: string): boolean {
-  return (
-    !ip ||
-    ip === '127.0.0.1' ||
-    ip === '::1' ||
-    ip.startsWith('10.') ||
-    ip.startsWith('192.168.') ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
-  );
-}
-
-/**
- * Robustly normalizes and extracts client IP from trusted proxy headers.
- * - Priority 1: `x-vercel-forwarded-for` (platform-verified header on Vercel; cannot be spoofed by clients).
- * - Priority 2: `cf-connecting-ip` ONLY when `TRUST_CLOUDFLARE=true`.
- * - Priority 3: `x-forwarded-for` / `x-real-ip` ONLY when `TRUST_PROXY=true` or non-production (dev/test).
- *   When parsing multi-hop `x-forwarded-for`, ignores trailing private proxy hops to avoid spoofed prefixes.
- */
-export function extractClientIp(headers: Headers): string {
-  const vercelIp = headers.get('x-vercel-forwarded-for');
-  const trustCloudflare = process.env.TRUST_CLOUDFLARE === 'true';
-  const trustProxy = process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV !== 'production';
-
-  let rawCandidate = '';
-
-  if (vercelIp && vercelIp.trim()) {
-    rawCandidate = vercelIp.split(',')[0].trim();
-  } else if (trustCloudflare && headers.get('cf-connecting-ip')?.trim()) {
-    rawCandidate = headers.get('cf-connecting-ip')!.trim();
-  } else if (trustProxy) {
-    const forwarded = headers.get('x-forwarded-for');
-    if (forwarded && forwarded.trim()) {
-      const hops = forwarded
-        .split(',')
-        .map((h) => normalizeIpValue(h))
-        .filter(Boolean);
-      // Prefer the rightmost non-private hop (appended by the trusted edge proxy), falling back to first hop.
-      const nonPrivate = hops.filter((h) => !isPrivateIp(h));
-      rawCandidate = nonPrivate.length > 0 ? nonPrivate[nonPrivate.length - 1] : (hops[0] || '');
-    } else if (headers.get('x-real-ip')?.trim()) {
-      rawCandidate = headers.get('x-real-ip')!.trim();
-    }
-  }
-
-  const ip = normalizeIpValue(rawCandidate);
-  if (!ip || ip === 'unknown') {
-    return '127.0.0.1';
-  }
-
-  return ip;
-}
+// IP extraction helper is shared via ./clientIp so Edge middleware never bundles crypto/Prisma.
 
 /**
  * Normalizes any rate limit identifier (email, IP, userId) to avoid bypasses

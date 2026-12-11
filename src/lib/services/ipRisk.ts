@@ -1,7 +1,7 @@
 // src/lib/services/ipRisk.ts
 // Detects VPN / proxy / Tor / relay IPs using vpnapi.io (needs VPNAPI_KEY in the environment).
 // Fails open: if the key is missing or the service is slow/down, students are NOT blocked.
-import { extractClientIp } from './rateLimit';
+import { extractClientIp } from './clientIp';
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 10_000;

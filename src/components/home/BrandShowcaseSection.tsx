@@ -2,9 +2,16 @@
 'use client'
 import React from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Compass, Layers, Sparkles, CheckCircle2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Compass,
+  Layers,
+  Sparkles,
+  CheckCircle2,
+  GraduationCap,
+  Building2,
+} from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SanadLogo } from '@/components/brand/SanadLogo'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
@@ -12,6 +19,20 @@ export function BrandShowcaseSection() {
   const { isAuthenticated } = useAuth()
   const { lang } = useLanguage()
   const isAr = lang === 'ar'
+
+  const journeySteps = isAr
+    ? [
+        { num: '٠١', title: 'تسجيل المهارات', desc: 'حدّد مهاراتك الحالية وتخصصك الدراسي.' },
+        { num: '٠٢', title: 'انضمام لمشروع', desc: 'اختر حالة فردية أو فريقاً متكامل المهارات.' },
+        { num: '٠٣', title: 'التنفيذ والتسليم', desc: 'قدّم مخرجات عملية حقيقية بمراجعة فريق العمل.' },
+        { num: '٠٤', title: 'تقييم مزدوج', desc: 'اعتماد أكاديمي من أستاذك وتقييم مهني من الشركة.' },
+      ]
+    : [
+        { num: '01', title: 'Map Skills', desc: 'Set your current skills and academic focus.' },
+        { num: '02', title: 'Join a Case', desc: 'Pick a solo brief or a multi-disciplinary team.' },
+        { num: '03', title: 'Deliver Work', desc: 'Submit real artifacts backed by peer teamwork.' },
+        { num: '04', title: 'Dual Review', desc: 'Separate instructor and partner-company feedback.' },
+      ]
 
   const highlights = isAr
     ? [
@@ -29,9 +50,29 @@ export function BrandShowcaseSection() {
 
   return (
     <section className="py-16 md:py-24 bg-white border-y border-sanad-silver/70">
-      <div className="section-container">
+      <div className="section-container space-y-10">
+        {/* 4-Step Practical Workflow Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {journeySteps.map((step) => (
+            <div
+              key={step.num}
+              className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-5 flex items-start gap-3.5"
+            >
+              <span className="font-kufi text-sm font-extrabold text-sanad-blue bg-sanad-blue-soft border border-sanad-blue/15 rounded-xl px-2.5 py-1.5 shrink-0 tabular-nums">
+                {step.num}
+              </span>
+              <div>
+                <h3 className="font-kufi text-sm font-bold text-sanad-navy mb-1">
+                  {step.title}
+                </h3>
+                <p className="text-xs text-text-body leading-relaxed">{step.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Architectural Dual Evaluation Showcase Banner */}
         <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sanad-navy via-sanad-navy to-sanad-blue text-white p-8 sm:p-12 lg:p-14 shadow-sanad-lg">
-          {/* Geometric Kufic Pattern Overlay */}
           <div className="absolute inset-0 sanad-geo-grid-dark opacity-50 pointer-events-none" />
           <div
             aria-hidden="true"
@@ -39,7 +80,7 @@ export function BrandShowcaseSection() {
           />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-4 py-1.5 text-xs font-bold text-orange-300">
                 <Sparkles size={14} />
                 <span>{isAr ? 'قيمة المعرفة والتطبيق' : 'Value Through Practice'}</span>
@@ -95,36 +136,51 @@ export function BrandShowcaseSection() {
               </div>
             </div>
 
-            {/* Geometric Brand Composition Card */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="w-full max-w-sm rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-8 text-center space-y-5 relative">
-                <div className="mx-auto inline-flex">
-                  <SanadLogo variant="dark" size="lg" />
-                </div>
-
-                <div className="space-y-2">
-                  <p className="font-kufi text-lg font-bold text-white">
-                    {isAr ? 'جسر بين القاعة الدراسية وسوق العمل' : 'Bridging Classroom & Practice'}
-                  </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+            {/* Dual Evaluation Integrity Comparison Panel */}
+            <div className="lg:col-span-6 space-y-4">
+              <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-kufi text-sm font-bold text-white">
                     {isAr
-                      ? 'مشروعات تطبيقية حقيقية، تعاون طلابي مشترك، وإشراف أكاديمي ومهني مستقل.'
-                      : 'Real practical projects, cross-department peer teamwork, and independent evaluations.'}
-                  </p>
+                      ? 'فصل المسارين: الأكاديمي مقابل المهني'
+                      : 'Strict Dual-Track Separation'}
+                  </span>
+                  <span className="rounded-full bg-sanad-orange/20 border border-sanad-orange/40 px-3 py-1 text-[11px] font-bold text-orange-200">
+                    {isAr ? 'دون دمج درجات' : 'Never Merged'}
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 pt-2 text-xs">
-                  <div className="rounded-2xl bg-white/10 border border-white/10 px-3 py-2.5 font-semibold text-white">
-                    {isAr ? 'تطبيق عملي' : 'Hands-On'}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="rounded-2xl bg-white/10 border border-white/15 p-4 space-y-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-9 h-9 rounded-xl bg-sky-400/20 flex items-center justify-center">
+                        <GraduationCap size={18} className="text-sky-300" />
+                      </span>
+                      <p className="font-kufi text-sm font-bold text-white">
+                        {isAr ? 'التقييم الأكاديمي' : 'Academic Evaluation'}
+                      </p>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {isAr
+                        ? 'بإشراف عضو هيئة التدريس داخل المعهد على مشروعات الشعبة والمقررات.'
+                        : 'Evaluated by the assigned course instructor inside the academic program.'}
+                    </p>
                   </div>
-                  <div className="rounded-2xl bg-white/10 border border-white/10 px-3 py-2.5 font-semibold text-white">
-                    {isAr ? 'تبادل خبرات' : 'Skill Swap'}
-                  </div>
-                  <div className="rounded-2xl bg-white/10 border border-white/10 px-3 py-2.5 font-semibold text-white">
-                    {isAr ? 'تعاون طلابي' : 'Peer Teams'}
-                  </div>
-                  <div className="rounded-2xl bg-sanad-orange/20 border border-sanad-orange/40 px-3 py-2.5 font-bold text-orange-200">
-                    {isAr ? 'تقييم مزدوج' : 'Dual Eval'}
+
+                  <div className="rounded-2xl bg-sanad-orange/15 border border-sanad-orange/35 p-4 space-y-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-9 h-9 rounded-xl bg-sanad-orange/25 flex items-center justify-center">
+                        <Building2 size={18} className="text-orange-300" />
+                      </span>
+                      <p className="font-kufi text-sm font-bold text-white">
+                        {isAr ? 'التقييم المهني' : 'Professional Evaluation'}
+                      </p>
+                    </div>
+                    <p className="text-xs text-slate-200 leading-relaxed">
+                      {isAr
+                        ? 'ملاحظات مكتوبة أولاً ثم نسبة مئوية (٠-١٠٠٪) من الشركة عبر نظام الإدارة المستقل.'
+                        : 'Written review notes followed by an independent percentage score via the ERP.'}
+                    </p>
                   </div>
                 </div>
               </div>

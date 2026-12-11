@@ -21,9 +21,11 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { useAuth } from '@/lib/context/AuthContext'
 
 export default function AboutPage() {
   const { lang } = useLanguage()
+  const { isAuthenticated } = useAuth()
   const isAr = lang === 'ar'
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
@@ -233,11 +235,13 @@ export default function AboutPage() {
                 <ArrowIcon size={18} />
               </Button>
             </Link>
-            <Link href="/onboarding/register">
-              <Button variant="ghost" size="lg">
-                {isAr ? 'إنشاء حساب طالب' : 'Create Student Account'}
-              </Button>
-            </Link>
+            {!isAuthenticated && (
+              <Link href="/onboarding/register">
+                <Button variant="ghost" size="lg">
+                  {isAr ? 'إنشاء حساب طالب' : 'Create Student Account'}
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       </section>

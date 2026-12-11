@@ -69,15 +69,14 @@ export function Navbar() {
     ? [
         { href: '/', label: isAr ? 'الصفحة الرئيسية' : 'Home' },
         { href: '/dashboard', label: isAr ? 'لوحة الطالب' : 'Dashboard' },
-        { href: '/practical', label: isAr ? 'المشروعات' : 'Projects' },
+        { href: '/practical', label: isAr ? 'العملي' : 'Practical' },
         { href: '/learning', label: isAr ? 'تبادل المهارات' : 'Skill Exchange' },
         { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Collaboration' },
         { href: '/community', label: isAr ? 'المجتمع الطلابي' : 'Community' },
       ]
     : [
         { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
-        { href: '/practical', label: isAr ? 'المشروعات' : 'Projects' },
-        { href: '/courses', label: isAr ? 'المقررات' : 'Courses' },
+        { href: '/practical', label: isAr ? 'العملي' : 'Practical' },
         { href: '/community', label: isAr ? 'المجتمع الطلابي' : 'Community' },
         { href: '/about', label: isAr ? 'عن سند' : 'About Sanad' },
       ]

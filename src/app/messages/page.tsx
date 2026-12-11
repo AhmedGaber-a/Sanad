@@ -62,9 +62,6 @@ export default function MessagesPage() {
         const data = await res.json()
         const list: ConversationItem[] = Array.isArray(data.conversations) ? data.conversations : []
         setConversations(list)
-        if (!selectedId && list.length > 0 && typeof window !== 'undefined' && window.innerWidth >= 768) {
-          setSelectedId(list[0].id)
-        }
       }
     } finally {
       setLoadingConvs(false)
@@ -172,7 +169,7 @@ export default function MessagesPage() {
                   {[
                     { id: 'all' as const, label: isAr ? 'الكل' : 'All' },
                     { id: 'peers' as const, label: isAr ? 'الزملاء' : 'Peers' },
-                    { id: 'practical' as const, label: isAr ? 'المشروعات' : 'Projects' },
+                    { id: 'practical' as const, label: isAr ? 'العملي' : 'Practical' },
                   ].map((tab) => (
                     <button
                       key={tab.id}

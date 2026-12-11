@@ -1,8 +1,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
-import { BookOpen, CheckCircle2, Lock, Sparkles, AlertCircle } from 'lucide-react'
+import { BookOpen, CheckCircle2, Lock, AlertCircle } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import { cn } from '@/lib/utils/cn'
 
@@ -25,7 +24,7 @@ interface ElectivesData {
  * Allows eligible BIS Year 4 Term 1 students to pick their course elective
  * while showing mandatory courses in a unified Sanad panel.
  */
-export function ElectiveChoice() {
+export function ElectiveChoice({ compact = false }: { compact?: boolean }) {
   const { lang } = useLanguage()
   const isAr = lang === 'ar'
   const [data, setData] = useState<ElectivesData | null>(null)
@@ -35,10 +34,7 @@ export function ElectiveChoice() {
 
   const load = async () => {
     try {
-      const res = await fetch('/api/student/electives', {
-        credentials: 'include',
-        cache: 'no-store',
-      })
+      const res = await fetch('/api/student/electives', { credentials: 'include', cache: 'no-store' })
       if (!res.ok) return
       const json: ElectivesData = await res.json()
       setData(json)
@@ -53,7 +49,11 @@ export function ElectiveChoice() {
 
   if (!data || !data.eligible) return null
 
+  // Once an elective is chosen it is locked. Changes go through support.
+  const locked = Boolean(data.chosenElectiveId)
+
   const choose = async (offeringId: string) => {
+    if (locked) return
     setBusyId(offeringId)
     setMessage('')
     setIsError(false)
@@ -70,12 +70,7 @@ export function ElectiveChoice() {
         setMessage(json.error || (isAr ? 'تعذر حفظ المادة الاختيارية.' : 'Failed to save elective.'))
         return
       }
-      setIsError(false)
-      setMessage(
-        isAr
-          ? 'تم تسجيل اختيارك بنجاح، وستظهر مشروعات هذا المقرر ضمن مشروعاتك.'
-          : 'Elective saved! Matching practical projects are now unlocked.'
-      )
+      setMessage(isAr ? 'تم تسجيل اختيارك بنجاح.' : 'Elective saved.')
       await load()
     } catch {
       setIsError(true)
@@ -85,115 +80,82 @@ export function ElectiveChoice() {
     }
   }
 
+  const title = isAr ? 'المقررات' : 'Courses'
+  const compulsory = data.compulsory
+  const electives = data.electives
+
   return (
-    <Card padding="lg" className="border-sanad-blue/25 bg-gradient-to-br from-white to-sanad-blue-soft/30">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center shrink-0">
-            <BookOpen size={22} />
-          </div>
-          <div>
-            <h2 className="font-kufi text-lg font-bold text-sanad-navy">
-              {isAr ? 'تسجيل المقررات — الفرقة الرابعة (BIS)' : 'Course Selection — Year 4 (BIS)'}
-            </h2>
-            <p className="text-xs text-text-muted mt-0.5">
-              {isAr
-                ? 'المواد الإجبارية مفعّلة تلقائيًا، واختر مادة واحدة من المواد الاختيارية.'
-                : 'Compulsory courses are active automatically; select one elective below.'}
-            </p>
-          </div>
-        </div>
-        <Badge variant="orange">
-          <Sparkles size={13} />
-          <span>{isAr ? 'الفصل الدراسي الأول' : 'Term 1'}</span>
-        </Badge>
+    <Card padding={compact ? 'md' : 'lg'} className="border-sanad-silver/70">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h3 className="font-kufi text-sm font-bold text-sanad-navy flex items-center gap-2">
+          <BookOpen size={16} className="text-sanad-blue" />
+          <span>{title}</span>
+        </h3>
+        {locked && (
+          <span className="text-[11px] text-text-muted inline-flex items-center gap-1">
+            <Lock size={12} />
+            <span>{isAr ? 'مقفل' : 'Locked'}</span>
+          </span>
+        )}
       </div>
 
-      {data.compulsory.length > 0 && (
-        <div className="mb-6">
-          <p className="text-xs font-bold text-text-muted mb-2.5 flex items-center gap-1.5">
-            <Lock size={13} className="text-sanad-navy" />
-            <span>{isAr ? 'المقررات الإجبارية:' : 'Compulsory Courses:'}</span>
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {data.compulsory.map((c) => (
-              <div
-                key={c.id}
-                className="rounded-xl border border-sanad-silver/80 bg-white px-3.5 py-2.5 text-xs"
-              >
-                <p className="font-bold text-sanad-navy truncate">{c.nameAr}</p>
-                {c.doctorName && (
-                  <p className="text-[11px] text-text-muted mt-0.5 truncate">{c.doctorName}</p>
-                )}
-              </div>
+      {compulsory.length > 0 && (
+        <div className="mb-3">
+          <p className="text-[11px] font-bold text-text-muted mb-1.5">{isAr ? 'إجبارية' : 'Compulsory'}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {compulsory.map((c) => (
+              <span key={c.id} className="rounded-full bg-sanad-bg border border-sanad-silver/70 px-2.5 py-1 text-[11px] font-bold text-sanad-navy">
+                {c.nameAr}
+              </span>
             ))}
           </div>
         </div>
       )}
 
-      <div>
-        <p className="text-xs font-bold text-text-muted mb-2.5">
-          {isAr ? 'اختر مقررًا اختياريًا واحدًا:' : 'Choose one elective course:'}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {data.electives.map((el) => {
-            const selected = Boolean(el.chosen) || data.chosenElectiveId === el.id
-            const loading = busyId === el.id
-            return (
-              <button
-                key={el.id}
-                type="button"
-                disabled={busyId !== null}
-                onClick={() => choose(el.id)}
-                className={cn(
-                  'rounded-2xl border p-4 text-start transition-all flex items-center justify-between gap-3',
-                  selected
-                    ? 'border-sanad-blue bg-white ring-2 ring-sanad-blue/25 shadow-sm'
-                    : 'border-sanad-silver bg-white/80 hover:border-sanad-blue/50 hover:bg-white'
-                )}
-              >
-                <div className="min-w-0">
-                  <p className="font-kufi text-sm font-bold text-sanad-navy truncate">
-                    {el.nameAr}
-                  </p>
-                  <p className="text-xs text-text-muted mt-0.5 truncate">
-                    {el.doctorName || (isAr ? 'عضو هيئة التدريس' : 'Course Instructor')}
-                  </p>
-                </div>
-                <div className="shrink-0">
-                  {loading ? (
-                    <span className="text-xs font-semibold text-sanad-blue">
-                      {isAr ? 'جارٍ الحفظ...' : 'Saving...'}
-                    </span>
-                  ) : selected ? (
-                    <Badge variant="emerald">
-                      <CheckCircle2 size={13} />
-                      <span>{isAr ? 'مُختار' : 'Selected'}</span>
-                    </Badge>
-                  ) : (
-                    <span className="text-xs font-bold text-sanad-blue">
-                      {isAr ? 'اختيار' : 'Select'}
-                    </span>
+      {electives.length > 0 && (
+        <div>
+          <p className="text-[11px] font-bold text-text-muted mb-1.5">
+            {isAr ? 'اختيارية (اختر واحدة)' : 'Elective (choose one)'}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {electives.map((el) => {
+              const selected = Boolean(el.chosen) || data.chosenElectiveId === el.id
+              const loading = busyId === el.id
+              return (
+                <button
+                  key={el.id}
+                  type="button"
+                  disabled={locked || busyId !== null}
+                  onClick={() => choose(el.id)}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 transition-colors',
+                    selected
+                      ? 'border-sanad-blue bg-sanad-blue-soft text-sanad-blue'
+                      : 'border-sanad-silver/70 bg-white text-sanad-navy hover:border-sanad-blue/50',
+                    (locked || busyId !== null) && !selected && 'opacity-60'
                   )}
-                </div>
-              </button>
-            )
-          })}
+                >
+                  {selected && <CheckCircle2 size={12} />}
+                  <span>{loading ? (isAr ? 'جارٍ الحفظ...' : 'Saving...') : el.nameAr}</span>
+                </button>
+              )
+            })}
+          </div>
+          {locked && (
+            <p className="text-[11px] text-text-muted mt-2">
+              {isAr
+                ? 'تم قفل الاختيار. لو اخترت مادة بالغلط، تواصل مع الدعم لتعديلها.'
+                : 'Your choice is locked. If you chose by mistake, contact support.'}
+            </p>
+          )}
         </div>
-      </div>
+      )}
 
       {message && (
-        <div
-          className={cn(
-            'mt-4 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border',
-            isError
-              ? 'bg-rose-50 text-rose-700 border-rose-200'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-          )}
-        >
-          {isError ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+        <p className={cn('mt-2 text-[11px] flex items-center gap-1', isError ? 'text-red-600' : 'text-emerald-700')}>
+          {isError ? <AlertCircle size={12} /> : <CheckCircle2 size={12} />}
           <span>{message}</span>
-        </div>
+        </p>
       )}
     </Card>
   )

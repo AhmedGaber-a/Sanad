@@ -1,4 +1,5 @@
 'use client'
+import { ElectiveChoice } from '@/components/student/ElectiveChoice'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -50,7 +51,6 @@ export default function StudentProfilePage() {
   const { user, isLoading: authLoading, refreshUser } = useAuth()
   const { lang } = useLanguage()
   const isAr = lang === 'ar'
-  const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
   const [profile, setProfile] = useState<ProfilePayload | null>(null)
   const [loading, setLoading] = useState(true)
@@ -217,39 +217,7 @@ export default function StudentProfilePage() {
                 <div className="lg:col-span-5 space-y-6">
                   <AcademicYearCard />
 
-                  {/* Enrolled Courses Preview */}
-                  <Card padding="md" className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-kufi text-base font-bold text-sanad-navy flex items-center gap-2">
-                        <BookOpen size={17} className="text-sanad-blue" />
-                        <span>{isAr ? 'المقررات المسجلة' : 'Enrolled Courses'}</span>
-                      </h3>
-                      <Link
-                        href="/courses"
-                        className="text-xs font-bold text-sanad-blue hover:underline inline-flex items-center gap-1"
-                      >
-                        <span>{isAr ? 'كل المقررات' : 'All'}</span>
-                        <ArrowIcon size={13} />
-                      </Link>
-                    </div>
-                    {!profile.enrolledCourses || profile.enrolledCourses.length === 0 ? (
-                      <p className="text-xs text-text-muted">
-                        {isAr ? 'لا توجد مقررات مسجلة حاليًا.' : 'No enrolled courses yet.'}
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {profile.enrolledCourses.slice(0, 4).map((c) => (
-                          <div
-                            key={c.id}
-                            className="rounded-xl bg-sanad-bg border border-sanad-silver/70 px-3.5 py-2.5 flex items-center justify-between text-xs"
-                          >
-                            <span className="font-bold text-sanad-navy truncate">{c.courseName}</span>
-                            <Badge variant="blue">{c.projectsCount}</Badge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </Card>
+                  <ElectiveChoice compact />
 
                   {/* Prior Projects / Teams */}
                   <Card padding="md" className="space-y-3">

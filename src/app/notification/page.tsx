@@ -129,7 +129,7 @@ export default function NotificationsPage() {
             onChange={setCategory}
             options={[
               { key: 'all', label: isAr ? 'الكل' : 'All' },
-              { key: 'practical', label: isAr ? 'المشروعات' : 'Projects' },
+              { key: 'practical', label: isAr ? 'العملي' : 'Practical' },
               { key: 'peers', label: isAr ? 'التعاون والمهارات' : 'Peers & Skills' },
               { key: 'community', label: isAr ? 'المجتمع' : 'Community' },
             ]}

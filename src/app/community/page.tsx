@@ -8,6 +8,7 @@ import {
   Heart,
   Share2,
   Trash2,
+  Pencil,
   Send,
   Globe,
   Building2,
@@ -216,6 +217,39 @@ export default function StudentCommunityPage() {
       content: '',
     }).catch(() => {})
     await loadPosts(community)
+  }
+
+  const [editingPostId, setEditingPostId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
+
+  const startEditPost = (post: PostItem) => {
+    setEditingPostId(post.id)
+    setEditDraft(post.content || '')
+  }
+
+  const saveEditPost = async (postId: string) => {
+    const text = editDraft.trim()
+    if (!text) return
+    setSavingEdit(true)
+    try {
+      const res = await fetch(`/api/community/${postId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ content: text }),
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(json.error || (isAr ? 'تعذر حفظ التعديل.' : 'Failed to save.'))
+      }
+      setEditingPostId(null)
+      await loadPosts(community)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed')
+    } finally {
+      setSavingEdit(false)
+    }
   }
 
   const deletePost = async (postId: string) => {
@@ -451,21 +485,59 @@ export default function StudentCommunityPage() {
                       </div>
 
                       {isMine && (
-                        <button
-                          type="button"
-                          onClick={() => deletePost(post.id)}
-                          aria-label="حذف المنشور"
-                          className="p-2 text-text-muted hover:text-rose-600 rounded-xl"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditPost(post)}
+                            aria-label={isAr ? 'تعديل المنشور' : 'Edit post'}
+                            className="p-2 text-text-muted hover:text-sanad-blue rounded-xl"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deletePost(post.id)}
+                            aria-label="حذف المنشور"
+                            className="p-2 text-text-muted hover:text-rose-600 rounded-xl"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       )}
                     </div>
 
-                    {(post.contentAr || post.content) && (
-                      <p className="text-sm sm:text-base text-sanad-navy leading-[1.85] whitespace-pre-wrap">
-                        {isAr ? post.contentAr || post.content : post.content}
-                      </p>
+                    {editingPostId === post.id ? (
+                      <div className="space-y-2">
+                        <textarea
+                          value={editDraft}
+                          onChange={(e) => setEditDraft(e.target.value)}
+                          rows={4}
+                          className="w-full rounded-2xl border border-sanad-silver p-3 text-sm text-sanad-navy focus:outline-none focus:ring-2 focus:ring-sanad-blue/30"
+                        />
+                        <div className="flex items-center gap-2 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setEditingPostId(null)}
+                            className="rounded-xl px-3 py-1.5 text-xs font-bold text-sanad-navy bg-sanad-bg"
+                          >
+                            {isAr ? 'إلغاء' : 'Cancel'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingEdit || !editDraft.trim()}
+                            onClick={() => saveEditPost(post.id)}
+                            className="rounded-xl px-3 py-1.5 text-xs font-bold text-white bg-sanad-blue disabled:opacity-50"
+                          >
+                            {savingEdit ? (isAr ? 'جارٍ الحفظ...' : 'Saving...') : isAr ? 'حفظ' : 'Save'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      (post.contentAr || post.content) && (
+                        <p className="text-sm sm:text-base text-sanad-navy leading-[1.85] whitespace-pre-wrap">
+                          {isAr ? post.contentAr || post.content : post.content}
+                        </p>
+                      )
                     )}
 
                     {mediaSrc && post.mediaType === 'image' && (

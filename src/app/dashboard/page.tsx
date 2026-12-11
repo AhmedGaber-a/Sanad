@@ -229,7 +229,7 @@ export default function StudentDashboardPage() {
           ) : (
             <>
               {/* Eligible Elective Choice Banner */}
-              <ElectiveChoice />
+              <ElectiveChoice compact />
 
               {/* Enrolled Courses + Recent Relevant Projects */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

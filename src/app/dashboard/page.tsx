@@ -246,69 +246,6 @@ export default function StudentDashboardPage() {
                     </div>
                   )}
 
-                {/* Recent Activity & Community Preview */}
-                <Card padding="md" className="flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-kufi text-base font-bold text-sanad-navy">
-                        {isAr ? 'آخر النشاط والمجتمع' : 'Recent Activity'}
-                      </h3>
-                      <Link
-                        href="/notification"
-                        className="text-xs font-semibold text-sanad-blue hover:underline"
-                      >
-                        {isAr ? 'الإشعارات' : 'Notifications'}
-                      </Link>
-                    </div>
-
-                    {notifications.length > 0 ? (
-                      <div className="space-y-2 mb-4">
-                        {notifications.slice(0, 3).map((n) => (
-                          <div
-                            key={n.id}
-                            className="rounded-xl bg-sanad-bg border border-sanad-silver/70 p-2.5 flex items-start gap-2.5"
-                          >
-                            <Bell size={14} className="text-sanad-blue shrink-0 mt-0.5" />
-                            <div className="min-w-0">
-                              <p className="text-xs text-sanad-navy line-clamp-2">
-                                {isAr ? n.textAr || n.text : n.text}
-                              </p>
-                              {(n.timeAgoAr || n.timeAgo) && (
-                                <p className="text-[10px] text-text-muted mt-0.5">
-                                  {isAr ? n.timeAgoAr || n.timeAgo : n.timeAgo}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : posts.length > 0 ? (
-                      <div className="space-y-2 mb-4">
-                        {posts.slice(0, 2).map((p) => (
-                          <div
-                            key={p.id}
-                            className="rounded-xl bg-sanad-bg border border-sanad-silver/70 p-2.5"
-                          >
-                            <p className="text-xs font-bold text-sanad-navy">{p.author}</p>
-                            <p className="text-xs text-text-body line-clamp-2 mt-0.5">
-                              {isAr ? p.textAr || p.text : p.text}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-text-muted rounded-xl bg-sanad-bg p-4">
-                        {isAr ? 'لا توجد إشعارات أو مشاركات جديدة حاليًا.' : 'No recent updates yet.'}
-                      </p>
-                    )}
-                  </div>
-
-                  <Link href="/community" className="block">
-                    <Button variant="ghost" size="sm" fullWidth>
-                      {isAr ? 'الانتقال إلى المجتمع الطلابي' : 'Go to Student Community'}
-                    </Button>
-                  </Link>
-                </Card>
                 </div>
 
                 {/* Practical Projects Column */}
@@ -377,6 +314,70 @@ export default function StudentDashboardPage() {
                       ))}
                     </div>
                   )}
+
+                {/* Recent Activity & Community Preview */}
+                <Card padding="md" className="flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-kufi text-base font-bold text-sanad-navy">
+                        {isAr ? 'آخر النشاط والمجتمع' : 'Recent Activity'}
+                      </h3>
+                      <Link
+                        href="/notification"
+                        className="text-xs font-semibold text-sanad-blue hover:underline"
+                      >
+                        {isAr ? 'الإشعارات' : 'Notifications'}
+                      </Link>
+                    </div>
+
+                    {notifications.length > 0 ? (
+                      <div className="space-y-2 mb-4">
+                        {notifications.slice(0, 3).map((n) => (
+                          <div
+                            key={n.id}
+                            className="rounded-xl bg-sanad-bg border border-sanad-silver/70 p-2.5 flex items-start gap-2.5"
+                          >
+                            <Bell size={14} className="text-sanad-blue shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-xs text-sanad-navy line-clamp-2">
+                                {isAr ? n.textAr || n.text : n.text}
+                              </p>
+                              {(n.timeAgoAr || n.timeAgo) && (
+                                <p className="text-[10px] text-text-muted mt-0.5">
+                                  {isAr ? n.timeAgoAr || n.timeAgo : n.timeAgo}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : posts.length > 0 ? (
+                      <div className="space-y-2 mb-4">
+                        {posts.slice(0, 2).map((p) => (
+                          <div
+                            key={p.id}
+                            className="rounded-xl bg-sanad-bg border border-sanad-silver/70 p-2.5"
+                          >
+                            <p className="text-xs font-bold text-sanad-navy">{p.author}</p>
+                            <p className="text-xs text-text-body line-clamp-2 mt-0.5">
+                              {isAr ? p.textAr || p.text : p.text}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-text-muted rounded-xl bg-sanad-bg p-4">
+                        {isAr ? 'لا توجد إشعارات أو مشاركات جديدة حاليًا.' : 'No recent updates yet.'}
+                      </p>
+                    )}
+                  </div>
+
+                  <Link href="/community" className="block">
+                    <Button variant="ghost" size="sm" fullWidth>
+                      {isAr ? 'الانتقال إلى المجتمع الطلابي' : 'Go to Student Community'}
+                    </Button>
+                  </Link>
+                </Card>
                 </div>
               </div>
 

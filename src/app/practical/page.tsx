@@ -48,6 +48,18 @@ interface PracticalProjectItem {
   submissionsCount?: number
 }
 
+interface ProjectMatchResponse {
+  studentName: string
+  recommendations: Array<{
+    projectId: string
+    projectTitle: string
+    matchScore: number
+    reasons: string[]
+    skillsMatched: string[]
+  }>
+  overallAdvice: string
+}
+
 interface MatchResult {
   topRecommendation?: {
     teamId: string
@@ -83,12 +95,14 @@ function PracticalProjectsContent() {
 
   const [search, setSearch] = useState('')
   const [typeTab, setTypeTab] = useState<'ALL' | 'TEAM' | 'SOLO'>('ALL')
+  // Scope: GENERAL = projects not linked to a subject; COURSES = projects grouped by subject
+  const [scope, setScope] = useState<'GENERAL' | 'COURSES'>('GENERAL')
   const [domainFilter, setDomainFilter] = useState<string>('ALL')
 
-  // AI Team Matcher state
+  // AI project suggestion state (suggests PROJECTS matched to skills and enrolled subjects)
   const [matchOpen, setMatchOpen] = useState(false)
   const [matchLoading, setMatchLoading] = useState(false)
-  const [matchResult, setMatchResult] = useState<MatchResult | null>(null)
+  const [matchResult, setMatchResult] = useState<ProjectMatchResponse | null>(null)
   const [matchError, setMatchError] = useState('')
 
   const loadProjects = async () => {
@@ -132,6 +146,8 @@ function PracticalProjectsContent() {
     const q = search.trim().toLowerCase()
     return projects.filter((p) => {
       if (offeringFilter && p.academicOfferingId !== offeringFilter) return false
+      if (scope === 'GENERAL' && p.academicOfferingId) return false
+      if (scope === 'COURSES' && !p.academicOfferingId) return false
       if (typeTab !== 'ALL' && p.type !== typeTab) return false
       if (domainFilter !== 'ALL' && p.domain !== domainFilter) return false
       if (q) {
@@ -140,14 +156,27 @@ function PracticalProjectsContent() {
       }
       return true
     })
-  }, [projects, offeringFilter, typeTab, domainFilter, search])
+  }, [projects, offeringFilter, typeTab, domainFilter, search, scope])
+
+  // Course view: group filtered projects by subject name (each subject once, in its own block)
+  const courseGroups = useMemo(() => {
+    const map = new Map<string, PracticalProjectItem[]>()
+    filtered.forEach((p) => {
+      const key = p.courseName
+        ? `${p.courseName}${p.courseCode ? ` (${p.courseCode})` : ''}`
+        : (isAr ? 'بدون مادة' : 'No subject')
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(p)
+    })
+    return Array.from(map.entries())
+  }, [filtered, isAr])
 
   const runAiMatch = async () => {
     setMatchOpen(true)
     setMatchLoading(true)
     setMatchError('')
     try {
-      const res = await fetch('/api/ai/match-team', {
+      const res = await fetch('/api/ai/match-project', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -207,7 +236,7 @@ function PracticalProjectsContent() {
               </div>
               <Button variant="accent" size="md" onClick={runAiMatch}>
                 <Sparkles size={16} />
-                <span>{isAr ? 'اقتراح فريق بالذكاء الاصطناعي' : 'AI Team Match'}</span>
+                <span>{isAr ? 'اقتراح مشروعات بالذكاء الاصطناعي' : 'AI Project Match'}</span>
               </Button>
             </div>
           </div>
@@ -228,6 +257,23 @@ function PracticalProjectsContent() {
                 leftIcon={<Search size={16} />}
               />
             </div>
+
+            <Tabs
+              value={scope}
+              onChange={(v) => setScope(v as 'GENERAL' | 'COURSES')}
+              options={[
+                {
+                  key: 'GENERAL',
+                  label: isAr ? 'عام' : 'General',
+                  badge: projects.filter((p) => !p.academicOfferingId).length,
+                },
+                {
+                  key: 'COURSES',
+                  label: isAr ? 'مشروعات المواد' : 'Course Projects',
+                  badge: projects.filter((p) => !!p.academicOfferingId).length,
+                },
+              ]}
+            />
 
             <Tabs
               value={typeTab}
@@ -331,8 +377,17 @@ function PracticalProjectsContent() {
             }
           />
         ) : (
+          <div className="space-y-10">
+          {(scope === 'GENERAL'
+            ? [['', filtered] as [string, PracticalProjectItem[]]]
+            : courseGroups
+          ).map(([groupName, items]) => (
+          <section key={groupName || 'general'} className="space-y-4">
+            {scope === 'COURSES' && (
+              <h2 className="font-kufi text-lg font-extrabold text-sanad-navy">{groupName}</h2>
+            )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((project) => (
+            {items.map((project) => (
               <Card key={project.id} hover padding="lg" className="flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
@@ -401,56 +456,56 @@ function PracticalProjectsContent() {
               </Card>
             ))}
           </div>
+          </section>
+          ))}
+          </div>
         )}
       </div>
 
-      {/* AI Team Match Modal */}
+      {/* AI Project Match Modal */}
       {matchOpen && (
         <Modal
           open={matchOpen}
           onClose={() => setMatchOpen(false)}
-          title={isAr ? 'ترشيح الفرق المناسبة لمهاراتك' : 'AI Team Match Recommendations'}
-          icon={<Sparkles size={20} />}
-          maxWidth="lg"
-          footer={
-            <Button variant="primary" onClick={() => setMatchOpen(false)}>
-              {isAr ? 'إغلاق' : 'Close'}
-            </Button>
-          }
+          title={isAr ? 'مشروعات مقترحة لمهاراتك ومقرراتك' : 'Suggested Projects for Your Skills and Subjects'}
         >
           {matchLoading ? (
-            <LoadingState label={isAr ? 'جارٍ تحليل مهاراتك والفرق المتاحة...' : 'Matching skills...'} />
+            <LoadingState label={isAr ? 'جارٍ تحليل مهاراتك ومقرراتك...' : 'Analyzing your skills and subjects...'} />
           ) : matchError ? (
             <ErrorState description={matchError} onRetry={runAiMatch} />
-          ) : !matchResult || (!matchResult.topRecommendation && (!matchResult.allMatches || matchResult.allMatches.length === 0)) ? (
-            <p className="text-sm text-text-muted text-center py-6">
+          ) : !matchResult || matchResult.recommendations.length === 0 ? (
+            <p className="text-sm text-text-body leading-relaxed">
               {matchResult?.overallAdvice ||
-                (isAr
-                  ? 'لا توجد فرق مفتوحة حاليًا ضمن مقرراتك المسجلة. يمكنك إنشاء فريق جديد من داخل المشروع.'
-                  : 'No open teams available in your enrolled courses right now. You can start a new team inside any project.')}
+                (isAr ? 'لا توجد مشروعات مقترحة حالياً.' : 'No suggested projects right now.')}
             </p>
           ) : (
             <div className="space-y-4">
               {matchResult.overallAdvice && (
-                <p className="text-xs sm:text-sm text-text-body rounded-2xl bg-sanad-bg p-3.5 border border-sanad-silver/80">
+                <p className="text-sm text-text-body leading-relaxed bg-sanad-bg rounded-xl p-3">
                   {matchResult.overallAdvice}
                 </p>
               )}
-              {(matchResult.allMatches && matchResult.allMatches.length > 0
-                ? matchResult.allMatches
-                : matchResult.topRecommendation
-                  ? [matchResult.topRecommendation]
-                  : []
-              ).map((rec) => (
-                <Card key={rec.teamId} variant="outlined" padding="sm">
+              {matchResult.recommendations.map((rec) => (
+                <Card key={rec.projectId} variant="outlined" padding="sm">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <h4 className="font-kufi text-sm font-bold text-sanad-navy">{rec.teamName}</h4>
+                    <h4 className="font-kufi text-sm font-bold text-sanad-navy">{rec.projectTitle}</h4>
                     <Badge variant="emerald">{rec.matchScore}%</Badge>
                   </div>
-                  <p className="text-xs font-semibold text-sanad-blue mb-1">
-                    {isAr ? `الدور المقترح: ${rec.recommendedRole}` : `Role: ${rec.recommendedRole}`}
-                  </p>
-                  <p className="text-xs text-text-body leading-relaxed">{rec.synergyAnalysis}</p>
+                  {rec.skillsMatched.length > 0 && (
+                    <p className="text-xs font-semibold text-sanad-blue mb-1">
+                      {isAr ? `مهاراتك المطابقة: ${rec.skillsMatched.join(', ')}` : `Matched skills: ${rec.skillsMatched.join(', ')}`}
+                    </p>
+                  )}
+                  {rec.reasons.map((r) => (
+                    <p key={r} className="text-xs text-text-body leading-relaxed">{r}</p>
+                  ))}
+                  <div className="mt-2">
+                    <Link href={`/practical/${rec.projectId}`}>
+                      <Button variant="secondary" size="sm">
+                        {isAr ? 'عرض المشروع' : 'View project'}
+                      </Button>
+                    </Link>
+                  </div>
                 </Card>
               ))}
             </div>

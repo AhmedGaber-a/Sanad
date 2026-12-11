@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
@@ -159,6 +159,52 @@ export default function PracticalProjectWorkspacePage() {
 
   // Join team modal
   const [joiningTeam, setJoiningTeam] = useState<TeamSummary | null>(null)
+  // One-team view: a student without a team sees ONE team (random open team, or the AI's pick)
+  const [aiPickedTeamId, setAiPickedTeamId] = useState<string | null>(null)
+  const [aiNote, setAiNote] = useState('')
+  const [aiSearching, setAiSearching] = useState(false)
+  const [randomSeed] = useState(() => Math.random())
+  const randomOpenTeam = useMemo(() => {
+    const open = teams.filter((t) => !t.isMyTeam && t.slots > 0)
+    if (open.length === 0) return null
+    return open[Math.floor(randomSeed * open.length)]
+  }, [teams, randomSeed])
+  const visibleTeams: TeamSummary[] = myTeamSummary
+    ? teams
+    : (() => {
+        const picked = aiPickedTeamId ? teams.find((t) => t.id === aiPickedTeamId) : null
+        const single = picked || randomOpenTeam
+        return single ? [single] : []
+      })()
+
+  const searchTeamWithAi = async () => {
+    setAiSearching(true)
+    setAiNote('')
+    try {
+      const res = await fetch('/api/ai/match-team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ projectId: project?.id }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setAiNote(json.error || (isAr ? 'تعذر البحث بالذكاء الاصطناعي.' : 'AI search unavailable.'))
+        return
+      }
+      const top = json.topRecommendation
+      if (!top) {
+        setAiNote(json.overallAdvice || (isAr ? 'لا يوجد فريق مناسب حالياً.' : 'No suitable team right now.'))
+        return
+      }
+      setAiPickedTeamId(top.teamId)
+      setAiNote(top.synergyAnalysis || '')
+    } catch {
+      setAiNote(isAr ? 'تعذر الاتصال بخدمة البحث.' : 'Network error.')
+    } finally {
+      setAiSearching(false)
+    }
+  }
   const [joinRole, setJoinRole] = useState('Software / Business Analyst')
   const [joinDomain, setJoinDomain] = useState('Cross-Disciplinary')
   const [joiningBusy, setJoiningBusy] = useState(false)
@@ -627,6 +673,19 @@ export default function PracticalProjectWorkspacePage() {
                         )}
                       </div>
 
+                      {!myTeamSummary && teams.length > 0 && (
+                        <div className="flex flex-col gap-2 rounded-2xl bg-sanad-bg p-3">
+                          <Button variant="accent" size="sm" onClick={searchTeamWithAi} disabled={aiSearching}>
+                            <span>
+                              {aiSearching
+                                ? isAr ? 'جارٍ البحث...' : 'Searching...'
+                                : isAr ? 'ابحث عن فريق مناسب بالذكاء الاصطناعي' : 'Find a suitable team with AI'}
+                            </span>
+                          </Button>
+                          {aiNote && <p className="text-xs text-text-body leading-relaxed">{aiNote}</p>}
+                        </div>
+                      )}
+
                       {teams.length === 0 ? (
                         <EmptyState
                           icon={Users}
@@ -645,7 +704,7 @@ export default function PracticalProjectWorkspacePage() {
                         />
                       ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {teams.map((tm) => {
+                          {visibleTeams.map((tm) => {
                             const isMine = myTeamSummary?.id === tm.id || tm.isMyTeam
                             return (
                               <Card

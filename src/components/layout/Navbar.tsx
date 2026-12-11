@@ -67,9 +67,9 @@ export function Navbar() {
 
   const NAV_LINKS = isAuthenticated
     ? [
+        { href: '/', label: isAr ? 'الصفحة الرئيسية' : 'Home' },
         { href: '/dashboard', label: isAr ? 'لوحة الطالب' : 'Dashboard' },
         { href: '/practical', label: isAr ? 'المشروعات' : 'Projects' },
-        { href: '/courses', label: isAr ? 'المقررات' : 'My Courses' },
         { href: '/learning', label: isAr ? 'تبادل المهارات' : 'Skill Exchange' },
         { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Collaboration' },
         { href: '/community', label: isAr ? 'المجتمع الطلابي' : 'Community' },

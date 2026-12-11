@@ -24,7 +24,14 @@ interface ElectivesData {
  * Allows eligible BIS Year 4 Term 1 students to pick their course elective
  * while showing mandatory courses in a unified Sanad panel.
  */
-export function ElectiveChoice({ compact = false }: { compact?: boolean }) {
+export function ElectiveChoice({
+  compact = false,
+  fallbackCourses = [],
+}: {
+  compact?: boolean
+  /** Shown for students who are not eligible for elective selection (their enrolled courses). */
+  fallbackCourses?: Array<{ id: string; courseName: string }>
+}) {
   const { lang } = useLanguage()
   const isAr = lang === 'ar'
   const [data, setData] = useState<ElectivesData | null>(null)
@@ -47,7 +54,26 @@ export function ElectiveChoice({ compact = false }: { compact?: boolean }) {
     load()
   }, [])
 
-  if (!data || !data.eligible) return null
+  if (!data) return null
+
+  if (!data.eligible) {
+    if (fallbackCourses.length === 0) return null
+    return (
+      <Card padding={compact ? 'md' : 'lg'} className="border-sanad-silver/70">
+        <h3 className="font-kufi text-sm font-bold text-sanad-navy flex items-center gap-2 mb-3">
+          <BookOpen size={16} className="text-sanad-blue" />
+          <span>{isAr ? 'المقررات' : 'Courses'}</span>
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {fallbackCourses.map((c) => (
+            <span key={c.id} className="rounded-full bg-sanad-bg border border-sanad-silver/70 px-2.5 py-1 text-[11px] font-bold text-sanad-navy">
+              {c.courseName}
+            </span>
+          ))}
+        </div>
+      </Card>
+    )
+  }
 
   // Once an elective is chosen it is locked. Changes go through support.
   const locked = Boolean(data.chosenElectiveId)

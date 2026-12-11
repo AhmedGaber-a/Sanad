@@ -15,6 +15,7 @@ import {
   Link2,
   ArrowLeft,
   ArrowRight,
+  Pencil,
 } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Card } from '@/components/ui/Card'
@@ -65,6 +66,7 @@ export default function StudentProfilePage() {
   const [linkedin, setLinkedin] = useState('')
   const [github, setGithub] = useState('')
   const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
   const [saveErr, setSaveErr] = useState('')
 
@@ -143,6 +145,7 @@ export default function StudentProfilePage() {
         return
       }
       setSaveMsg(isAr ? 'تم تحديث ملفك الشخصي بنجاح.' : 'Profile updated successfully.')
+      setEditing(false)
       await refreshUser().catch(() => {})
       await load()
     } catch {
@@ -217,7 +220,7 @@ export default function StudentProfilePage() {
                 <div className="lg:col-span-5 space-y-6">
                   <AcademicYearCard />
 
-                  <ElectiveChoice compact />
+                  <ElectiveChoice compact fallbackCourses={profile.enrolledCourses || []} />
 
                   {/* Prior Projects / Teams */}
                   <Card padding="md" className="space-y-3">
@@ -252,9 +255,39 @@ export default function StudentProfilePage() {
                 {/* Editable Details + Availability */}
                 <div className="lg:col-span-7 space-y-6">
                   <Card padding="lg">
-                    <h2 className="font-kufi text-lg font-bold text-sanad-navy mb-5">
-                      {isAr ? 'تحديث البيانات الشخصية والمهارات' : 'Edit Profile & Skills'}
-                    </h2>
+                    <div className="flex items-center justify-between gap-3 mb-5">
+                      <h2 className="font-kufi text-lg font-bold text-sanad-navy">
+                        {isAr ? 'البيانات الشخصية والمهارات' : 'Personal Details & Skills'}
+                      </h2>
+                      {editing ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setEditing(false)
+                            load()
+                          }}
+                        >
+                          <X size={14} />
+                          <span>{isAr ? 'إلغاء' : 'Cancel'}</span>
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setSaveMsg('')
+                            setSaveErr('')
+                            setEditing(true)
+                          }}
+                        >
+                          <Pencil size={14} />
+                          <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                        </Button>
+                      )}
+                    </div>
 
                     {saveErr && (
                       <div className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800 flex items-center gap-2">
@@ -269,6 +302,43 @@ export default function StudentProfilePage() {
                       </div>
                     )}
 
+                    {!editing && (
+                      <div className="space-y-4 text-sm">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-[11px] text-text-muted mb-0.5">{isAr ? 'الاسم الكامل' : 'Full Name'}</p>
+                            <p className="font-bold text-sanad-navy">{profile.fullName || profile.name || '—'}</p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-text-muted mb-0.5">{isAr ? 'التخصص الدقيق' : 'Specialization'}</p>
+                            <p className="font-bold text-sanad-navy">{profile.specialty || '—'}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-text-muted mb-0.5">{isAr ? 'نبذة تعريفية' : 'Bio'}</p>
+                          <p className="text-text-body whitespace-pre-line">{profile.bio || '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-text-muted mb-1.5">{isAr ? 'المهارات' : 'Skills'}</p>
+                          {skills.length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {skills.map((sk) => (
+                                <span
+                                  key={sk}
+                                  className="inline-flex rounded-full bg-sanad-blue-soft text-sanad-navy px-3 py-1 text-xs font-bold border border-sanad-blue/20"
+                                >
+                                  {sk}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-text-muted">{isAr ? 'لم تُضف مهارات بعد.' : 'No skills added yet.'}</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {editing && (
                     <form onSubmit={saveProfile} className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input
@@ -368,6 +438,7 @@ export default function StudentProfilePage() {
                         </Button>
                       </div>
                     </form>
+                    )}
                   </Card>
 
                   <AvailabilityCard />

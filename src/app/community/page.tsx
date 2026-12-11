@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   MessageSquare,
   Image as ImageIcon,
@@ -97,8 +97,12 @@ export default function StudentCommunityPage() {
     if (userDeptKey) setCommunity(userDeptKey)
   }, [userDeptKey])
 
+  // Only the first load shows the full-page loader. Later refreshes (after posting,
+  // commenting, liking, uploads finishing) update the feed in place without blanking the page.
+  const feedLoadedRef = useRef(false)
+
   const loadPosts = async (comm = community) => {
-    setLoading(true)
+    if (!feedLoadedRef.current) setLoading(true)
     setError('')
     try {
       const res = await fetch(`/api/community?community=${encodeURIComponent(comm)}`, {
@@ -115,6 +119,7 @@ export default function StudentCommunityPage() {
     } catch {
       setError(isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.')
     } finally {
+      feedLoadedRef.current = true
       setLoading(false)
     }
   }
@@ -210,13 +215,85 @@ export default function StudentCommunityPage() {
     await loadPosts(community)
   }
 
-  const sharePost = async (post: PostItem) => {
-    await submitPostRequest({
-      community,
-      sharedPostId: post.id,
-      content: '',
-    }).catch(() => {})
-    await loadPosts(community)
+  // Share picker: the user chooses between sharing to the community or sending in a chat.
+  const [sharePickerId, setSharePickerId] = useState<string | null>(null)
+  const [shareMode, setShareMode] = useState<'choose' | 'chat'>('choose')
+  const [chatConvs, setChatConvs] = useState<Array<{ id: string; name: string; role?: string }>>([])
+  const [chatLoading, setChatLoading] = useState(false)
+  const [shareNotice, setShareNotice] = useState('')
+
+  const openSharePicker = (postId: string) => {
+    setShareNotice('')
+    setShareMode('choose')
+    setSharePickerId((prev) => (prev === postId ? null : postId))
+  }
+
+  const sharePostToCommunity = async (post: PostItem) => {
+    try {
+      await submitPostRequest({ community, sharedPostId: post.id, content: '' })
+      setSharePickerId(null)
+      await loadPosts(community)
+    } catch (err) {
+      setShareNotice(err instanceof Error ? err.message : isAr ? 'تعذر المشاركة.' : 'Share failed.')
+    }
+  }
+
+  const openChatShare = async () => {
+    setShareMode('chat')
+    setShareNotice('')
+    setChatLoading(true)
+    try {
+      const res = await fetch('/api/conversations', { credentials: 'include', cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      setChatConvs(Array.isArray(data.conversations) ? data.conversations : [])
+    } catch {
+      setChatConvs([])
+    } finally {
+      setChatLoading(false)
+    }
+  }
+
+  const sendPostToChat = async (conversationId: string, post: PostItem) => {
+    try {
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ conversationId, text: '', sharedPostId: post.id }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(json.error || (isAr ? 'تعذر إرسال المنشور.' : 'Failed to send the post.'))
+      }
+      setShareNotice(isAr ? 'تم إرسال المنشور في المحادثة.' : 'Post sent in the chat.')
+    } catch (err) {
+      setShareNotice(err instanceof Error ? err.message : isAr ? 'تعذر الإرسال.' : 'Send failed.')
+    }
+  }
+
+  // Comment editing (author only)
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const [commentEditDraft, setCommentEditDraft] = useState('')
+
+  const saveCommentEdit = async (commentId: string) => {
+    const text = commentEditDraft.trim()
+    if (!text) return
+    try {
+      const res = await fetch(`/api/community/comments/${commentId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ text }),
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(json.error || (isAr ? 'تعذر حفظ التعديل.' : 'Failed to save.'))
+      }
+      setEditingCommentId(null)
+      await loadPosts(community)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed')
+    }
   }
 
   const [editingPostId, setEditingPostId] = useState<string | null>(null)
@@ -253,6 +330,12 @@ export default function StudentCommunityPage() {
   }
 
   const deletePost = async (postId: string) => {
+    const confirmed = window.confirm(
+      isAr
+        ? 'هل أنت متأكد من حذف هذا المنشور؟ لا يمكن التراجع عن هذا الإجراء.'
+        : 'Delete this post? This action cannot be undone.'
+    )
+    if (!confirmed) return
     await fetch(`/api/community/${postId}`, {
       method: 'DELETE',
       credentials: 'include',
@@ -456,6 +539,8 @@ export default function StudentCommunityPage() {
                 const mediaSrc = communityFileSrc(post.mediaUrl)
                 const fileSrc = communityFileSrc(post.fileUrl)
                 const showComments = openComments[post.id] ?? post.comments.length <= 2
+                const sharedMediaSrc = communityFileSrc(post.sharedPost?.mediaUrl)
+                const sharedFileSrc = communityFileSrc(post.sharedPost?.fileUrl)
 
                 return (
                   <Card key={post.id} padding="lg" className="space-y-4">
@@ -571,9 +656,40 @@ export default function StudentCommunityPage() {
                     )}
 
                     {post.sharedPost && (
-                      <div className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-4 text-xs space-y-1.5">
+                      <div className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-4 text-xs space-y-2.5">
                         <p className="font-bold text-sanad-navy">{post.sharedPost.author}</p>
-                        <p className="text-text-body leading-relaxed">{post.sharedPost.content}</p>
+                        {post.sharedPost.content && (
+                          <p className="text-text-body leading-relaxed whitespace-pre-wrap">
+                            {isAr ? post.sharedPost.contentAr || post.sharedPost.content : post.sharedPost.content}
+                          </p>
+                        )}
+                        {sharedMediaSrc && post.sharedPost.mediaType === 'image' && (
+                          <div className="rounded-xl overflow-hidden bg-white border border-sanad-silver/60">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={sharedMediaSrc}
+                              alt={post.sharedPost.author}
+                              className="w-full max-h-[320px] object-contain mx-auto"
+                            />
+                          </div>
+                        )}
+                        {sharedMediaSrc && post.sharedPost.mediaType === 'video' && (
+                          <ProtectedVideo src={sharedMediaSrc} className="w-full rounded-xl max-h-[320px]" />
+                        )}
+                        {sharedFileSrc && post.sharedPost.mediaType === 'file' && (
+                          <a
+                            href={sharedFileSrc}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between rounded-xl bg-white border border-sanad-silver/60 px-3 py-2 font-bold text-sanad-navy hover:border-sanad-blue"
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <FileText size={14} className="text-sanad-blue shrink-0" />
+                              <span className="truncate">{post.sharedPost.fileName || (isAr ? 'ملف مرفق' : 'Attachment')}</span>
+                            </span>
+                            <ExternalLink size={13} className="text-sanad-blue shrink-0" />
+                          </a>
+                        )}
                       </div>
                     )}
 
@@ -608,13 +724,68 @@ export default function StudentCommunityPage() {
 
                       <button
                         type="button"
-                        onClick={() => sharePost(post)}
+                        onClick={() => openSharePicker(post.id)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-sanad-bg px-3 py-1.5 font-bold text-sanad-navy hover:bg-sanad-blue-soft transition-colors"
                       >
                         <Share2 size={14} />
                         <span>{isAr ? 'مشاركة' : 'Share'}</span>
                       </button>
                     </div>
+
+                    {sharePickerId === post.id && (
+                      <div className="rounded-2xl bg-sanad-bg border border-sanad-silver/70 p-3 space-y-3 text-xs">
+                        <p className="font-bold text-sanad-navy">
+                          {isAr ? 'أين تريد مشاركة هذا المنشور؟' : 'Where do you want to share this post?'}
+                        </p>
+                        {shareMode === 'choose' ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => sharePostToCommunity(post)}
+                              className="rounded-xl bg-white border border-sanad-silver px-3 py-2.5 font-bold text-sanad-navy hover:border-sanad-blue"
+                            >
+                              {isAr ? 'نشر في المجتمع' : 'Share to community'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={openChatShare}
+                              className="rounded-xl bg-white border border-sanad-silver px-3 py-2.5 font-bold text-sanad-navy hover:border-sanad-blue"
+                            >
+                              {isAr ? 'إرسال في المحادثة' : 'Send in chat'}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <button
+                              type="button"
+                              onClick={() => setShareMode('choose')}
+                              className="font-bold text-sanad-blue"
+                            >
+                              {isAr ? 'رجوع' : 'Back'}
+                            </button>
+                            {chatLoading ? (
+                              <p className="text-text-muted">{isAr ? 'جارٍ تحميل المحادثات...' : 'Loading chats...'}</p>
+                            ) : chatConvs.length === 0 ? (
+                              <p className="text-text-muted">{isAr ? 'لا توجد محادثات متاحة.' : 'No conversations yet.'}</p>
+                            ) : (
+                              <div className="max-h-56 overflow-y-auto space-y-1.5">
+                                {chatConvs.map((c) => (
+                                  <button
+                                    key={c.id}
+                                    type="button"
+                                    onClick={() => sendPostToChat(c.id, post)}
+                                    className="w-full text-start rounded-xl bg-white border border-sanad-silver/70 px-3 py-2 font-bold text-sanad-navy hover:border-sanad-blue"
+                                  >
+                                    {c.name}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {shareNotice && <p className="text-text-muted">{shareNotice}</p>}
+                      </div>
+                    )}
 
                     {/* Comments */}
                     {showComments && (
@@ -631,19 +802,61 @@ export default function StudentCommunityPage() {
                                   {isAr ? cm.timeAgoAr || cm.timeAgo : cm.timeAgo}
                                 </span>
                                 {cm.authorId === user?.id && (
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteComment(cm.id)}
-                                    className="text-text-muted hover:text-rose-600"
-                                  >
-                                    <Trash2 size={12} />
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingCommentId(cm.id)
+                                        setCommentEditDraft(cm.text || '')
+                                      }}
+                                      aria-label={isAr ? 'تعديل التعليق' : 'Edit comment'}
+                                      className="text-text-muted hover:text-sanad-blue"
+                                    >
+                                      <Pencil size={12} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => deleteComment(cm.id)}
+                                      aria-label={isAr ? 'حذف التعليق' : 'Delete comment'}
+                                      className="text-text-muted hover:text-rose-600"
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  </>
                                 )}
                               </div>
                             </div>
-                            <p className="text-text-body leading-relaxed">
-                              {isAr ? cm.textAr || cm.text : cm.text}
-                            </p>
+                            {editingCommentId === cm.id ? (
+                              <div className="space-y-2">
+                                <textarea
+                                  value={commentEditDraft}
+                                  onChange={(e) => setCommentEditDraft(e.target.value)}
+                                  rows={2}
+                                  className="w-full rounded-xl border border-sanad-silver p-2.5 text-xs text-sanad-navy focus:outline-none focus:ring-2 focus:ring-sanad-blue/30"
+                                />
+                                <div className="flex items-center gap-2 justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingCommentId(null)}
+                                    className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-sanad-navy bg-white border border-sanad-silver"
+                                  >
+                                    {isAr ? 'إلغاء' : 'Cancel'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={!commentEditDraft.trim()}
+                                    onClick={() => saveCommentEdit(cm.id)}
+                                    className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-white bg-sanad-blue disabled:opacity-50"
+                                  >
+                                    {isAr ? 'حفظ' : 'Save'}
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="text-text-body leading-relaxed">
+                                {isAr ? cm.textAr || cm.text : cm.text}
+                              </p>
+                            )}
                             <div className="flex items-center gap-1 pt-0.5">
                               {COMMENT_REACTIONS.map((emoji) => {
                                 const count = (cm.reactions || []).filter((r) => r.type === emoji).length

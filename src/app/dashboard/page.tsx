@@ -2,13 +2,8 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  Briefcase,
   BookOpen,
-  RefreshCw,
-  Users,
-  Award,
   Bell,
-  MessageSquare,
   ArrowLeft,
   ArrowRight,
   Sparkles,
@@ -21,7 +16,6 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Avatar } from '@/components/ui/Avatar'
 import { LoadingState, EmptyState } from '@/components/ui/StateDisplay'
-import { ElectiveChoice } from '@/components/student/ElectiveChoice'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
@@ -138,15 +132,6 @@ export default function StudentDashboardPage() {
 
   const displayName = user?.fullName || user?.name || (isAr ? 'الطالب' : 'Student')
 
-  const quickLinks = [
-    { href: '/practical', icon: Briefcase, label: isAr ? 'المشروعات العملية' : 'Practical Projects' },
-    { href: '/courses', icon: BookOpen, label: isAr ? 'مقرراتي الدراسية' : 'My Courses' },
-    { href: '/evaluations', icon: Award, label: isAr ? 'التقييمات' : 'Evaluations' },
-    { href: '/learning', icon: RefreshCw, label: isAr ? 'تبادل المهارات' : 'Skill Exchange' },
-    { href: '/peers', icon: Users, label: isAr ? 'التعاون الطلابي' : 'Student Collaboration' },
-    { href: '/community', icon: MessageSquare, label: isAr ? 'المجتمع الطلابي' : 'Student Community' },
-  ]
-
   return (
     <AppLayout>
       <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
@@ -183,7 +168,7 @@ export default function StudentDashboardPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
                   { label: isAr ? 'المقررات المسجلة' : 'Courses', value: enrolledCourses.length },
-                  { label: isAr ? 'المشروعات المتاحة' : 'Projects', value: projects.length },
+                  { label: isAr ? 'العملي المتاح' : 'Practical', value: projects.length },
                   { label: isAr ? 'فرق العمل' : 'My Teams', value: myTeams.length },
                   { label: isAr ? 'نقاط المهارات' : 'Skill Points', value: points },
                 ].map((stat) => (
@@ -201,36 +186,10 @@ export default function StudentDashboardPage() {
             </div>
           </Card>
 
-          {/* Quick Navigation Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {quickLinks.map((item) => {
-              const Icon = item.icon
-              return (
-                <Link key={item.href} href={item.href}>
-                  <Card
-                    hover
-                    padding="sm"
-                    className="h-full flex flex-col items-center justify-center text-center gap-2.5 py-5"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center">
-                      <Icon size={20} />
-                    </div>
-                    <span className="font-kufi text-xs sm:text-sm font-bold text-sanad-navy">
-                      {item.label}
-                    </span>
-                  </Card>
-                </Link>
-              )
-            })}
-          </div>
-
           {loading ? (
             <LoadingState label={isAr ? 'جارٍ تجهيز مساحتك...' : 'Loading your workspace...'} />
           ) : (
             <>
-              {/* Eligible Elective Choice Banner */}
-              <ElectiveChoice compact />
-
               {/* Enrolled Courses + Recent Relevant Projects */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Enrolled Courses Column */}
@@ -239,13 +198,6 @@ export default function StudentDashboardPage() {
                     <h2 className="font-kufi text-lg font-bold text-sanad-navy">
                       {isAr ? 'مقرراتك المسجلة' : 'Your Enrolled Courses'}
                     </h2>
-                    <Link
-                      href="/courses"
-                      className="text-xs font-bold text-sanad-blue hover:text-sanad-navy inline-flex items-center gap-1"
-                    >
-                      <span>{isAr ? 'عرض الكل' : 'View all'}</span>
-                      <ArrowIcon size={14} />
-                    </Link>
                   </div>
 
                   {enrolledCourses.length === 0 ? (
@@ -260,7 +212,7 @@ export default function StudentDashboardPage() {
                     />
                   ) : (
                     <div className="space-y-3">
-                      {enrolledCourses.slice(0, 4).map((course) => (
+                      {enrolledCourses.map((course) => (
                         <Card key={course.id} hover padding="sm">
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
@@ -299,13 +251,13 @@ export default function StudentDashboardPage() {
                 <div className="lg:col-span-7 space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="font-kufi text-lg font-bold text-sanad-navy">
-                      {isAr ? 'المشروعات العملية المتاحة' : 'Relevant Practical Projects'}
+                      {isAr ? 'العملي المتاح' : 'Relevant Practical Work'}
                     </h2>
                     <Link
                       href="/practical"
                       className="text-xs font-bold text-sanad-blue hover:text-sanad-navy inline-flex items-center gap-1"
                     >
-                      <span>{isAr ? 'استكشف المشروعات' : 'Browse projects'}</span>
+                      <span>{isAr ? 'استكشف العملي' : 'Browse practical work'}</span>
                       <ArrowIcon size={14} />
                     </Link>
                   </div>

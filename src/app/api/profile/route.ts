@@ -250,8 +250,16 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: true, skill: trimmedSkill });
     }
 
+    // A full profile save (name, skills, bio, links...) may also carry resumeUrl.
+    // Only treat the request as a CV-only update when no other profile field is present,
+    // otherwise the early return would silently drop name/skills/bio changes.
+    const isGeneralProfileUpdate = [
+      'name', 'fullName', 'specialty', 'bio', 'skills', 'socialLinks',
+      'languages', 'toolSkills', 'extraSkills', 'address', 'age', 'avatar', 'avatarType',
+    ].some((key) => body[key] !== undefined);
+
     // Sub-action: Upload / Update CV
-    if (action === 'update_cv' || body.resumeUrl !== undefined) {
+    if (action === 'update_cv' || (body.resumeUrl !== undefined && !isGeneralProfileUpdate)) {
       const rawCvUrl = body.resumeUrl !== undefined ? body.resumeUrl : body.cvUrl;
       const safeResumeUrl = sanitizeSafeUrl(rawCvUrl);
       if (rawCvUrl !== undefined && rawCvUrl !== null && rawCvUrl !== '' && !safeResumeUrl) {
@@ -343,10 +351,21 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
+    let generalResumeUrl: string | null | undefined = undefined;
+    if (body.resumeUrl !== undefined) {
+      const rawResume = body.resumeUrl;
+      const safeResume = sanitizeSafeUrl(rawResume);
+      if (rawResume !== undefined && rawResume !== null && rawResume !== '' && !safeResume) {
+        return NextResponse.json({ error: 'رابط السيرة الذاتية غير صالح أو يحتوي على بروتوكول غير آمن' }, { status: 400 });
+      }
+      generalResumeUrl = safeResume || null;
+    }
+
     // Standard profile fields update (protected academic fields intentionally excluded for students)
     const updatedUser = await prisma.user.update({
       where: { id: authUser.id },
       data: {
+        resumeUrl: generalResumeUrl,
         avatar: validatedAvatar,
         avatarType: avatarTypeValue,
         name: typeof body.name === 'string' ? body.name.trim().slice(0, 120) : undefined,

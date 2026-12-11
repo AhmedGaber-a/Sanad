@@ -33,7 +33,7 @@ export default function AboutPage() {
     ? [
         {
           icon: Briefcase,
-          title: 'المشروعات العملية',
+          title: 'العملي',
           desc: 'تحويل موضوعات المقررات الدراسية إلى مشروعات وتحديات تطبيقية مستمدة من الواقع المهني داخل مساحات عمل متكاملة.',
           accent: 'bg-sanad-blue-soft text-sanad-blue',
         },

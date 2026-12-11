@@ -95,7 +95,7 @@ export function HeroSection() {
               <Link href="/practical">
                 <Button variant="accent" size="lg" className="rounded-xl shadow-lg shadow-orange-500/20">
                   <Layers size={18} />
-                  <span>{isAr ? 'استكشف المشروعات' : 'Explore Projects'}</span>
+                  <span>{isAr ? 'استكشف العملي' : 'Explore Practical'}</span>
                   <ArrowLeft size={16} className="ltr:rotate-180" />
                 </Button>
               </Link>

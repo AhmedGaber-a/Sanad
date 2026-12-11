@@ -14,7 +14,6 @@ import {
   User,
   LayoutDashboard,
   Award,
-  Home,
 } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
@@ -253,13 +252,6 @@ export function Navbar() {
                             </Link>
                           )}
                           <Link
-                            href="/dashboard"
-                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-body hover:bg-sanad-bg hover:text-sanad-blue rounded-xl transition-colors font-medium"
-                          >
-                            <LayoutDashboard size={15} />
-                            {isAr ? 'لوحة الطالب' : 'Student Dashboard'}
-                          </Link>
-                          <Link
                             href="/evaluations"
                             className="flex items-center gap-2 px-3 py-2 text-sm text-text-body hover:bg-sanad-bg hover:text-sanad-blue rounded-xl transition-colors font-medium"
                           >
@@ -272,13 +264,6 @@ export function Navbar() {
                           >
                             <User size={15} />
                             {t('nav.myProfile')}
-                          </Link>
-                          <Link
-                            href="/"
-                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-body hover:bg-sanad-bg hover:text-sanad-blue rounded-xl transition-colors font-medium"
-                          >
-                            <Home size={15} />
-                            {isAr ? 'الصفحة الرئيسية' : 'Public Home'}
                           </Link>
                           <div className="my-1 border-t border-sanad-silver/60" />
                           <button

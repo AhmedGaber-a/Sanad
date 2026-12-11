@@ -15,7 +15,7 @@ export function FeaturesSection() {
   const CARDS = [
     {
       num: '01',
-      title: isAr ? 'المشروعات العملية' : 'Practical Projects',
+      title: isAr ? 'العملي' : 'Practical',
       description: isAr
         ? 'طبّق ما تتعلمه من خلال مشروعات وحالات عملية مرتبطة بمقرراتك الدراسية.'
         : 'Apply what you learn through practical projects and real cases linked to your academic courses.',

@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/Input'
 import { Tabs } from '@/components/ui/Tabs'
 import { LoadingState, EmptyState } from '@/components/ui/StateDisplay'
 import { AvailabilityCard } from '@/components/profile/AvailabilityCard'
+import { SkillExchangeVisual } from '@/components/visuals/SkillExchangeVisual'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
@@ -219,29 +220,33 @@ export default function SkillExchangePage() {
     <AppLayout>
       <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Header */}
-          <Card variant="navy" padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          {/* Calm Editorial Header */}
+          <Card variant="softBeige" padding="lg">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
               <div>
                 <Badge variant="orange" className="mb-3">
                   <RefreshCw size={13} />
-                  <span>{isAr ? 'منظومة التبادل المعرفي' : 'Peer Skill Exchange'}</span>
+                  <span>{isAr ? 'منظومة التبادل المعرفي بين الطلاب' : 'Peer-to-Peer Skill Exchange'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                   {isAr ? 'تبادل المهارات بين الطلاب' : 'Student Skill Exchange'}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl">
+                <p className="text-xs sm:text-sm text-text-body mt-1.5 max-w-2xl">
                   {isAr
                     ? 'شارك المهارات التي تتقنها مع زملائك وتعلم مهارات جديدة في جلسات منظمة حسب أوقات تفرغكم.'
                     : 'Share your strengths with peers and pick up new skills in structured peer sessions.'}
                 </p>
               </div>
-              <Link href="/peers">
-                <Button variant="secondary" size="sm">
-                  {isAr ? 'تصفح دليل الطلاب' : 'Browse Peers Directory'}
-                </Button>
-              </Link>
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="hidden md:block">
+                  <SkillExchangeVisual tone="beige" size="sm" />
+                </div>
+                <Link href="/peers">
+                  <Button variant="ghost" size="sm">
+                    {isAr ? 'تصفح دليل الطلاب' : 'Browse Peers Directory'}
+                  </Button>
+                </Link>
+              </div>
             </div>
           </Card>
 

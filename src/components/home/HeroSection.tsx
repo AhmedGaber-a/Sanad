@@ -3,93 +3,44 @@
 import React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import dynamic from 'next/dynamic'
 import {
   ArrowLeft,
-  Compass,
-  Layers,
-  Sparkles,
-  LayoutDashboard,
-  ShieldCheck,
-  Users,
+  ArrowRight,
+  BookOpen,
   Briefcase,
+  LayoutDashboard,
+  Users,
+  Building2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SanadLogo } from '@/components/brand/SanadLogo'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
-const SanadEcosystem3D = dynamic(() => import('./SanadEcosystem3D'), {
-  ssr: false,
-  loading: () => (
-    <div className="rounded-3xl p-2.5 bg-white/10 border border-white/20 shadow-2xl">
-      <div className="h-[430px] rounded-2xl bg-[#0B162C]/80 flex flex-col items-center justify-center gap-3 text-slate-300">
-        <div className="w-14 h-14 rounded-2xl bg-white/10 animate-pulse" />
-        <span className="text-xs font-medium">جاري تهيئة العرض ثلاثي الأبعاد...</span>
-      </div>
-    </div>
-  ),
-})
-
+/**
+ * Calm editorial two-column hero with clean typography, soft tones,
+ * and tasteful institutional photography of Future Academy (zero 3D).
+ */
 export function HeroSection() {
   const { isAuthenticated, user } = useAuth()
   const { lang } = useLanguage()
   const isAr = lang === 'ar'
-
-  const proofItems = [
-    {
-      icon: Briefcase,
-      label: isAr ? 'مشروعات مرتبطة بالمقررات' : 'Course-Linked Practice',
-    },
-    {
-      icon: Users,
-      label: isAr ? 'فرق طلابية متعددة الأقسام' : 'Cross-Dept Peer Teams',
-    },
-    {
-      icon: ShieldCheck,
-      label: isAr ? 'تقييم مهني مستقل عن الأكاديمي' : 'Separate Professional Track',
-    },
-  ]
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
   return (
-    <section className="relative overflow-hidden bg-sanad-navy text-white">
-      {/* Background: Official Campus Building Photograph with architectural navy scrim */}
-      <div className="absolute inset-0">
-        <Image
-          src="/assets/sanad-campus.jpg"
-          alt={
-            isAr
-              ? 'مبنى المعهد والكلية الرسمي — منصة سند'
-              : 'Official College Building — Sanad Platform'
-          }
-          fill
-          priority
-          className="object-cover object-center opacity-25 scale-[1.02]"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-l from-sanad-navy via-sanad-navy/95 to-sanad-blue/80" />
-        <div className="absolute inset-0 bg-gradient-to-t from-sanad-navy via-transparent to-sanad-navy/60" />
-        <div className="absolute inset-0 sanad-geo-grid-dark opacity-60 pointer-events-none" />
-      </div>
-
-      {/* Subtle ambient geometric glows */}
+    <section className="relative bg-sanad-bg border-b border-sanad-silver overflow-hidden">
+      {/* Subtle minimalist editorial background tint */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -start-24 w-96 h-96 rounded-full bg-sanad-blue/40 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 end-10 w-80 h-80 rounded-full bg-sanad-orange/20 blur-3xl"
+        className="pointer-events-none absolute inset-y-0 end-0 w-full lg:w-[46%] bg-sanad-blue-soft/60"
       />
 
-      <div className="section-container relative z-10 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
+      <div className="section-container relative z-10 py-12 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Primary Editorial Content Column */}
+          {/* Editorial Text Column */}
           <div className="lg:col-span-6 space-y-6 animate-fade-up">
-            <div className="flex flex-wrap items-center gap-3">
-              <SanadLogo variant="dark" size="sm" priority />
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-slate-100">
-                <Sparkles size={13} className="text-sanad-orange" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-sanad-silver px-3.5 py-1.5 text-xs font-semibold text-sanad-navy shadow-sanad">
+              <Building2 size={14} className="text-sanad-orange shrink-0" />
+              <span>
                 {isAr
                   ? 'معهد المستقبل العالي للدراسات التكنولوجيا المتخصصة'
                   : 'Future Higher Institute for Specialized Tech Studies'}
@@ -97,94 +48,153 @@ export function HeroSection() {
             </div>
 
             {isAuthenticated && user && (
-              <p className="inline-flex items-center gap-2 rounded-xl bg-sanad-orange/15 border border-sanad-orange/30 px-3.5 py-1.5 text-xs font-bold text-orange-200">
-                {isAr
-                  ? `أهلاً بعودتك، ${user.fullName || user.name}`
-                  : `Welcome back, ${user.fullName || user.name}`}
-              </p>
+              <div>
+                <p className="inline-flex items-center gap-2 rounded-xl bg-sanad-orange-soft border border-sanad-orange/30 px-3.5 py-1.5 text-xs font-semibold text-[#9B4C1D]">
+                  {isAr
+                    ? `أهلاً بعودتك، ${user.fullName || user.name}`
+                    : `Welcome back, ${user.fullName || user.name}`}
+                </p>
+              </div>
             )}
 
-            <h1 className="font-kufi text-3xl sm:text-4xl lg:text-[2.85rem] xl:text-[3.15rem] font-extrabold text-white leading-[1.38] text-balance">
+            <h1 className="font-kufi text-[1.95rem] leading-[1.7] sm:text-[2.25rem] sm:leading-[1.68] lg:text-[2.5rem] lg:leading-[1.65] font-bold text-sanad-navy">
               {isAr ? (
                 <>
-                  سند... من المعرفة الأكاديمية إلى{' '}
-                  <span className="text-sanad-orange">الخبرة العملية</span>
+                  من المعرفة إلى{' '}
+                  <span className="text-sanad-orange">التطبيق،</span>{' '}
+                  ومن الدراسة إلى المستقبل.
                 </>
               ) : (
                 <>
-                  Sanad... From Academic Knowledge to{' '}
-                  <span className="text-sanad-orange">Practical Experience</span>
+                  From Knowledge to{' '}
+                  <span className="text-sanad-orange">Practice,</span>{' '}
+                  and From Study to the Future.
                 </>
               )}
             </h1>
 
-            <p className="text-slate-200 text-base sm:text-lg leading-[1.9] max-w-2xl">
+            <p className="text-text-body text-base sm:text-lg leading-[1.9] max-w-xl">
               {isAr
-                ? 'منصة تربط التعليم الأكاديمي بالتطبيق العملي، وتمنحك فرصة تنفيذ مشروعات واقعية، وتبادل المهارات، والتعاون مع زملائك لبناء مستقبل مهني أقوى.'
-                : 'A platform bridging academic study with hands-on practice, empowering you to build real-world projects, exchange skills, and collaborate with peers toward a stronger career.'}
+                ? 'سند تربط ما يتعلمه الطلاب داخل الجامعة بتجارب عملية حقيقية، وتمنحهم مساحة للتطبيق والتعاون وبناء المهارات.'
+                : 'Sanad connects what students learn at university with authentic practical experiences, providing dedicated room to apply, collaborate, and build career-ready skills.'}
             </p>
 
-            {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            {/* Primary & Secondary CTAs connected to existing routes */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link href="/practical">
-                <Button variant="accent" size="lg" className="rounded-xl shadow-lg shadow-orange-500/20">
-                  <Layers size={18} />
-                  <span>{isAr ? 'استكشف العملي' : 'Explore Practical'}</span>
-                  <ArrowLeft size={16} className="ltr:rotate-180" />
+                <Button variant="accent" size="lg">
+                  <span>{isAr ? 'استكشف المشاريع العملية' : 'Explore Practical Projects'}</span>
+                  <ArrowIcon size={17} />
                 </Button>
               </Link>
 
               {isAuthenticated ? (
                 <Link href="/dashboard">
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    className="rounded-xl bg-white/10 text-white border-white/25 hover:bg-white hover:text-sanad-navy backdrop-blur-md"
-                  >
-                    <LayoutDashboard size={18} />
+                  <Button variant="ghost" size="lg">
+                    <LayoutDashboard size={17} className="text-sanad-navy" />
                     <span>{isAr ? 'لوحة الطالب' : 'Student Dashboard'}</span>
                   </Button>
                 </Link>
               ) : (
-                <Link href="/community">
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    className="rounded-xl bg-white/10 text-white border-white/25 hover:bg-white hover:text-sanad-navy backdrop-blur-md"
+                <>
+                  <Link href="/onboarding/register">
+                    <Button variant="ghost" size="lg">
+                      <Users size={17} className="text-sanad-navy" />
+                      <span>{isAr ? 'انضم إلى سند' : 'Join Sanad'}</span>
+                    </Button>
+                  </Link>
+                  <Link
+                    href="/auth/login"
+                    className="text-sm font-semibold text-sanad-navy hover:text-sanad-blue px-2.5 py-2 transition-colors"
                   >
-                    <Compass size={18} />
-                    <span>{isAr ? 'اكتشف مجتمع سند' : 'Discover Sanad Community'}</span>
-                  </Button>
-                </Link>
+                    {isAr ? 'تسجيل الدخول' : 'Sign In'}
+                  </Link>
+                </>
               )}
             </div>
 
-            {/* Institutional Trust Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-white/10">
-              {proofItems.map((item) => {
+            {/* Quiet structural clarity strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-sanad-silver">
+              {[
+                {
+                  icon: BookOpen,
+                  label: isAr ? 'مربوطة بالمقررات الدراسية' : 'Course-Aligned Cases',
+                },
+                {
+                  icon: Briefcase,
+                  label: isAr ? 'تطبيق فردي وجماعي' : 'Solo & Team Execution',
+                },
+                {
+                  icon: Users,
+                  label: isAr ? 'تبادل مهارات بين الطلاب' : 'Peer Skill Exchange',
+                },
+              ].map((item) => {
                 const Icon = item.icon
                 return (
                   <div
                     key={item.label}
-                    className="flex items-center gap-2.5 rounded-2xl bg-white/5 border border-white/10 px-3 py-2.5 text-xs text-slate-200"
+                    className="flex items-center gap-2.5 text-xs font-semibold text-text-body"
                   >
-                    <Icon size={15} className="text-sanad-orange shrink-0" />
-                    <span className="leading-snug">{item.label}</span>
+                    <span className="w-7 h-7 rounded-lg bg-white border border-sanad-silver flex items-center justify-center text-sanad-navy shrink-0">
+                      <Icon size={14} />
+                    </span>
+                    <span>{item.label}</span>
                   </div>
                 )
               })}
             </div>
           </div>
 
-          {/* Interactive 3D Ecosystem Stage */}
+          {/* Editorial Institutional Photography Composition (No 3D) */}
           <div className="lg:col-span-6">
-            <SanadEcosystem3D />
+            <div className="relative rounded-2xl bg-white border border-sanad-silver p-3 shadow-sanad-lg">
+              <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-sanad-blue-soft">
+                <Image
+                  src="/assets/sanad-campus.jpg"
+                  alt={
+                    isAr
+                      ? 'مبنى معهد المستقبل العالي للدراسات التكنولوجيا المتخصصة'
+                      : 'Future Higher Institute Campus'
+                  }
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  className="object-cover object-center"
+                />
+                {/* Soft editorial overlay along bottom edge only */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#23364D]/65 via-[#23364D]/20 to-transparent" />
+                <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2 text-white">
+                  <span className="text-xs font-semibold bg-[#23364D]/80 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-white/15">
+                    {isAr
+                      ? 'جسر بين الدراسة الأكاديمية والواقع العملي'
+                      : 'Bridging Study & Real-World Practice'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Clean bottom 2D editorial summary row inside photo frame */}
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-sanad-blue-soft/80 border border-sanad-silver px-3.5 py-2.5">
+                  <p className="text-[11px] font-semibold text-text-muted">
+                    {isAr ? 'التعلم الأكاديمي' : 'Academic Study'}
+                  </p>
+                  <p className="text-xs font-bold text-sanad-navy mt-0.5">
+                    {isAr ? 'مقررات ومعارف تأسيسية' : 'Enrolled Courses & Theory'}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-sanad-beige border border-[#EAE2D8] px-3.5 py-2.5">
+                  <p className="text-[11px] font-semibold text-[#A95724]">
+                    {isAr ? 'التجربة التطبيقية' : 'Practical Experience'}
+                  </p>
+                  <p className="text-xs font-bold text-sanad-navy mt-0.5">
+                    {isAr ? 'حالات عملية ومهارات مشتركة' : 'Business Cases & Peer Skills'}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Smooth transition into Soft Background #F4F7FC */}
-      <div className="h-6 bg-gradient-to-b from-transparent to-sanad-bg relative z-10" />
     </section>
   )
 }

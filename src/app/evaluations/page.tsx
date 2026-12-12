@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { LoadingState, EmptyState } from '@/components/ui/StateDisplay'
 import { DualEvaluationDisplay } from '@/components/project/DualEvaluationDisplay'
+import { EvaluationVisual } from '@/components/visuals/EvaluationVisual'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import { cn } from '@/lib/utils/cn'
@@ -78,31 +79,35 @@ export default function EvaluationsPage() {
     <AppLayout>
       <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Header */}
-          <Card variant="navy" padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Calm Editorial Header */}
+          <Card variant="softBlue" padding="lg">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <Badge variant="orange" className="mb-3">
                   <ShieldCheck size={13} />
                   <span>{isAr ? 'مساران مستقلان للتقييم' : 'Two Independent Evaluation Tracks'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                   {isAr ? 'التقييمات الأكاديمية والمهنية' : 'Academic & Professional Evaluations'}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl">
+                <p className="text-xs sm:text-sm text-text-body mt-1.5 max-w-2xl">
                   {isAr
                     ? 'استعرض تقييم عضو هيئة التدريس الأكاديمي (/20) لكل مشروع بشكل مستقل عن التقييم المهني التطبيقي.'
                     : 'Review instructor academic grading (/20) independently alongside practical industry assessments.'}
                 </p>
               </div>
-              <Link href="/practical">
-                <Button variant="secondary" size="sm">
-                  <Briefcase size={15} />
-                  <span>{isAr ? 'الانتقال للمشروعات' : 'Go to Projects'}</span>
-                  <ArrowIcon size={15} />
-                </Button>
-              </Link>
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="hidden md:block">
+                  <EvaluationVisual tone="light" size="sm" />
+                </div>
+                <Link href="/practical">
+                  <Button variant="ghost" size="sm">
+                    <Briefcase size={15} />
+                    <span>{isAr ? 'الانتقال للمشروعات' : 'Go to Projects'}</span>
+                    <ArrowIcon size={15} />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </Card>
 

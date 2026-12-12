@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/Input'
 import { Tabs } from '@/components/ui/Tabs'
 import { Modal } from '@/components/ui/Modal'
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/StateDisplay'
+import { PracticalProjectVisual } from '@/components/visuals/PracticalProjectVisual'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import { cn } from '@/lib/utils/cn'
@@ -198,19 +199,18 @@ function PracticalProjectsContent() {
   return (
     <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* Hero Header */}
-        <Card variant="navy" padding="lg" className="relative overflow-hidden">
-          <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        {/* Calm Editorial Header */}
+        <Card variant="outlined" padding="lg">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
               <Badge variant="orange" className="mb-3">
                 <Briefcase size={13} />
                 <span>{isAr ? 'المشروعات والتحديات العملية' : 'Practical Projects Hub'}</span>
               </Badge>
-              <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+              <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                 {isAr ? 'المشروعات العملية المرتبطة بمقرراتك' : 'Course-Aligned Practical Projects'}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-text-body mt-2 leading-relaxed">
                 {isAr
                   ? 'اختر مشروعًا فرديًا أو جماعيًا مرتبطًا بمقرراتك المسجلة، كوّن فريقك أو انضم لزملائك، وابدأ التنفيذ التطبيقي.'
                   : 'Explore course-linked individual and team projects, collaborate in dedicated workspaces, and submit real deliverables.'}
@@ -218,19 +218,22 @@ function PracticalProjectsContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
-                <p className="font-kufi text-xl font-extrabold text-white tabular-nums">
+              <div className="hidden lg:block">
+                <PracticalProjectVisual tone="blue" size="sm" />
+              </div>
+              <div className="rounded-xl bg-sanad-bg border border-sanad-silver px-4 py-2.5 text-center">
+                <p className="font-kufi text-xl font-extrabold text-sanad-navy tabular-nums">
                   {projects.length}
                 </p>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[11px] text-text-muted">
                   {isAr ? 'مشروع متاح لك' : 'Available Projects'}
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
-                <p className="font-kufi text-xl font-extrabold text-white tabular-nums">
+              <div className="rounded-xl bg-sanad-bg border border-sanad-silver px-4 py-2.5 text-center">
+                <p className="font-kufi text-xl font-extrabold text-sanad-navy tabular-nums">
                   {enrolledOfferingsCount}
                 </p>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[11px] text-text-muted">
                   {isAr ? 'مقررات مرتبطة' : 'Course Offerings'}
                 </p>
               </div>

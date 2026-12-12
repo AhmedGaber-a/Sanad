@@ -99,38 +99,43 @@ export default function AboutPage() {
 
   return (
     <AppLayout>
-      {/* Hero Banner with Campus Photo */}
-      <section className="relative bg-sanad-navy text-white overflow-hidden">
-        <div className="absolute inset-0">
-          <Image
-            src="/assets/sanad-campus.jpg"
-            alt={isAr ? 'مبنى الأكاديمية' : 'Academic Campus Building'}
-            fill
-            className="object-cover object-center opacity-25"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-sanad-navy/90 via-sanad-navy/85 to-sanad-navy" />
-        </div>
-
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10">
-            <div className="max-w-3xl">
-              <Badge variant="orange" className="mb-5">
+      {/* Calm Editorial Hero with Institutional Campus Photo */}
+      <section className="bg-sanad-blue-soft border-b border-sanad-silver">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7">
+              <Badge variant="orange" className="mb-4">
                 {isAr ? 'عن منصة سند' : 'About Sanad'}
               </Badge>
-              <h1 className="font-kufi text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.4] mb-5">
+              <h1 className="font-kufi text-[1.8rem] leading-[1.65] sm:text-[2.2rem] sm:leading-[1.62] font-bold text-sanad-navy mb-4">
                 {isAr
                   ? 'نربط المعرفة الأكاديمية بالتطبيق العملي الواقعي'
                   : 'Bridging Academic Learning with Real-World Application'}
               </h1>
-              <p className="text-base sm:text-lg text-slate-200 leading-[1.9] max-w-2xl">
+              <p className="text-base text-text-body leading-[1.9] max-w-2xl">
                 {isAr
                   ? 'سند (Sanad) منصة تعليمية تطبيقية صُممت لتمكين طلاب الجامعات والمعاهد من تحويل ما يدرسونه داخل القاعات الدراسية إلى مشروعات عملية وتعاون مثمر وتبادل حقيقي للمهارات تحت إشراف أكاديمي منضبط.'
                   : 'Sanad is an Arabic-first practical learning platform built to empower university students to turn classroom theory into applied projects, collaborative teamwork, and peer skill exchange under academic guidance.'}
               </p>
             </div>
-            <div className="shrink-0">
-              <SanadLogo variant="dark" size="xl" priority />
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl bg-white border border-sanad-silver p-3 shadow-sanad space-y-3">
+                <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden">
+                  <Image
+                    src="/assets/sanad-campus.jpg"
+                    alt={isAr ? 'مبنى معهد المستقبل العالي' : 'Academic Campus Building'}
+                    fill
+                    className="object-cover object-center"
+                    priority
+                  />
+                </div>
+                <div className="flex items-center justify-between px-1">
+                  <SanadLogo variant="light" size="sm" priority />
+                  <span className="text-xs font-semibold text-text-muted">
+                    {isAr ? 'معهد المستقبل العالي' : 'Future Institute'}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -196,18 +201,17 @@ export default function AboutPage() {
           </div>
 
           {/* Product Scope & Integrity */}
-          <Card variant="navy" padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <Card variant="softBeige" padding="lg">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-sanad-orange mb-4">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white border border-sanad-silver px-3.5 py-1.5 text-xs font-semibold text-[#A95724] mb-4">
                   <BookOpen size={15} />
                   <span>{isAr ? 'حدود المنصة ووضوح الدور' : 'Platform Scope & Clarity'}</span>
                 </div>
-                <h2 className="font-kufi text-2xl sm:text-3xl font-extrabold leading-[1.4] mb-3">
+                <h2 className="font-kufi text-[1.5rem] leading-[1.6] sm:text-[1.8rem] sm:leading-[1.58] font-bold text-sanad-navy mb-3">
                   {isAr ? 'بيئة تطبيقية واضحة، بعيدة عن تعقيد النظم الإدارية' : 'Focused on Applied Learning — Not Administrative Clutter'}
                 </h2>
-                <p className="text-sm text-slate-300 leading-[1.85]">
+                <p className="text-sm text-text-body leading-[1.85]">
                   {isAr
                     ? 'نركز في سند على التجربة العملية للطالب والتوجيه الأكاديمي لعضو هيئة التدريس دون الخلط مع الأنظمة الجامعية الإدارية.'
                     : 'Sanad concentrates purely on practical execution, student growth, and academic guidance without turning into an SIS.'}
@@ -217,10 +221,10 @@ export default function AboutPage() {
                 {boundaries.map((line) => (
                   <div
                     key={line}
-                    className="flex items-start gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3.5"
+                    className="flex items-start gap-3 rounded-xl bg-white border border-[#EAE2D8] px-4 py-3.5"
                   >
                     <CheckCircle2 size={18} className="text-sanad-orange shrink-0 mt-0.5" />
-                    <p className="text-sm text-slate-100 leading-relaxed">{line}</p>
+                    <p className="text-sm text-text-primary leading-relaxed">{line}</p>
                   </div>
                 ))}
               </div>

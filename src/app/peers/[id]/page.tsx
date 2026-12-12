@@ -132,9 +132,8 @@ export default function PeerProfilePage() {
             <ErrorState description={error || 'Not found'} onRetry={load} />
           ) : (
             <>
-              <Card variant="navy" padding="lg" className="relative overflow-hidden">
-                <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <Card variant="outlined" padding="lg">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="flex items-start sm:items-center gap-4">
                     <Avatar
                       src={peer.avatar || undefined}
@@ -143,8 +142,8 @@ export default function PeerProfilePage() {
                       size="lg"
                     />
                     <div>
-                      <h1 className="font-kufi text-2xl font-extrabold text-white">{peerName}</h1>
-                      <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                      <h1 className="font-kufi text-2xl font-extrabold text-sanad-navy">{peerName}</h1>
+                      <p className="text-xs sm:text-sm text-text-body mt-1">
                         {peer.college}
                         {peer.specialty && peer.specialty !== peer.college ? ` • ${peer.specialty}` : ''}
                       </p>

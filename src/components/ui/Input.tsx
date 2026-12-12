@@ -29,17 +29,17 @@ export function Input({
       )}
       <div className="relative">
         {leftIcon && (
-          <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+          <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-muted">
             {leftIcon}
           </span>
         )}
         <input
           id={inputId}
           className={cn(
-            'w-full rounded-xl border border-sanad-silver bg-white px-4 py-3 text-sm text-sanad-navy placeholder:text-slate-400 transition-colors',
-            'focus:outline-none focus:ring-2 focus:ring-sanad-blue focus:border-sanad-blue',
-            'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50',
-            error && 'border-red-400 focus:ring-red-400 focus:border-red-400',
+            'w-full rounded-xl border border-sanad-silver bg-white px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted transition-colors',
+            'focus:outline-none focus:ring-2 focus:ring-sanad-navy/25 focus:border-sanad-navy',
+            'disabled:opacity-55 disabled:cursor-not-allowed disabled:bg-sanad-bg',
+            error && 'border-sanad-error focus:ring-sanad-error/30 focus:border-sanad-error',
             leftIcon && 'ps-10',
             rightIcon && 'pe-10',
             className
@@ -47,13 +47,13 @@ export function Input({
           {...props}
         />
         {rightIcon && (
-          <span className="absolute end-3.5 top-1/2 -translate-y-1/2 text-slate-500 flex items-center">
+          <span className="absolute end-3.5 top-1/2 -translate-y-1/2 text-text-muted flex items-center">
             {rightIcon}
           </span>
         )}
       </div>
       {hint && !error && <p className="mt-1.5 text-xs text-text-muted">{hint}</p>}
-      {error && <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-[#9E4747]">{error}</p>}
     </div>
   )
 }
@@ -75,17 +75,17 @@ export function Select({ label, error, className, id, children, ...props }: Sele
       <select
         id={selectId}
         className={cn(
-          'w-full rounded-xl border border-sanad-silver bg-white px-3.5 py-3 text-sm text-sanad-navy transition-colors',
-          'focus:outline-none focus:ring-2 focus:ring-sanad-blue focus:border-sanad-blue',
-          'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50',
-          error && 'border-red-400 focus:ring-red-400',
+          'w-full rounded-xl border border-sanad-silver bg-white px-3.5 py-2.5 text-sm text-text-primary transition-colors',
+          'focus:outline-none focus:ring-2 focus:ring-sanad-navy/25 focus:border-sanad-navy',
+          'disabled:opacity-55 disabled:cursor-not-allowed disabled:bg-sanad-bg',
+          error && 'border-sanad-error focus:ring-sanad-error/30',
           className
         )}
         {...props}
       >
         {children}
       </select>
-      {error && <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-[#9E4747]">{error}</p>}
     </div>
   )
 }
@@ -107,15 +107,15 @@ export function Textarea({ label, error, className, id, ...props }: TextareaProp
       <textarea
         id={areaId}
         className={cn(
-          'w-full rounded-xl border border-sanad-silver bg-white px-4 py-3 text-sm text-sanad-navy placeholder:text-slate-400 transition-colors',
-          'focus:outline-none focus:ring-2 focus:ring-sanad-blue focus:border-sanad-blue',
-          'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50',
-          error && 'border-red-400 focus:ring-red-400',
+          'w-full rounded-xl border border-sanad-silver bg-white px-4 py-3 text-sm text-text-primary placeholder:text-text-muted transition-colors',
+          'focus:outline-none focus:ring-2 focus:ring-sanad-navy/25 focus:border-sanad-navy',
+          'disabled:opacity-55 disabled:cursor-not-allowed disabled:bg-sanad-bg',
+          error && 'border-sanad-error focus:ring-sanad-error/30',
           className
         )}
         {...props}
       />
-      {error && <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-[#9E4747]">{error}</p>}
     </div>
   )
 }

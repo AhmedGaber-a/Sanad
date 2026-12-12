@@ -519,10 +519,9 @@ export default function PracticalProjectWorkspacePage() {
             <ErrorState description={error || 'Project unavailable'} onRetry={loadProject} />
           ) : (
             <>
-              {/* Project Architectural Banner */}
-              <Card variant="navy" padding="lg" className="relative overflow-hidden">
-                <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              {/* Project Editorial Header */}
+              <Card variant="outlined" padding="lg">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="max-w-3xl">
                     <div className="flex flex-wrap items-center gap-2 mb-3">
                       <Badge variant={project.type === 'TEAM' ? 'blue' : 'orange'}>
@@ -535,16 +534,16 @@ export default function PracticalProjectWorkspacePage() {
                             : 'Solo Project'}
                       </Badge>
                       {project.courseName && (
-                        <Badge variant="silver" className="bg-white/15 text-white ring-white/20">
+                        <Badge variant="silver">
                           <BookOpen size={12} />
                           <span>{project.courseName}</span>
                         </Badge>
                       )}
                     </div>
-                    <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white leading-snug">
+                    <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy leading-snug">
                       {project.title}
                     </h1>
-                    <div className="text-xs sm:text-sm text-slate-200 mt-2.5 leading-relaxed space-y-1.5">
+                    <div className="text-xs sm:text-sm text-text-body mt-2.5 leading-relaxed space-y-1.5">
                       {/* Strip stray markdown bold markers and put each numbered item on its own line */}
                       {(project.description || '')
                         .replace(/\*\*/g, '')

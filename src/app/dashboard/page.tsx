@@ -136,10 +136,9 @@ export default function StudentDashboardPage() {
     <AppLayout>
       <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {/* Student Hero Header Card */}
-          <Card variant="navy" padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          {/* Calm Student Workspace Header Card */}
+          <Card variant="outlined" padding="lg">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="flex items-start sm:items-center gap-4">
                 <Avatar
                   src={user?.avatar || undefined}
@@ -152,10 +151,10 @@ export default function StudentDashboardPage() {
                     <Sparkles size={13} />
                     <span>{isAr ? 'لوحة الطالب التطبيقية' : 'Student Workspace'}</span>
                   </Badge>
-                  <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                  <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                     {isAr ? `أهلًا بك، ${displayName}` : `Welcome back, ${displayName}`}
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                  <p className="text-xs sm:text-sm text-text-body mt-1">
                     {user?.college || (isAr ? 'طالب جامعي' : 'University Student')}
                     {user?.academicYear
                       ? ` • ${isAr ? `الفرقة ${user.academicYear}` : `Year ${user.academicYear}`}`
@@ -174,12 +173,12 @@ export default function StudentDashboardPage() {
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center backdrop-blur-sm"
+                    className="rounded-xl bg-sanad-bg border border-sanad-silver px-4 py-3 text-center"
                   >
-                    <p className="font-kufi text-xl sm:text-2xl font-extrabold text-white tabular-nums">
+                    <p className="font-kufi text-xl sm:text-2xl font-extrabold text-sanad-navy tabular-nums">
                       {stat.value}
                     </p>
-                    <p className="text-[11px] text-slate-300 mt-0.5">{stat.label}</p>
+                    <p className="text-[11px] text-text-muted mt-0.5">{stat.label}</p>
                   </div>
                 ))}
               </div>

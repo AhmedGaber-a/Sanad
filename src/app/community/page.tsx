@@ -24,6 +24,7 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { Avatar } from '@/components/ui/Avatar'
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/StateDisplay'
 import { ProtectedVideo } from '@/components/community/ProtectedVideo'
+import { CommunityVisual } from '@/components/visuals/CommunityVisual'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import { COMMUNITY_CHANGED_EVENT, useUploadQueue } from '@/lib/context/UploadQueueContext'
@@ -386,23 +387,25 @@ export default function StudentCommunityPage() {
     <AppLayout>
       <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
-          {/* Header Banner */}
-          <Card variant="navy" padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Calm Editorial Header */}
+          <Card variant="outlined" padding="lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <Badge variant="orange" className="mb-2.5">
                   <MessageSquare size={13} />
                   <span>{isAr ? 'تبادل المعرفة والخبرات' : 'Student Community'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                   {isAr ? 'المجتمع الطلابي' : 'Sanad Student Community'}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                <p className="text-xs sm:text-sm text-text-body mt-1">
                   {isAr
                     ? 'شارك ملخصاتك، استفساراتك العملية، وتجاربك مع زملائك في التخصص والمجتمع العام.'
                     : 'Share study summaries, project learnings, and helpful resources with peers.'}
                 </p>
+              </div>
+              <div className="hidden sm:block shrink-0">
+                <CommunityVisual tone="blue" size="sm" />
               </div>
             </div>
           </Card>

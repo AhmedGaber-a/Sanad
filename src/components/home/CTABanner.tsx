@@ -2,45 +2,40 @@
 'use client'
 import React from 'react'
 import Link from 'next/link'
-import { ArrowLeft, UserPlus, LogIn } from 'lucide-react'
+import { ArrowLeft, ArrowRight, UserPlus, LogIn } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
+/**
+ * Section 8: Calm light editorial closing CTA (no heavy dark walls).
+ */
 export function CTABanner() {
   const { t, lang } = useLanguage()
   const isAr = lang === 'ar'
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
   return (
-    <section className="py-16 md:py-20 bg-sanad-navy text-white relative overflow-hidden">
-      <div className="absolute inset-0 sanad-geo-grid-dark opacity-50 pointer-events-none" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 start-1/4 w-96 h-96 rounded-full bg-sanad-blue/35 blur-3xl"
-      />
-      <div className="section-container relative z-10 text-center max-w-3xl mx-auto">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-4 py-1.5 text-xs font-bold text-orange-300 mb-5">
-          {isAr ? 'انضم إلى تجربة التعلم العملي' : 'Join Practical Learning'}
+    <section className="py-16 md:py-20 bg-sanad-beige border-t border-[#EAE2D8]">
+      <div className="section-container text-center max-w-3xl mx-auto">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white border border-sanad-silver px-4 py-1.5 text-xs font-semibold text-sanad-navy mb-5 shadow-sanad">
+          {isAr ? 'منصة التعلّم التطبيقي' : 'Applied Learning Workspace'}
         </span>
-        <h2 className="font-kufi text-2xl sm:text-3xl md:text-4xl font-extrabold mb-4 leading-[1.4] text-balance">
-          {t('home.ctaTitle')}
+        <h2 className="font-kufi text-[1.55rem] leading-[1.6] sm:text-[1.85rem] sm:leading-[1.58] font-bold text-sanad-navy mb-3.5 text-balance">
+          {isAr ? 'ابدأ رحلتك من المعرفة إلى الخبرة.' : 'Start Your Journey from Knowledge to Experience.'}
         </h2>
-        <p className="text-slate-300 text-sm sm:text-base mb-8 max-w-xl mx-auto leading-relaxed">
+        <p className="text-text-body text-sm sm:text-base mb-8 max-w-xl mx-auto leading-relaxed">
           {t('home.ctaSubtitle')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3.5">
           <Link href="/onboarding/register">
-            <Button variant="accent" size="lg" className="rounded-xl shadow-lg shadow-orange-500/20">
+            <Button variant="accent" size="lg">
               <UserPlus size={18} />
-              <span>{t('home.joinNow')}</span>
-              <ArrowLeft size={16} className="ltr:rotate-180" />
+              <span>{isAr ? 'انضم إلى سند' : 'Join Sanad'}</span>
+              <ArrowIcon size={16} />
             </Button>
           </Link>
           <Link href="/auth/login">
-            <Button
-              variant="ghost"
-              size="lg"
-              className="rounded-xl bg-white/10 text-white border-white/25 hover:bg-white hover:text-sanad-navy"
-            >
+            <Button variant="ghost" size="lg">
               <LogIn size={18} />
               <span>{t('nav.signIn')}</span>
             </Button>

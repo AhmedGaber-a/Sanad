@@ -2,16 +2,19 @@ import React from 'react'
 import { cn } from '@/lib/utils/cn'
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'elevated' | 'outlined' | 'subtle' | 'navy'
+  variant?: 'elevated' | 'outlined' | 'subtle' | 'softBlue' | 'softBeige' | 'navy'
   hover?: boolean
   padding?: 'none' | 'sm' | 'md' | 'lg'
 }
 
 const VARIANTS: Record<NonNullable<CardProps['variant']>, string> = {
-  elevated: 'bg-white border border-sanad-silver/80 shadow-sanad',
+  elevated: 'bg-white border border-sanad-silver shadow-sanad',
   outlined: 'bg-white border border-sanad-silver',
-  subtle: 'bg-sanad-bg border border-sanad-silver/70',
-  navy: 'bg-sanad-navy text-white border border-white/10 shadow-sanad-lg',
+  subtle: 'bg-sanad-bg border border-sanad-silver',
+  softBlue: 'bg-sanad-blue-soft border border-sanad-silver',
+  softBeige: 'bg-sanad-beige border border-[#EAE2D8]',
+  // Preserved key for graceful transition to light architectural surface
+  navy: 'bg-sanad-blue-soft border border-sanad-silver text-text-primary shadow-sanad',
 }
 
 const PADDINGS: Record<NonNullable<CardProps['padding']>, string> = {
@@ -22,7 +25,7 @@ const PADDINGS: Record<NonNullable<CardProps['padding']>, string> = {
 }
 
 /**
- * Standardized surface container for cards, panels, and metrics.
+ * Calm editorial surface container with hairline borders and soft shadows.
  */
 export function Card({
   variant = 'elevated',
@@ -38,7 +41,7 @@ export function Card({
         'rounded-2xl transition-all duration-200',
         VARIANTS[variant],
         PADDINGS[padding],
-        hover && 'hover:-translate-y-0.5 hover:shadow-sanad-lg hover:border-sanad-blue/30',
+        hover && 'hover:border-sanad-blue/35 hover:shadow-sanad-lg',
         className
       )}
       {...props}

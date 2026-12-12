@@ -21,11 +21,11 @@ export function SectionHeader({ label, title, subtitle, align = 'center', classN
           {label}
         </Badge>
       )}
-      <h2 className="font-kufi text-2xl sm:text-3xl lg:text-4xl font-extrabold text-sanad-navy leading-[1.4] text-balance">
+      <h2 className="font-kufi text-[1.5rem] leading-[1.6] sm:text-[1.8rem] sm:leading-[1.58] lg:text-[2rem] lg:leading-[1.55] font-bold text-sanad-navy text-balance">
         {title}
       </h2>
       {subtitle && (
-        <p className="mt-3.5 text-sm sm:text-base text-text-body leading-[1.85] max-w-2xl mx-auto">
+        <p className={cn('mt-3 text-sm sm:text-base text-text-body leading-[1.85]', align === 'center' && 'max-w-2xl mx-auto')}>
           {subtitle}
         </p>
       )}

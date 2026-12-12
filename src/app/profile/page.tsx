@@ -165,10 +165,9 @@ export default function StudentProfilePage() {
             <ErrorState description={error || 'Unavailable'} onRetry={load} />
           ) : (
             <>
-              {/* Hero Header */}
-              <Card variant="navy" padding="lg" className="relative overflow-hidden">
-                <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              {/* Calm Editorial Header */}
+              <Card variant="outlined" padding="lg">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="flex items-start sm:items-center gap-4">
                     <Avatar
                       src={profile.avatar || undefined}
@@ -181,13 +180,13 @@ export default function StudentProfilePage() {
                         <User size={12} />
                         <span>{isAr ? 'الملف الشخصي للطالب' : 'Student Profile'}</span>
                       </Badge>
-                      <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                      <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                         {profile.fullName || profile.name}
                       </h1>
-                      <p className="text-xs sm:text-sm text-slate-300 mt-1" dir="ltr">
+                      <p className="text-xs sm:text-sm text-text-body mt-1" dir="ltr">
                         {profile.email}
                       </p>
-                      <p className="text-xs text-slate-300 mt-1">
+                      <p className="text-xs text-text-muted mt-1">
                         {profile.college}
                         {user?.academicYear
                           ? ` • ${isAr ? `الفرقة ${user.academicYear}` : `Year ${user.academicYear}`}`
@@ -197,11 +196,11 @@ export default function StudentProfilePage() {
                   </div>
 
                   <div className="flex flex-wrap gap-3">
-                    <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 text-center">
-                      <p className="font-kufi text-xl font-extrabold tabular-nums">
+                    <div className="rounded-xl bg-sanad-bg border border-sanad-silver px-4 py-3 text-center">
+                      <p className="font-kufi text-xl font-extrabold text-sanad-navy tabular-nums">
                         {profile.points}
                       </p>
-                      <p className="text-[11px] text-slate-300">
+                      <p className="text-[11px] text-text-muted">
                         {isAr ? 'نقاط المهارات' : 'Skill Points'}
                       </p>
                     </div>

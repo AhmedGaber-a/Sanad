@@ -162,9 +162,8 @@ export default function CollabRoomPage() {
             <ErrorState description={error} onRetry={load} />
           ) : room ? (
             <>
-              <Card variant="navy" padding="lg" className="relative overflow-hidden">
-                <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <Card variant="outlined" padding="lg">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <Avatar
                       src={room.peer.avatar || undefined}
@@ -173,10 +172,10 @@ export default function CollabRoomPage() {
                       size="md"
                     />
                     <div>
-                      <Badge variant="orange" className="mb-1.5">
+                      <Badge variant="blue" className="mb-1.5">
                         {isAr ? 'غرفة التعاون المشتركة' : 'Shared Collab Room'}
                       </Badge>
-                      <h1 className="font-kufi text-xl sm:text-2xl font-extrabold text-white">
+                      <h1 className="font-kufi text-xl sm:text-2xl font-extrabold text-sanad-navy">
                         {isAr ? `جلسة العمل مع ${peerName}` : `Session with ${peerName}`}
                       </h1>
                     </div>

@@ -66,18 +66,18 @@ export function Navbar() {
 
   const NAV_LINKS = isAuthenticated
     ? [
-        { href: '/', label: isAr ? 'الصفحة الرئيسية' : 'Home' },
+        { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
         { href: '/dashboard', label: isAr ? 'لوحة الطالب' : 'Dashboard' },
         { href: '/practical', label: isAr ? 'العملي' : 'Practical' },
         { href: '/learning', label: isAr ? 'تبادل المهارات' : 'Skill Exchange' },
-        { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Collaboration' },
-        { href: '/community', label: isAr ? 'المجتمع الطلابي' : 'Community' },
+        { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Peers' },
+        { href: '/community', label: isAr ? 'المجتمع' : 'Community' },
       ]
     : [
         { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
         { href: '/practical', label: isAr ? 'العملي' : 'Practical' },
-        { href: '/community', label: isAr ? 'المجتمع الطلابي' : 'Community' },
-        { href: '/about', label: isAr ? 'عن سند' : 'About Sanad' },
+        { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Peers' },
+        { href: '/community', label: isAr ? 'المجتمع' : 'Community' },
       ]
 
   useEffect(() => {
@@ -94,25 +94,23 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 transition-all duration-300 border-b',
-        scrolled
-          ? 'bg-white/95 backdrop-blur-md shadow-sanad border-sanad-silver/80'
-          : 'bg-white/90 backdrop-blur-md border-sanad-silver/60'
+        'sticky top-0 z-50 bg-white border-b border-sanad-silver transition-shadow duration-200',
+        scrolled && 'shadow-sanad'
       )}
     >
       <nav className="section-container" aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}>
-        <div className="flex items-center justify-between h-16 md:h-20 gap-4">
-          {/* Official Brand Logo */}
+        <div className="flex items-center justify-between h-16 md:h-[70px] gap-4">
+          {/* Official Brand Logo with generous clear space */}
           <Link
             href="/"
-            className="flex-shrink-0 flex items-center gap-2 rounded-xl px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sanad-blue"
+            className="flex-shrink-0 flex items-center gap-2 rounded-xl px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sanad-navy"
             aria-label="سند | Sanad"
           >
             <SanadLogo variant="light" size="md" priority />
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-1">
+          {/* Desktop Navigation Links */}
+          <div className="hidden lg:flex items-center gap-1.5">
             {NAV_LINKS.map((link) => {
               const isActive =
                 pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href))
@@ -122,15 +120,15 @@ export function Navbar() {
                   href={link.href}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all duration-200',
+                    'relative px-3.5 py-2 rounded-lg text-sm whitespace-nowrap transition-colors duration-150',
                     isActive
-                      ? 'text-sanad-blue bg-sanad-blue-soft font-bold'
-                      : 'text-sanad-navy/80 hover:text-sanad-blue hover:bg-sanad-bg'
+                      ? 'text-sanad-navy font-bold bg-sanad-blue-soft/80'
+                      : 'text-text-body font-medium hover:text-sanad-navy hover:bg-sanad-bg'
                   )}
                 >
                   {link.label}
                   {isActive && (
-                    <span className="absolute bottom-1 inset-x-3 h-0.5 rounded-full bg-sanad-orange" />
+                    <span className="absolute bottom-0.5 inset-x-3.5 h-0.5 rounded-full bg-sanad-orange" />
                   )}
                 </Link>
               )
@@ -139,8 +137,8 @@ export function Navbar() {
               <Link
                 href="/instructor"
                 className={cn(
-                  'ms-1 text-sm font-bold whitespace-nowrap transition-all duration-200 py-2 px-3.5 rounded-xl border border-sanad-blue/30 text-sanad-blue bg-sanad-blue-soft hover:bg-sanad-blue hover:text-white',
-                  pathname.startsWith('/instructor') && 'bg-sanad-blue text-white'
+                  'ms-1 text-sm font-semibold whitespace-nowrap transition-colors py-2 px-3.5 rounded-lg border border-sanad-silver text-sanad-navy bg-sanad-blue-soft hover:bg-sanad-navy hover:text-white',
+                  pathname.startsWith('/instructor') && 'bg-sanad-navy text-white border-sanad-navy'
                 )}
               >
                 {t('nav.doctorDashboard')}
@@ -148,12 +146,12 @@ export function Navbar() {
             )}
           </div>
 
-          {/* Opposite Side Actions (Desktop) */}
-          <div className="hidden lg:flex items-center gap-2.5">
+          {/* Right/End Utility & Auth Actions (Desktop) */}
+          <div className="hidden lg:flex items-center gap-2">
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-sanad-navy bg-sanad-bg hover:bg-sanad-blue-soft hover:text-sanad-blue transition-colors border border-sanad-silver/80"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sanad-navy bg-sanad-bg hover:bg-sanad-blue-soft transition-colors border border-sanad-silver"
               title={t('nav.switchLang')}
               aria-label={t('nav.toggleLang')}
             >
@@ -166,17 +164,17 @@ export function Navbar() {
                 <Link
                   href="/messages"
                   className={cn(
-                    'relative p-2.5 rounded-xl transition-colors',
+                    'relative p-2 rounded-lg transition-colors border border-transparent',
                     pathname.startsWith('/messages')
-                      ? 'bg-sanad-blue-soft text-sanad-blue'
-                      : 'text-text-body hover:text-sanad-blue hover:bg-sanad-bg'
+                      ? 'bg-sanad-blue-soft text-sanad-navy border-sanad-silver'
+                      : 'text-text-body hover:text-sanad-navy hover:bg-sanad-bg'
                   )}
                   aria-label={t('nav.messages')}
                   title={t('nav.messages')}
                 >
-                  <MessageSquare size={19} />
+                  <MessageSquare size={18} />
                   {unread.messages > 0 && (
-                    <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-sanad-orange text-[9px] font-bold text-white ring-2 ring-white">
+                    <span className="absolute top-1 end-1 min-w-[15px] h-3.5 px-1 flex items-center justify-center rounded-full bg-sanad-orange text-[9px] font-bold text-white ring-2 ring-white">
                       {unread.messages > 9 ? '9+' : unread.messages}
                     </span>
                   )}
@@ -185,28 +183,28 @@ export function Navbar() {
                 <Link
                   href="/notification"
                   className={cn(
-                    'relative p-2.5 rounded-xl transition-colors',
+                    'relative p-2 rounded-lg transition-colors border border-transparent',
                     pathname.startsWith('/notification')
-                      ? 'bg-sanad-blue-soft text-sanad-blue'
-                      : 'text-text-body hover:text-sanad-blue hover:bg-sanad-bg'
+                      ? 'bg-sanad-blue-soft text-sanad-navy border-sanad-silver'
+                      : 'text-text-body hover:text-sanad-navy hover:bg-sanad-bg'
                   )}
                   aria-label={t('nav.notifications')}
                   title={t('nav.notifications')}
                 >
-                  <Bell size={19} />
+                  <Bell size={18} />
                   {unread.notifications > 0 && (
-                    <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-sanad-orange text-[9px] font-bold text-white ring-2 ring-white">
+                    <span className="absolute top-1 end-1 min-w-[15px] h-3.5 px-1 flex items-center justify-center rounded-full bg-sanad-orange text-[9px] font-bold text-white ring-2 ring-white">
                       {unread.notifications > 9 ? '9+' : unread.notifications}
                     </span>
                   )}
                 </Link>
 
-                {/* Profile Dropdown */}
+                {/* User Profile Menu */}
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setProfileOpen((o) => !o)}
-                    className="flex items-center gap-2 bg-sanad-navy text-white ps-2 pe-3 py-1.5 rounded-xl hover:bg-sanad-blue transition-colors text-xs sm:text-sm font-semibold shadow-sm"
+                    className="flex items-center gap-2 bg-white border border-sanad-silver text-sanad-navy ps-2 pe-3 py-1.5 rounded-lg hover:bg-sanad-bg transition-colors text-xs sm:text-sm font-semibold"
                     aria-label={t('nav.profileMenu')}
                     aria-expanded={profileOpen}
                   >
@@ -215,17 +213,16 @@ export function Navbar() {
                       avatarType={user?.avatarType}
                       name={user?.name || 'Student'}
                       size="xs"
-                      className="border border-white/40"
                     />
                     <span className="max-w-[110px] truncate">{user?.name ?? t('common.profile')}</span>
-                    <ChevronDown size={14} className={cn('transition-transform', profileOpen && 'rotate-180')} />
+                    <ChevronDown size={14} className={cn('text-text-muted transition-transform', profileOpen && 'rotate-180')} />
                   </button>
 
                   {profileOpen && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setProfileOpen(false)} />
-                      <div className="absolute end-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-sanad-lg border border-sanad-silver/80 overflow-hidden z-20 animate-in">
-                        <div className="p-3.5 border-b border-sanad-silver/60 bg-sanad-bg/60 flex items-center gap-2.5">
+                      <div className="absolute end-0 top-full mt-2 w-56 bg-white rounded-xl shadow-sanad-lg border border-sanad-silver overflow-hidden z-20 animate-in">
+                        <div className="p-3.5 border-b border-sanad-silver bg-sanad-bg flex items-center gap-2.5">
                           <Avatar
                             src={user?.avatar || user?.avatarUrl || ''}
                             avatarType={user?.avatarType}
@@ -245,7 +242,7 @@ export function Navbar() {
                           {user?.userRole === 'INSTRUCTOR' && (
                             <Link
                               href="/instructor"
-                              className="flex items-center gap-2 px-3 py-2 text-sm text-sanad-blue hover:bg-sanad-blue-soft rounded-xl transition-colors font-bold"
+                              className="flex items-center gap-2 px-3 py-2 text-sm text-sanad-navy hover:bg-sanad-blue-soft rounded-lg transition-colors font-semibold"
                             >
                               <LayoutDashboard size={15} />
                               {t('nav.doctorDashboard')}
@@ -253,23 +250,23 @@ export function Navbar() {
                           )}
                           <Link
                             href="/evaluations"
-                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-body hover:bg-sanad-bg hover:text-sanad-blue rounded-xl transition-colors font-medium"
+                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-sanad-bg rounded-lg transition-colors font-medium"
                           >
-                            <Award size={15} />
+                            <Award size={15} className="text-sanad-blue" />
                             {isAr ? 'التقييمات' : 'Evaluations'}
                           </Link>
                           <Link
                             href="/profile"
-                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-body hover:bg-sanad-bg hover:text-sanad-blue rounded-xl transition-colors font-medium"
+                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-sanad-bg rounded-lg transition-colors font-medium"
                           >
-                            <User size={15} />
+                            <User size={15} className="text-sanad-blue" />
                             {t('nav.myProfile')}
                           </Link>
-                          <div className="my-1 border-t border-sanad-silver/60" />
+                          <div className="my-1 border-t border-sanad-silver" />
                           <button
                             type="button"
                             onClick={logout}
-                            className="w-full flex items-center gap-2 text-start px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-xl transition-colors font-semibold"
+                            className="w-full flex items-center gap-2 text-start px-3 py-2 text-sm text-[#9E4747] hover:bg-[#FAEEEE] rounded-lg transition-colors font-semibold"
                           >
                             <LogOut size={15} />
                             {t('nav.signOut')}
@@ -282,14 +279,15 @@ export function Navbar() {
               </>
             ) : (
               <div className="flex items-center gap-2">
-                <Link href="/auth/login">
-                  <Button variant="ghost" size="sm">
-                    {isAr ? 'تسجيل الدخول' : 'Sign In'}
-                  </Button>
+                <Link
+                  href="/auth/login"
+                  className="text-sm font-semibold text-sanad-navy hover:text-sanad-blue px-3 py-2 rounded-lg transition-colors"
+                >
+                  {isAr ? 'تسجيل الدخول' : 'Sign In'}
                 </Link>
                 <Link href="/onboarding/register">
-                  <Button variant="accent" size="sm" className="px-5">
-                    {isAr ? 'إنشاء حساب' : 'Create Account'}
+                  <Button variant="accent" size="sm">
+                    {isAr ? 'انضم إلى سند' : 'Join Sanad'}
                   </Button>
                 </Link>
               </div>
@@ -301,7 +299,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sanad-bg border border-sanad-silver rounded-xl text-xs font-bold text-sanad-navy"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sanad-bg border border-sanad-silver rounded-lg text-xs font-semibold text-sanad-navy"
               aria-label={t('nav.toggleLang')}
             >
               <Globe size={13} className="text-sanad-blue" />
@@ -312,10 +310,10 @@ export function Navbar() {
               <>
                 <Link
                   href="/messages"
-                  className="relative p-2 text-sanad-navy hover:bg-sanad-bg rounded-xl"
+                  className="relative p-2 text-sanad-navy hover:bg-sanad-bg rounded-lg"
                   aria-label={t('nav.messages')}
                 >
-                  <MessageSquare size={19} />
+                  <MessageSquare size={18} />
                   {unread.messages > 0 && (
                     <span className="absolute top-1 end-1 min-w-[14px] h-3.5 px-0.5 flex items-center justify-center rounded-full bg-sanad-orange text-[8px] font-bold text-white">
                       {unread.messages > 9 ? '9+' : unread.messages}
@@ -324,10 +322,10 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/notification"
-                  className="relative p-2 text-sanad-navy hover:bg-sanad-bg rounded-xl"
+                  className="relative p-2 text-sanad-navy hover:bg-sanad-bg rounded-lg"
                   aria-label={t('nav.notifications')}
                 >
-                  <Bell size={19} />
+                  <Bell size={18} />
                   {unread.notifications > 0 && (
                     <span className="absolute top-1 end-1 min-w-[14px] h-3.5 px-0.5 flex items-center justify-center rounded-full bg-sanad-orange text-[8px] font-bold text-white ring-1 ring-white">
                       {unread.notifications > 9 ? '9+' : unread.notifications}
@@ -339,12 +337,12 @@ export function Navbar() {
 
             <button
               type="button"
-              className="p-2 text-sanad-navy hover:bg-sanad-bg rounded-xl border border-sanad-silver/70 transition-colors"
+              className="p-2 text-sanad-navy hover:bg-sanad-bg rounded-lg border border-sanad-silver transition-colors"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label={t('nav.openMenu')}
               aria-expanded={mobileOpen}
             >
-              {mobileOpen ? <X size={21} /> : <Menu size={21} />}
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
@@ -352,7 +350,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-white border-t border-sanad-silver shadow-xl animate-in">
+        <div className="lg:hidden bg-white border-t border-sanad-silver shadow-sanad-lg animate-in">
           <div className="section-container py-4 flex flex-col gap-1">
             {NAV_LINKS.map((link) => {
               const isActive =
@@ -363,21 +361,22 @@ export function Navbar() {
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'text-sm font-semibold py-3 px-4 rounded-xl transition-colors flex items-center justify-between',
+                    'text-sm font-semibold py-2.5 px-3.5 rounded-lg transition-colors flex items-center justify-between',
                     isActive
-                      ? 'bg-sanad-blue text-white font-bold'
-                      : 'text-sanad-navy hover:bg-sanad-bg hover:text-sanad-blue'
+                      ? 'bg-sanad-blue-soft text-sanad-navy font-bold'
+                      : 'text-text-primary hover:bg-sanad-bg'
                   )}
                 >
                   <span>{link.label}</span>
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-sanad-orange" />}
                 </Link>
               )
             })}
 
-            <div className="border-t border-sanad-silver/70 mt-2 pt-3 space-y-1.5">
+            <div className="border-t border-sanad-silver mt-2 pt-3 space-y-1.5">
               {isAuthenticated ? (
                 <>
-                  <div className="px-3 py-2 flex items-center gap-3 rounded-xl bg-sanad-bg">
+                  <div className="px-3 py-2 flex items-center gap-3 rounded-lg bg-sanad-bg border border-sanad-silver">
                     <Avatar
                       src={user?.avatar || user?.avatarUrl || ''}
                       avatarType={user?.avatarType}
@@ -395,7 +394,7 @@ export function Navbar() {
                     <Link
                       href="/instructor"
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-between text-sm font-bold py-2.5 px-4 rounded-xl bg-sanad-blue-soft text-sanad-blue"
+                      className="flex items-center justify-between text-sm font-semibold py-2.5 px-3.5 rounded-lg bg-sanad-blue-soft text-sanad-navy"
                     >
                       <span>{t('nav.doctorDashboard')}</span>
                     </Link>
@@ -403,14 +402,14 @@ export function Navbar() {
                   <Link
                     href="/evaluations"
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between text-sm font-semibold py-2.5 px-4 rounded-xl hover:bg-sanad-bg text-sanad-navy"
+                    className="flex items-center justify-between text-sm font-medium py-2.5 px-3.5 rounded-lg hover:bg-sanad-bg text-text-primary"
                   >
                     <span>{isAr ? 'التقييمات الأكاديمية والمهنية' : 'Evaluations'}</span>
                   </Link>
                   <Link
                     href="/profile"
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between text-sm font-semibold py-2.5 px-4 rounded-xl hover:bg-sanad-bg text-sanad-navy"
+                    className="flex items-center justify-between text-sm font-medium py-2.5 px-3.5 rounded-lg hover:bg-sanad-bg text-text-primary"
                   >
                     <span>{t('nav.myProfile')}</span>
                   </Link>
@@ -420,7 +419,7 @@ export function Navbar() {
                       logout()
                       setMobileOpen(false)
                     }}
-                    className="w-full text-start text-sm font-semibold py-2.5 px-4 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors"
+                    className="w-full text-start text-sm font-semibold py-2.5 px-3.5 rounded-lg text-[#9E4747] hover:bg-[#FAEEEE] transition-colors"
                   >
                     {t('nav.signOut')}
                   </button>
@@ -434,7 +433,7 @@ export function Navbar() {
                   </Link>
                   <Link href="/onboarding/register" onClick={() => setMobileOpen(false)}>
                     <Button variant="accent" fullWidth>
-                      {isAr ? 'إنشاء حساب' : 'Create Account'}
+                      {isAr ? 'انضم إلى سند' : 'Join Sanad'}
                     </Button>
                   </Link>
                 </div>

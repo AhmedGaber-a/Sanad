@@ -61,22 +61,22 @@ export default function TermsPage() {
 
   return (
     <AppLayout>
-      <section className="bg-sanad-navy text-white py-14 sm:py-16">
+      <section className="bg-white border-b border-sanad-silver py-12 sm:py-14">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div>
-            <Badge variant="blue" className="mb-3 bg-white/10 text-white ring-white/20">
+            <Badge variant="blue" className="mb-3">
               {isAr ? 'الضوابط والإرشادات' : 'Guidelines & Terms'}
             </Badge>
-            <h1 className="font-kufi text-2xl sm:text-4xl font-extrabold">
+            <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
               {isAr ? 'الشروط والأحكام — منصة سند' : 'Sanad Terms & Conditions'}
             </h1>
-            <p className="text-sm text-slate-300 mt-2">
+            <p className="text-sm text-text-body mt-2">
               {isAr
                 ? 'القواعد المنظمة لاستخدام مساحة العمل الأكاديمية والتطبيقية داخل منصة سند.'
                 : 'Rules governing academic and practical collaboration across Sanad.'}
             </p>
           </div>
-          <SanadLogo variant="dark" size="lg" />
+          <SanadLogo variant="light" size="lg" />
         </div>
       </section>
 

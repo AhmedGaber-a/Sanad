@@ -94,17 +94,17 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
     href === '/instructor' ? pathname === '/instructor' : pathname.startsWith(href)
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-5 text-white">
+    <div className="flex h-full flex-col justify-between p-5 text-text-primary bg-white">
       <div className="space-y-6">
         {/* Official Sanad Logo Header */}
-        <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-sanad-silver">
           <Link href="/instructor" className="flex items-center gap-3 min-w-0">
-            <SanadLogo variant="dark" size="sm" />
+            <SanadLogo variant="light" size="sm" />
             <div className="min-w-0">
-              <p className="font-kufi text-sm font-extrabold text-white truncate">
+              <p className="font-kufi text-sm font-extrabold text-sanad-navy truncate">
                 {isAr ? 'سند الأكاديمي' : 'Sanad Faculty'}
               </p>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-text-muted truncate">
                 {isAr ? 'بوابة هيئة التدريس' : 'Instructor Portal'}
               </p>
             </div>
@@ -121,14 +121,17 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-all',
+                  'relative flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-colors',
                   active
-                    ? 'bg-sanad-blue text-white shadow-sm ring-1 ring-white/15'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    ? 'bg-sanad-blue-soft text-sanad-navy font-bold'
+                    : 'text-text-body hover:bg-sanad-bg hover:text-sanad-navy'
                 )}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon size={17} className={active ? 'text-sanad-orange' : 'text-slate-400'} />
+                  {active && (
+                    <span className="w-1 h-4 rounded-full bg-sanad-orange shrink-0" aria-hidden="true" />
+                  )}
+                  <Icon size={17} className={active ? 'text-sanad-navy' : 'text-text-muted'} />
                   <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
                 </span>
                 {item.href === '/instructor/notifications' && unreadNotifications > 0 && (
@@ -143,12 +146,12 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Instructor Summary & Logout */}
-      <div className="pt-4 border-t border-white/10 space-y-3">
-        <div className="rounded-2xl bg-white/5 border border-white/10 p-3">
-          <p className="font-kufi text-xs font-bold text-white truncate">
+      <div className="pt-4 border-t border-sanad-silver space-y-3">
+        <div className="rounded-xl bg-sanad-bg border border-sanad-silver p-3">
+          <p className="font-kufi text-xs font-bold text-sanad-navy truncate">
             {user.fullName || user.name}
           </p>
-          <p className="text-[11px] text-slate-300 truncate mt-0.5">
+          <p className="text-[11px] text-text-muted truncate mt-0.5">
             {user.college || (isAr ? 'عضو هيئة تدريس' : 'Instructor')}
           </p>
         </div>
@@ -157,7 +160,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={toggleLang}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 py-2 text-xs font-semibold text-white transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sanad-silver bg-white hover:bg-sanad-blue-soft py-2 text-xs font-semibold text-sanad-navy transition-colors"
           >
             <Globe size={14} />
             <span>{isAr ? 'EN' : 'عربي'}</span>
@@ -165,7 +168,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 py-2 text-xs font-semibold text-rose-200 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FAEEEE] hover:bg-[#F4DFDF] border border-sanad-error/25 py-2 text-xs font-semibold text-[#9E4747] transition-colors"
           >
             <LogOut size={14} />
             <span>{isAr ? 'خروج' : 'Sign Out'}</span>
@@ -176,16 +179,16 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <div className="flex min-h-screen bg-sanad-bg text-sanad-navy antialiased">
-      {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block w-72 shrink-0 bg-sanad-navy border-e border-white/10 sticky top-0 h-screen overflow-y-auto">
+    <div className="flex min-h-screen bg-sanad-bg text-text-primary antialiased">
+      {/* Desktop Fixed Light Sidebar */}
+      <aside className="hidden lg:block w-72 shrink-0 bg-white border-e border-sanad-silver sticky top-0 h-screen overflow-y-auto">
         {sidebarContent}
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-sanad-silver/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-sanad-silver px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -198,7 +201,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
             <div className="lg:hidden">
               <SanadLogo variant="light" size="xs" />
             </div>
-            <span className="hidden sm:inline text-xs font-bold text-text-muted">
+            <span className="hidden sm:inline text-xs font-semibold text-text-muted">
               {isAr ? 'منصة سند — الإشراف والتقييم الأكاديمي' : 'Sanad — Academic Guidance & Evaluation'}
             </span>
           </div>
@@ -234,18 +237,18 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-sanad-navy/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 lg:hidden bg-sanad-navy/35 backdrop-blur-sm"
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="fixed inset-y-0 start-0 w-72 bg-sanad-navy shadow-2xl overflow-y-auto"
+            className="fixed inset-y-0 start-0 w-72 bg-white border-e border-sanad-silver shadow-2xl overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
-              className="absolute top-4 end-4 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20"
+              className="absolute top-4 end-4 p-2 rounded-xl bg-sanad-bg text-sanad-navy hover:bg-sanad-blue-soft"
             >
               <X size={18} />
             </button>

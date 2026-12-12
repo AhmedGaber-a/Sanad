@@ -10,7 +10,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 /**
- * Standardized Sanad action button with crisp contrast, loading spinner, and accessible focus states.
+ * Unified calm EdTech action button adhering to Sanad's palette:
+ * Navy (#23364D) for structural CTAs, Muted Orange (#E8894D) sparingly for focal primary CTAs.
  */
 export function Button({
   variant = 'primary',
@@ -24,22 +25,29 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]'
+    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
 
   const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
-    primary: 'bg-sanad-blue text-white hover:bg-sanad-navy shadow-sm hover:shadow focus-visible:ring-sanad-blue',
-    accent: 'bg-sanad-orange text-white hover:bg-sanad-orange-dark shadow-sm hover:shadow focus-visible:ring-sanad-orange',
-    navy: 'bg-sanad-navy text-white hover:bg-sanad-blue shadow-sm focus-visible:ring-sanad-navy',
-    secondary: 'bg-sanad-blue-soft text-sanad-blue hover:bg-sanad-blue/15 focus-visible:ring-sanad-blue',
-    ghost: 'border border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue hover:bg-sanad-blue-soft focus-visible:ring-sanad-blue',
-    outline: 'border-2 border-sanad-navy text-sanad-navy bg-transparent hover:bg-sanad-navy hover:text-white focus-visible:ring-sanad-navy',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600',
+    primary:
+      'bg-sanad-navy text-white hover:bg-sanad-blue shadow-sanad focus-visible:ring-sanad-navy',
+    accent:
+      'bg-sanad-orange text-white hover:bg-sanad-orange-dark shadow-sanad focus-visible:ring-sanad-orange',
+    navy:
+      'bg-sanad-navy text-white hover:bg-sanad-blue shadow-sanad focus-visible:ring-sanad-navy',
+    secondary:
+      'bg-sanad-blue-soft text-sanad-navy border border-sanad-silver hover:bg-[#E3EBF4] focus-visible:ring-sanad-blue',
+    ghost:
+      'border border-sanad-silver bg-white text-text-primary hover:border-sanad-blue/40 hover:bg-sanad-bg focus-visible:ring-sanad-blue',
+    outline:
+      'border border-sanad-navy text-sanad-navy bg-transparent hover:bg-sanad-blue-soft focus-visible:ring-sanad-navy',
+    danger:
+      'bg-sanad-error text-white hover:bg-[#B85B5B] focus-visible:ring-sanad-error',
   }
 
   const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
-    sm: 'text-xs sm:text-sm px-4 py-2',
+    sm: 'text-xs sm:text-sm px-3.5 py-2',
     md: 'text-sm px-5 py-2.5',
-    lg: 'text-sm sm:text-base px-7 py-3.5',
+    lg: 'text-sm sm:text-base px-6 py-3',
   }
 
   return (

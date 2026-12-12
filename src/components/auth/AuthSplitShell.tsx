@@ -85,46 +85,46 @@ export function AuthSplitShell({
         </div>
       </div>
 
-      {/* Architectural Brand Panel (Desktop) */}
-      <aside className="hidden lg:flex w-[44%] xl:w-[46%] relative bg-sanad-navy text-white flex-col justify-between p-12 overflow-hidden">
-        <div className="absolute inset-0">
-          <Image
-            src="/assets/sanad-campus.jpg"
-            alt={isAr ? 'مبنى الأكاديمية' : 'Academic Campus'}
-            fill
-            className="object-cover object-center opacity-20"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-sanad-navy/95 via-sanad-navy/90 to-sanad-blue/80" />
-          <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-        </div>
-
+      {/* Calm Editorial Campus Panel (Desktop) */}
+      <aside className="hidden lg:flex w-[44%] xl:w-[46%] relative bg-sanad-blue-soft border-s border-sanad-silver text-text-primary flex-col justify-between p-12 overflow-hidden">
         <div className="relative z-10">
-          <SanadLogo variant="dark" size="lg" priority />
+          <SanadLogo variant="light" size="lg" priority />
         </div>
 
-        <div className="relative z-10 max-w-md space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-sanad-orange">
-            <ShieldCheck size={15} />
-            <span>{isAr ? 'بيئة تعليمية وتطبيقية موثقة' : 'Verified Applied Learning Space'}</span>
+        <div className="relative z-10 space-y-6 my-auto">
+          <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden border border-sanad-silver bg-white shadow-sanad">
+            <Image
+              src="/assets/sanad-campus.jpg"
+              alt={isAr ? 'مبنى معهد المستقبل العالي' : 'Academic Campus'}
+              fill
+              className="object-cover object-center"
+              priority
+            />
           </div>
-          <h2 className="font-kufi text-3xl font-extrabold leading-[1.45]">
-            {asideTitle ||
-              (isAr
-                ? 'من المعرفة الأكاديمية إلى الخبرة العملية'
-                : 'From Academic Knowledge to Practical Experience')}
-          </h2>
-          <p className="text-sm text-slate-200 leading-[1.9]">
-            {asideDescription ||
-              (isAr
-                ? 'اعمل على مشروعات مرتبطة بمقرراتك، تبادل المهارات مع زملائك، وابنِ خبرة عملية حقيقية تحت إشراف أكاديمي.'
-                : 'Work on course-aligned projects, exchange practical skills with peers, and build applied capability under faculty guidance.')}
-          </p>
+
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-sanad-silver px-3.5 py-1.5 text-xs font-semibold text-sanad-navy">
+              <ShieldCheck size={15} className="text-sanad-orange" />
+              <span>{isAr ? 'بيئة تعليمية وتطبيقية موثقة' : 'Verified Applied Learning Space'}</span>
+            </div>
+            <h2 className="font-kufi text-2xl xl:text-[1.75rem] font-extrabold text-sanad-navy leading-[1.45]">
+              {asideTitle ||
+                (isAr
+                  ? 'من المعرفة الأكاديمية إلى الخبرة العملية'
+                  : 'From Academic Knowledge to Practical Experience')}
+            </h2>
+            <p className="text-sm text-text-body leading-[1.9]">
+              {asideDescription ||
+                (isAr
+                  ? 'اعمل على مشروعات مرتبطة بمقرراتك، تبادل المهارات مع زملائك، وابنِ خبرة عملية حقيقية تحت إشراف أكاديمي.'
+                  : 'Work on course-aligned projects, exchange practical skills with peers, and build applied capability under faculty guidance.')}
+            </p>
+          </div>
         </div>
 
-        <div className="relative z-10 text-xs text-slate-300 border-t border-white/15 pt-5 flex items-center justify-between">
+        <div className="relative z-10 text-xs text-text-muted border-t border-sanad-silver pt-5 flex items-center justify-between">
           <span>{isAr ? 'سند — الجسر بين الجامعة وسوق العمل' : 'Sanad — Bridging Campus & Practice'}</span>
-          <span className="font-mono text-white/70">SANAD</span>
+          <span className="font-mono font-semibold text-sanad-navy">SANAD</span>
         </div>
       </aside>
     </div>

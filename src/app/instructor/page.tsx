@@ -31,10 +31,10 @@ type WorkRow = {
 };
 
 const ICON_TONE = {
-  navy: 'bg-sanad-navy text-white',
-  orange: 'bg-sanad-blue text-white',
-  blue: 'bg-sanad-blue text-white',
-  green: 'bg-emerald-600 text-white',
+  navy: 'bg-sanad-blue-soft text-sanad-navy border border-sanad-silver',
+  orange: 'bg-sanad-orange-soft text-[#A95724] border border-sanad-orange/25',
+  blue: 'bg-sanad-blue-soft text-sanad-blue border border-sanad-silver',
+  green: 'bg-[#EDF5F1] text-[#3F6C57] border border-sanad-success/25',
 } as const;
 
 async function getJson(url: string) {
@@ -94,21 +94,20 @@ export default function DoctorDashboardPage() {
     <DoctorShell>
       {gate ?? (
         <div className="flex flex-col gap-6">
-          {/* Welcome Banner */}
-          <section className="relative overflow-hidden rounded-3xl bg-sanad-navy p-6 text-white md:p-8 shadow-md">
-            <div aria-hidden="true" className="pointer-events-none absolute -start-16 -top-16 h-56 w-56 rounded-full bg-sanad-blue/30 blur-3xl" />
-            <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          {/* Calm Welcome Banner */}
+          <section className="rounded-2xl bg-white border border-sanad-silver p-6 md:p-8 shadow-sanad">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-sanad-orange backdrop-blur">
-                    <GraduationCap className="h-3.5 w-3.5" />
+                  <span className="flex items-center gap-1.5 rounded-full bg-sanad-blue-soft border border-sanad-silver px-3 py-1 text-xs font-semibold text-sanad-navy">
+                    <GraduationCap className="h-3.5 w-3.5 text-sanad-orange" />
                     {t('instr.dash.badgeLabel')}
                   </span>
                 </div>
-                <h1 className="font-kufi mt-2 text-2xl font-black md:text-3xl text-white">
+                <h1 className="font-kufi mt-2.5 text-2xl font-extrabold md:text-3xl text-sanad-navy">
                   {t('instr.dash.welcome')} {user?.name || ''}!
                 </h1>
-                <p className="mt-1.5 max-w-xl text-xs md:text-sm text-slate-300 leading-relaxed">
+                <p className="mt-1.5 max-w-xl text-xs md:text-sm text-text-body leading-relaxed">
                   {t('instr.dash.subtitle')}
                 </p>
               </div>
@@ -116,7 +115,7 @@ export default function DoctorDashboardPage() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/instructor/grading/projects"
-                  className="rounded-xl bg-sanad-blue px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-sanad-blue/90"
+                  className="rounded-xl bg-sanad-orange px-4 py-2.5 text-xs font-bold text-white shadow-sanad transition hover:bg-sanad-orange-dark"
                 >
                   {t('instr.courses.grades')}
                 </Link>

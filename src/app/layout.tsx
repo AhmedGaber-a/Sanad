@@ -45,14 +45,14 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#101D35',
+  themeColor: '#F7F8FA',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
       <body
-        className={`${notoKufiArabic.variable} ${ibmPlexArabic.variable} ${plusJakartaSans.variable} font-sans bg-sanad-bg text-sanad-navy`}
+        className={`${notoKufiArabic.variable} ${ibmPlexArabic.variable} ${plusJakartaSans.variable} font-sans bg-sanad-bg text-text-primary`}
       >
         <AuthProvider>
           <OnboardingProvider>

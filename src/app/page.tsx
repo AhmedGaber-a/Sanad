@@ -2,9 +2,12 @@
 import React from 'react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { HeroSection } from '@/components/home/HeroSection'
+import { ProblemGapSection } from '@/components/home/ProblemGapSection'
 import { FeaturesSection } from '@/components/home/FeaturesSection'
-import { BrandShowcaseSection } from '@/components/home/BrandShowcaseSection'
-import { AboutSection } from '@/components/home/AboutSection'
+import { PracticalProjectsSection } from '@/components/home/PracticalProjectsSection'
+import { SkillExchangeSection } from '@/components/home/SkillExchangeSection'
+import { CollaborationSection } from '@/components/home/CollaborationSection'
+import { EvaluationSection } from '@/components/home/EvaluationSection'
 import { CTABanner } from '@/components/home/CTABanner'
 import { useAuth } from '@/lib/context/AuthContext'
 
@@ -14,9 +17,12 @@ export default function HomePage() {
   return (
     <AppLayout>
       <HeroSection />
+      <ProblemGapSection />
       <FeaturesSection />
-      <BrandShowcaseSection />
-      <AboutSection />
+      <PracticalProjectsSection />
+      <SkillExchangeSection />
+      <CollaborationSection />
+      <EvaluationSection />
       {!isAuthenticated && <CTABanner />}
     </AppLayout>
   )

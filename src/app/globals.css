@@ -44,6 +44,13 @@
   .font-kufi,
   .font-display {
     font-family: var(--font-kufi), var(--font-ibm-arabic), sans-serif;
+    letter-spacing: 0;
+  }
+
+  html[lang="en"] h1,
+  html[lang="en"] h2,
+  html[lang="en"] h3,
+  html[lang="en"] h4 {
     letter-spacing: -0.01em;
   }
 
@@ -52,62 +59,53 @@
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-sanad-blue ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-sanad-navy/60 ring-offset-2 ring-offset-white;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-sanad-blue text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-sanad-navy transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md active:scale-[0.98];
+    @apply bg-sanad-navy text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-sanad-blue transition-colors duration-200 cursor-pointer shadow-sanad;
   }
   .btn-accent {
-    @apply bg-sanad-orange text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-sanad-orange-dark transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md active:scale-[0.98];
+    @apply bg-sanad-orange text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-sanad-orange-dark transition-colors duration-200 cursor-pointer shadow-sanad;
   }
   .btn-navy {
-    @apply bg-sanad-navy text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-sanad-blue transition-all duration-200 cursor-pointer active:scale-[0.98];
+    @apply bg-sanad-navy text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-sanad-blue transition-colors duration-200 cursor-pointer;
   }
   .btn-ghost {
-    @apply border border-sanad-silver text-sanad-navy font-semibold px-6 py-2.5 rounded-xl hover:border-sanad-blue hover:bg-sanad-blue-soft transition-all duration-200 cursor-pointer active:scale-[0.98];
+    @apply border border-sanad-silver bg-white text-text-primary font-semibold px-5 py-2.5 rounded-xl hover:border-sanad-blue/50 hover:bg-sanad-blue-soft transition-colors duration-200 cursor-pointer;
   }
   .section-container {
     @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
   }
   .card {
-    @apply bg-white rounded-2xl shadow-sanad border border-sanad-silver/70;
+    @apply bg-white rounded-2xl shadow-sanad border border-sanad-silver;
   }
   .glass {
-    @apply bg-white/80 backdrop-blur-md border border-white/60;
+    @apply bg-white/90 backdrop-blur-sm border border-sanad-silver;
   }
-  /* Subtle architectural geometric Kufic grid background */
+  /* Subtle minimalist editorial grid texture */
   .sanad-geo-grid {
     background-image:
-      linear-gradient(to right, rgba(16, 29, 53, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(16, 29, 53, 0.04) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
-  .sanad-geo-grid-dark {
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      linear-gradient(to right, rgba(35, 54, 77, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(35, 54, 77, 0.035) 1px, transparent 1px);
     background-size: 40px 40px;
   }
 }
 
 @layer utilities {
   .animate-in {
-    animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: fadeSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .animate-fade-up {
-    animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .animate-float-slow {
-    animation: floatSlow 7s ease-in-out infinite;
+    animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   @keyframes fadeSlideIn {
     from {
       opacity: 0;
-      transform: translateY(-6px);
+      transform: translateY(-4px);
     }
     to {
       opacity: 1;
@@ -118,20 +116,11 @@
   @keyframes fadeUp {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
-    }
-  }
-
-  @keyframes floatSlow {
-    0%, 100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-6px);
     }
   }
 
@@ -150,7 +139,7 @@
 
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #D9DEE7 transparent;
+    scrollbar-color: #E5EAF0 transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 5px;
@@ -160,7 +149,7 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: #D9DEE7;
+    background-color: #E5EAF0;
     border-radius: 99px;
   }
 
@@ -169,7 +158,7 @@
   }
 
   .text-gradient {
-    @apply bg-gradient-to-l from-sanad-blue to-sanad-navy bg-clip-text text-transparent;
+    @apply text-sanad-navy;
   }
 }
 

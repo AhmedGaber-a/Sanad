@@ -23,6 +23,7 @@ import { Tabs } from '@/components/ui/Tabs'
 import { Avatar } from '@/components/ui/Avatar'
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui/StateDisplay'
 import { PointsPanel } from '@/components/peers/PointsPanel'
+import { TeamCollaborationVisual } from '@/components/visuals/TeamCollaborationVisual'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import { DEPARTMENTS } from '@/lib/departments'
@@ -174,29 +175,33 @@ export default function PeersCollaborationPage() {
     <AppLayout>
       <div className="bg-sanad-bg min-h-screen py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Header */}
-          <Card variant="navy" padding="lg" className="relative overflow-hidden">
-            <div className="absolute inset-0 sanad-geo-grid-dark pointer-events-none" />
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          {/* Calm Editorial Header */}
+          <Card variant="outlined" padding="lg">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
               <div>
                 <Badge variant="orange" className="mb-3">
                   <Users size={13} />
                   <span>{isAr ? 'التعاون بين الطلاب عبر الأقسام' : 'Cross-Department Student Collaboration'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-white">
+                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
                   {isAr ? 'التعاون الطلابي ودليل الزملاء' : 'Student Collaboration Network'}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl">
+                <p className="text-xs sm:text-sm text-text-body mt-1.5 max-w-2xl">
                   {isAr
                     ? 'تعرّف على زملائك من مختلف التخصصات والأقسام، تواصل معهم لتشكيل فرق المشروعات، وتبادلوا الخبرات والمهارات.'
                     : 'Discover fellow students across departments, connect for team projects, and collaborate in shared rooms.'}
                 </p>
               </div>
-              <Link href="/practical">
-                <Button variant="secondary" size="sm">
-                  {isAr ? 'استكشاف المشروعات' : 'Explore Projects'}
-                </Button>
-              </Link>
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="hidden md:block">
+                  <TeamCollaborationVisual tone="blue" size="sm" />
+                </div>
+                <Link href="/practical">
+                  <Button variant="secondary" size="sm">
+                    {isAr ? 'استكشاف المشروعات' : 'Explore Projects'}
+                  </Button>
+                </Link>
+              </div>
             </div>
           </Card>
 

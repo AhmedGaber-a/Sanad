@@ -97,19 +97,7 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('elite_user');
-        if (cached) {
-          return JSON.parse(cached);
-        }
-      } catch {
-        // ignore cache parse failure
-      }
-    }
-    return null;
-  });
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
@@ -119,6 +107,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         // Purge any legacy token stored in localStorage prior to HttpOnly-only hardening
         localStorage.removeItem('token');
+        try {
+          const cached = localStorage.getItem('elite_user');
+          if (cached) {
+            setUser((prev) => prev ?? JSON.parse(cached));
+          }
+        } catch {
+          // ignore cache parse failure
+        }
       }
 
       const res = await fetch('/api/auth/me', {

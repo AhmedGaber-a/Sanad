@@ -146,7 +146,7 @@ export default function DoctorProjectsGradingPage() {
 
       {gate ?? (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Stat label={t('instr.projects.submissions')} value={visibleRows.length} />
             <Stat label={t('instr.grading.graded')} value={gradedCount} />
             <Stat label={t('instr.grading.awaitingGrade')} value={visibleRows.length - gradedCount} />

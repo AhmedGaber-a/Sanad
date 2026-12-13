@@ -58,12 +58,39 @@
     @apply box-border;
   }
 
+  h1, h2, h3, h4, h5, h6, p, blockquote, li {
+    overflow-wrap: break-word;
+  }
+
   :focus-visible {
     @apply outline-none ring-2 ring-sanad-navy/60 ring-offset-2 ring-offset-white;
   }
 }
 
 @layer components {
+  /* Complete Sanad EdTech Typography Hierarchy */
+  .heading-hero {
+    @apply font-kufi font-bold text-sanad-navy text-[1.65rem] leading-[1.6] sm:text-[2.15rem] sm:leading-[1.55] lg:text-[2.6rem] lg:leading-[1.5];
+  }
+  .heading-page {
+    @apply font-kufi font-bold text-sanad-navy text-[1.35rem] leading-[1.6] sm:text-[1.75rem] sm:leading-[1.52];
+  }
+  .heading-section {
+    @apply font-kufi font-bold text-sanad-navy text-[1.2rem] leading-[1.6] sm:text-[1.5rem] sm:leading-[1.52];
+  }
+  .heading-card {
+    @apply font-kufi font-bold text-sanad-navy text-base leading-[1.6] sm:text-lg sm:leading-[1.55];
+  }
+  .body-editorial {
+    @apply text-sm sm:text-[15px] text-text-body leading-[1.85];
+  }
+  .label-text {
+    @apply text-xs sm:text-sm font-semibold text-sanad-navy leading-snug;
+  }
+  .meta-text {
+    @apply text-xs text-text-muted leading-relaxed;
+  }
+
   .btn-primary {
     @apply bg-sanad-navy text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-sanad-blue transition-colors duration-200 cursor-pointer shadow-sanad;
   }

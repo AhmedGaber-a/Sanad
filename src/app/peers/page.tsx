@@ -178,12 +178,12 @@ export default function PeersCollaborationPage() {
           {/* Calm Editorial Header */}
           <Card variant="outlined" padding="lg">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div>
+              <div className="min-w-0">
                 <Badge variant="orange" className="mb-3">
                   <Users size={13} />
                   <span>{isAr ? 'التعاون بين الطلاب عبر الأقسام' : 'Cross-Department Student Collaboration'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+                <h1 className="heading-page">
                   {isAr ? 'التعاون الطلابي ودليل الزملاء' : 'Student Collaboration Network'}
                 </h1>
                 <p className="text-xs sm:text-sm text-text-body mt-1.5 max-w-2xl">
@@ -240,18 +240,18 @@ export default function PeersCollaborationPage() {
                         key={req.id}
                         className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4 flex flex-wrap items-center justify-between gap-3"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <Link
                             href={`/peers/${req.person.id}`}
-                            className="font-bold text-sm text-sanad-navy hover:text-sanad-blue"
+                            className="font-bold text-sm text-sanad-navy hover:text-sanad-blue block truncate"
                           >
                             {req.person.fullName || req.person.name}
                           </Link>
                           {req.person.college && (
-                            <p className="text-xs text-text-muted">{req.person.college}</p>
+                            <p className="text-xs text-text-muted truncate">{req.person.college}</p>
                           )}
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2 shrink-0">
                           <Button
                             variant="primary"
                             size="sm"
@@ -290,17 +290,17 @@ export default function PeersCollaborationPage() {
                     {outgoing.map((req) => (
                       <div
                         key={req.id}
-                        className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4 flex items-center justify-between gap-3"
+                        className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4 flex flex-wrap items-center justify-between gap-3"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <Link
                             href={`/peers/${req.person.id}`}
-                            className="font-bold text-sm text-sanad-navy hover:text-sanad-blue"
+                            className="font-bold text-sm text-sanad-navy hover:text-sanad-blue block truncate"
                           >
                             {req.person.fullName || req.person.name}
                           </Link>
                           {req.person.college && (
-                            <p className="text-xs text-text-muted">{req.person.college}</p>
+                            <p className="text-xs text-text-muted truncate">{req.person.college}</p>
                           )}
                         </div>
                         <Badge variant="silver">
@@ -393,7 +393,7 @@ export default function PeersCollaborationPage() {
                     const sent = sentIds.has(peer.id)
                     const peerName = peer.fullName || peer.name
                     return (
-                      <Card key={peer.id} hover padding="lg" className="flex flex-col justify-between">
+                      <Card key={peer.id} hover padding="lg" className="flex flex-col justify-between min-w-0">
                         <div>
                           <div className="flex items-start gap-3 mb-4">
                             <Avatar

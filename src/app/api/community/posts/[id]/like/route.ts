@@ -73,7 +73,7 @@ export async function POST(
             title: 'إعجاب جديد بمنشورك',
             message: `${authUser.name} أُعجب بمنشورك.`,
             messageAr: `${authUser.name} أُعجب بمنشورك.`,
-            actionUrl: `/community#post-${postId}`,
+            actionUrl: `/community?post=${postId}`,
           },
         });
       }

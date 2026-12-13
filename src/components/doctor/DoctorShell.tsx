@@ -12,6 +12,7 @@ import {
   Repeat,
   Bell,
   UserCircle,
+  BookMarked,
   Menu,
   X,
   LogOut,
@@ -38,6 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/instructor/submissions', labelAr: 'التسليمات', labelEn: 'Submissions', icon: FileCheck2 },
   { href: '/instructor/grading/projects', labelAr: 'تقييم المشروعات', labelEn: 'Project Grading', icon: ClipboardCheck },
   { href: '/instructor/grading/skills', labelAr: 'تقييم المهارات', labelEn: 'Skill Grading', icon: Repeat },
+  { href: '/instructor/learning-list', labelAr: 'قائمة التعلم', labelEn: 'Learning List', icon: BookMarked },
   { href: '/instructor/notifications', labelAr: 'الإشعارات', labelEn: 'Notifications', icon: Bell },
   { href: '/instructor/profile', labelAr: 'الملف الشخصي', labelEn: 'Profile', icon: UserCircle },
 ]
@@ -229,7 +231,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0">
           {children}
         </main>
       </div>
@@ -241,7 +243,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="fixed inset-y-0 start-0 w-72 bg-white border-e border-sanad-silver shadow-2xl overflow-y-auto"
+            className="fixed inset-y-0 start-0 w-[min(18rem,85vw)] bg-white border-e border-sanad-silver shadow-2xl overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <button

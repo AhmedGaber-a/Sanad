@@ -62,7 +62,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset max-w-full whitespace-normal text-center leading-snug',
         TONE[tone] || TONE.neutral
       )}
     >
@@ -88,7 +88,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-2xl bg-white border border-sanad-silver/80 shadow-sanad', className)}>
+    <div className={cn('min-w-0 rounded-2xl bg-white border border-sanad-silver/80 shadow-sanad', className)}>
       {children}
     </div>
   )
@@ -135,17 +135,17 @@ export function PageHeader({
   actions?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 pb-2">
-      <div>
+    <div className="flex flex-wrap items-end justify-between gap-4 pb-2 min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold tracking-tight text-sanad-navy">
+          <h1 className="heading-page break-words">
             {title}
           </h1>
           {meta}
         </div>
-        {subtitle && <p className="mt-1.5 text-xs sm:text-sm text-text-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1.5 text-xs sm:text-sm text-text-muted leading-relaxed break-words">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-w-full">{actions}</div>}
     </div>
   )
 }
@@ -217,7 +217,7 @@ export function NoticeBar({ notice }: { notice: Notice }) {
       role="status"
       aria-live="polite"
       className={cn(
-        'fixed bottom-5 end-5 z-50 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-bold shadow-sanad-lg border',
+        'fixed bottom-5 end-5 z-50 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-bold shadow-sanad-lg border max-w-[calc(100vw-2rem)]',
         notice.type === 'ok'
           ? 'bg-sanad-navy text-white border-white/15'
           : 'bg-rose-600 text-white border-rose-400'

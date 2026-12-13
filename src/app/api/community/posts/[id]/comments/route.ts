@@ -74,9 +74,12 @@ export async function POST(
         include: { author: { select: PUBLIC_USER_SELECT } },
       });
 
-      if (!parentComment) {
-        return NextResponse.json({ error: 'التعليق الأصلي غير موجود' }, { status: 404 });
+      if (!parentComment || parentComment.postId !== postId) {
+        return NextResponse.json({ error: 'التعليق الأصلي غير موجود لهذا المنشور' }, { status: 404 });
       }
+
+      // Collapse replies-to-replies onto the top-level parent comment so they always render in the thread
+      const targetParentId = parentComment.parentId ?? parentComment.id;
 
       // Create nested comment reply with parentId
       const reply = await prisma.postComment.create({
@@ -85,7 +88,7 @@ export async function POST(
           authorId,
           text: trimmedText,
           textAr: sanitizedTextAr,
-          parentId: effectiveParentId,
+          parentId: targetParentId,
         },
         include: {
           author: { select: PUBLIC_USER_SELECT },
@@ -105,7 +108,7 @@ export async function POST(
             title: 'رد جديد على تعليقك',
             message: `${authUser.name} رد على تعليقك: "${trimmedText.slice(0, 50)}..."`,
             messageAr: `${authUser.name} رد على تعليقك: "${trimmedText.slice(0, 50)}..."`,
-            actionUrl: `/community#post-${postId}`,
+            actionUrl: `/community?post=${postId}`,
           },
         });
       }

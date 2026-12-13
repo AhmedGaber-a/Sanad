@@ -90,8 +90,8 @@ export default function InstructorProfilePage() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Header */}
-          <div>
-            <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.profile.title')}</h1>
+          <div className="min-w-0">
+            <h1 className="heading-page">{t('instr.profile.title')}</h1>
             <p className="mt-1 text-sm text-slate-500">
               {t('instr.profile.subtitle')}
             </p>
@@ -111,7 +111,7 @@ export default function InstructorProfilePage() {
                     <span className="grid h-20 w-20 place-items-center rounded-3xl bg-sanad-blue text-2xl font-black text-white shadow-lg mb-4">
                       {profile.name.slice(0, 2)}
                     </span>
-                    <h2 className="font-kufi text-xl font-extrabold text-sanad-navy">{profile.fullName || profile.name}</h2>
+                    <h2 className="font-kufi text-xl leading-[1.55] font-extrabold text-sanad-navy break-words">{profile.fullName || profile.name}</h2>
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       {t('instr.profile.verifiedBadge')}
@@ -119,17 +119,17 @@ export default function InstructorProfilePage() {
                   </div>
 
                   <div className="mt-6 space-y-3.5 text-xs">
-                    <div className="flex items-center gap-2.5 text-slate-600">
+                    <div className="flex items-center gap-2.5 text-slate-600 min-w-0">
                       <Mail className="h-4 w-4 text-sanad-orange shrink-0" />
-                      <span className="font-semibold text-slate-700 dir-ltr">{profile.email}</span>
+                      <span dir="ltr" className="font-semibold text-slate-700 truncate min-w-0">{profile.email}</span>
                     </div>
-                    <div className="flex items-center gap-2.5 text-slate-600">
+                    <div className="flex items-center gap-2.5 text-slate-600 min-w-0">
                       <GraduationCap className="h-4 w-4 text-sanad-orange shrink-0" />
-                      <span>{profile.college}</span>
+                      <span className="break-words min-w-0">{profile.college}</span>
                     </div>
-                    <div className="flex items-center gap-2.5 text-slate-600">
+                    <div className="flex items-center gap-2.5 text-slate-600 min-w-0">
                       <BookOpen className="h-4 w-4 text-sanad-orange shrink-0" />
-                      <span>{t('instr.profile.specialty')}: {profile.specialty}</span>
+                      <span className="break-words min-w-0">{t('instr.profile.specialty')}: {profile.specialty}</span>
                     </div>
                   </div>
 

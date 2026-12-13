@@ -28,7 +28,7 @@ export function Tabs<T extends string>({
     return (
       <div
         role="tablist"
-        className={cn('flex items-center gap-1 overflow-x-auto border-b border-sanad-silver scrollbar-thin', className)}
+        className={cn('flex items-center gap-1 max-w-full overflow-x-auto border-b border-sanad-silver scrollbar-thin', className)}
       >
         {options.map((tab) => {
           const active = value === tab.key
@@ -40,7 +40,7 @@ export function Tabs<T extends string>({
               aria-selected={active}
               onClick={() => onChange(tab.key)}
               className={cn(
-                'inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors',
+                'inline-flex items-center gap-2 px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 -mb-px transition-colors',
                 active
                   ? 'border-sanad-orange text-sanad-navy'
                   : 'border-transparent text-text-body hover:text-sanad-navy'
@@ -68,7 +68,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={cn('inline-flex flex-wrap items-center gap-1 rounded-xl bg-white p-1 border border-sanad-silver shadow-sanad', className)}
+      className={cn('inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl bg-white p-1 border border-sanad-silver shadow-sanad', className)}
     >
       {options.map((tab) => {
         const active = value === tab.key
@@ -80,7 +80,7 @@ export function Tabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(tab.key)}
             className={cn(
-              'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors',
+              'inline-flex items-center gap-2 rounded-lg px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold max-w-full whitespace-normal text-center leading-snug transition-colors',
               active
                 ? 'bg-sanad-blue-soft text-sanad-navy'
                 : 'text-text-body hover:text-sanad-navy hover:bg-sanad-bg'

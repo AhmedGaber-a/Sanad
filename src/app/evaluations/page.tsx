@@ -17,6 +17,7 @@ interface ProjectSummary {
   id: string
   title: string
   type: string
+  courseCode?: string | null
   courseName?: string | null
   domain?: string
 }
@@ -82,12 +83,12 @@ export default function EvaluationsPage() {
           {/* Calm Editorial Header */}
           <Card variant="softBlue" padding="lg">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <Badge variant="orange" className="mb-3">
                   <ShieldCheck size={13} />
                   <span>{isAr ? 'مساران مستقلان للتقييم' : 'Two Independent Evaluation Tracks'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+                <h1 className="heading-page">
                   {isAr ? 'التقييمات الأكاديمية والمهنية' : 'Academic & Professional Evaluations'}
                 </h1>
                 <p className="text-xs sm:text-sm text-text-body mt-1.5 max-w-2xl">
@@ -148,13 +149,26 @@ export default function EvaluationsPage() {
                             type="button"
                             onClick={() => setSelectedId(p.id)}
                             className={cn(
-                              'rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-start',
+                              'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all text-start',
                               active
                                 ? 'border-sanad-blue bg-sanad-blue text-white shadow-sm'
                                 : 'border-sanad-silver bg-white text-sanad-navy hover:border-sanad-blue/50'
                             )}
                           >
-                            {p.title}
+                            {p.courseCode && (
+                              <span
+                                dir="ltr"
+                                className={cn(
+                                  'font-mono text-[11px] px-1.5 py-0.5 rounded-md border',
+                                  active
+                                    ? 'bg-white/15 border-white/30 text-white'
+                                    : 'bg-sanad-blue/10 border-sanad-blue/20 text-sanad-blue'
+                                )}
+                              >
+                                {p.courseCode}
+                              </span>
+                            )}
+                            <span>{p.title}</span>
                           </button>
                         )
                       })}
@@ -167,13 +181,13 @@ export default function EvaluationsPage() {
 
               {/* Verified Skill Exchange Outcomes */}
               <Card padding="lg">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center shrink-0">
                       <RefreshCw size={20} />
                     </div>
-                    <div>
-                      <h2 className="font-kufi text-lg font-bold text-sanad-navy">
+                    <div className="min-w-0">
+                      <h2 className="font-kufi text-lg font-bold text-sanad-navy leading-[1.55]">
                         {isAr ? 'نتائج تبادل المهارات الموثقة' : 'Verified Skill Exchange Outcomes'}
                       </h2>
                       <p className="text-xs text-text-muted">
@@ -208,10 +222,10 @@ export default function EvaluationsPage() {
                         pointsData.skillsLearned.map((item) => (
                           <div
                             key={item.id}
-                            className="rounded-xl bg-sanad-bg border border-sanad-silver/80 px-4 py-3 flex items-center justify-between"
+                            className="rounded-xl bg-sanad-bg border border-sanad-silver/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2"
                           >
-                            <div>
-                              <p className="text-sm font-bold text-sanad-navy">{item.skill}</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-bold text-sanad-navy truncate">{item.skill}</p>
                               {item.teacher?.name && (
                                 <p className="text-xs text-text-muted">
                                   {isAr ? `مع ${item.teacher.name}` : `With ${item.teacher.name}`}
@@ -234,10 +248,10 @@ export default function EvaluationsPage() {
                         pointsData.skillsTaught.slice(0, 6).map((item) => (
                           <div
                             key={item.id}
-                            className="rounded-xl bg-sanad-bg border border-sanad-silver/80 px-4 py-3 flex items-center justify-between"
+                            className="rounded-xl bg-sanad-bg border border-sanad-silver/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2"
                           >
-                            <div>
-                              <p className="text-sm font-bold text-sanad-navy">{item.skill}</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-bold text-sanad-navy truncate">{item.skill}</p>
                               {item.learner?.name && (
                                 <p className="text-xs text-text-muted">
                                   {isAr ? `المتعلم: ${item.learner.name}` : `Learner: ${item.learner.name}`}

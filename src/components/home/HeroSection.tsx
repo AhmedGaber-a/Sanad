@@ -37,10 +37,10 @@ export function HeroSection() {
       <div className="section-container relative z-10 py-12 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Editorial Text Column */}
-          <div className="lg:col-span-6 space-y-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-sanad-silver px-3.5 py-1.5 text-xs font-semibold text-sanad-navy shadow-sanad">
+          <div className="lg:col-span-6 space-y-6 animate-fade-up min-w-0">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl sm:rounded-full bg-white border border-sanad-silver px-3.5 py-1.5 text-xs font-semibold text-sanad-navy shadow-sanad">
               <Building2 size={14} className="text-sanad-orange shrink-0" />
-              <span>
+              <span className="break-words">
                 {isAr
                   ? 'معهد المستقبل العالي للدراسات التكنولوجيا المتخصصة'
                   : 'Future Higher Institute for Specialized Tech Studies'}

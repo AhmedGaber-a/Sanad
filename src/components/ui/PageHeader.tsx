@@ -35,26 +35,26 @@ export function PageHeader({
   return (
     <section
       className={cn(
-        'rounded-2xl border p-6 sm:p-8 shadow-sanad',
+        'rounded-2xl border p-5 sm:p-8 shadow-sanad min-w-0 max-w-full',
         toneClass,
         className
       )}
     >
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2.5 max-w-3xl">
-          {badge && <div>{badge}</div>}
-          <h1 className="font-kufi text-[1.5rem] leading-[1.6] sm:text-[1.85rem] sm:leading-[1.55] font-bold text-sanad-navy">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6 min-w-0">
+        <div className="space-y-2.5 max-w-3xl min-w-0 w-full">
+          {badge && <div className="max-w-full">{badge}</div>}
+          <h1 className="heading-page break-words">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-sm sm:text-base text-text-body leading-[1.85] max-w-2xl">
+            <p className="body-editorial max-w-2xl break-words">
               {subtitle}
             </p>
           )}
         </div>
 
         {(aside || actions) && (
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0 max-w-full">
             {aside}
             {actions}
           </div>

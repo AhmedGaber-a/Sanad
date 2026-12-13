@@ -6,6 +6,7 @@ import {
   authorizeStudentForProjectDb,
   isInstructorAuthorizedForProject,
 } from '@/lib/services/projectAccess';
+import { resolveCourseCode } from '@/lib/services/academicData';
 import { communityFileSrc } from '@/lib/utils/communityUpload';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,11 @@ export async function GET(
         OR: [{ slug: projectParam }, { id: projectParam }],
       },
       include: {
+        academicOffering: {
+          include: {
+            course: true,
+          },
+        },
         teams: {
           include: {
             members: {
@@ -207,6 +213,11 @@ export async function GET(
           expectedDeliverables: project.expectedDeliverables,
           illustration: project.illustration,
           category: project.category,
+          academicOfferingId: project.academicOfferingId,
+          courseName: project.academicOffering?.course?.nameAr || null,
+          courseCode: project.academicOffering?.course
+            ? resolveCourseCode(project.academicOffering.course, project.academicOffering.academicYear)
+            : null,
           createdAt: project.createdAt,
           updatedAt: project.updatedAt,
         },

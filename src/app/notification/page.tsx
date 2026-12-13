@@ -103,7 +103,7 @@ export default function NotificationsPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+              <h1 className="heading-page">
                 {isAr ? 'الإشعارات والتنبيهات' : 'Notifications'}
               </h1>
               <p className="text-xs sm:text-sm text-text-muted mt-1">
@@ -166,17 +166,17 @@ export default function NotificationsPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-2">
-                          <h2 className="font-kufi text-sm font-bold text-sanad-navy">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <h2 className="font-kufi text-sm font-bold text-sanad-navy leading-[1.55] break-words">
                             {n.title}
                           </h2>
                           {n.unread && <Badge variant="orange">{isAr ? 'جديد' : 'New'}</Badge>}
                         </div>
-                        <span className="text-[11px] text-text-muted">
+                        <span className="text-[11px] text-text-muted shrink-0">
                           {isAr ? n.timeAgoAr || n.timeAgo : n.timeAgo}
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-text-body leading-relaxed">
+                      <p className="text-xs sm:text-sm text-text-body leading-relaxed break-words">
                         {isAr ? n.messageAr || n.message : n.message}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">

@@ -31,6 +31,8 @@ type ProjectSummary = {
   type: string;
   description: string | null;
   completionTime: string | null;
+  courseCode?: string | null;
+  courseName?: string | null;
   activeStudentsCount: number;
   activeTeamsCount: number;
   submissionsCount: number;
@@ -70,11 +72,15 @@ export default function InstructorProjectsPage() {
   }, [projects]);
 
   const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return projects.filter((p) => {
       const matchSearch =
-        p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (p.description && p.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        p.domain.toLowerCase().includes(searchTerm.toLowerCase());
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        (p.description && p.description.toLowerCase().includes(q)) ||
+        (p.courseCode && p.courseCode.toLowerCase().includes(q)) ||
+        (p.courseName && p.courseName.toLowerCase().includes(q)) ||
+        p.domain.toLowerCase().includes(q);
       const matchDomain = domainFilter === 'ALL' || p.domain === domainFilter;
       return matchSearch && matchDomain;
     });
@@ -94,9 +100,9 @@ export default function InstructorProjectsPage() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.projects.title')}</h1>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="min-w-0">
+              <h1 className="heading-page">{t('instr.projects.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.projects.subtitle')}
               </p>
@@ -149,7 +155,7 @@ export default function InstructorProjectsPage() {
             </div>
 
             {domains.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setDomainFilter('ALL')}
@@ -220,18 +226,33 @@ export default function InstructorProjectsPage() {
                   <div>
                     {/* Badges */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                      <span className="flex items-center gap-1.5 rounded-lg bg-sanad-navy/5 px-2.5 py-1 text-xs font-bold text-sanad-navy">
-                        <Layers className="h-3.5 w-3.5 text-sanad-orange" />
-                        {proj.domain || t('instr.projects.soloType')}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        {proj.courseCode && (
+                          <span
+                            dir="ltr"
+                            className="rounded-lg bg-sanad-navy px-2.5 py-1 font-mono text-xs font-bold text-white"
+                          >
+                            {proj.courseCode}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1.5 rounded-lg bg-sanad-navy/5 px-2.5 py-1 text-xs font-bold text-sanad-navy">
+                          <Layers className="h-3.5 w-3.5 text-sanad-orange shrink-0" />
+                          {proj.domain || t('instr.projects.soloType')}
+                        </span>
+                      </div>
                       <Pill tone={proj.type === 'TEAM' ? 'blue' : 'amber'}>
                         {proj.type === 'TEAM' ? t('instr.projects.teamType') : t('instr.projects.soloType')}
                       </Pill>
                     </div>
 
                     {/* Title & Description */}
-                    <div className="mt-4">
-                      <h3 className="text-xl font-extrabold text-sanad-navy group-hover:text-sanad-orange transition">
+                    <div className="mt-4 min-w-0">
+                      {proj.courseName && (
+                        <p className="text-xs font-semibold text-sanad-blue mb-1 truncate">
+                          {proj.courseName}
+                        </p>
+                      )}
+                      <h3 className="font-kufi text-lg sm:text-xl leading-[1.55] font-extrabold text-sanad-navy group-hover:text-sanad-orange transition break-words">
                         {proj.title}
                       </h3>
                       {proj.description && (
@@ -265,20 +286,20 @@ export default function InstructorProjectsPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
+                  <div className="mt-6 flex flex-wrap items-center gap-2 pt-4 border-t border-slate-100">
                     <Link
                       href="/instructor/submissions"
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sanad-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-sanad-navy/90"
+                      className="min-w-[120px] flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sanad-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-sanad-navy/90"
                     >
-                      <FileCheck className="h-3.5 w-3.5" />
-                      {t('instr.projects.reviewDeliverables')}
+                      <FileCheck className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t('instr.projects.reviewDeliverables')}</span>
                     </Link>
                     <Link
                       href="/instructor/grading/projects"
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-sanad-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
+                      className="min-w-[120px] flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-sanad-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
                     >
-                      <Award className="h-3.5 w-3.5 text-sanad-orange" />
-                      {t('instr.projects.gradeCoursework')}
+                      <Award className="h-3.5 w-3.5 text-sanad-orange shrink-0" />
+                      <span>{t('instr.projects.gradeCoursework')}</span>
                     </Link>
                   </div>
                 </Card>

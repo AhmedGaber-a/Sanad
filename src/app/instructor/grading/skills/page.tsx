@@ -85,11 +85,12 @@ function EvidenceBadge({ swap }: { swap: SkillSwap }) {
   const { t } = useLanguage();
   const ev = swap.evidence;
   if (!ev) return null;
-  const meta = EVIDENCE_LABEL[ev.level];
+  const meta = EVIDENCE_LABEL[ev.level] ?? EVIDENCE_LABEL.NONE;
+  const tone = EVIDENCE_TONE[ev.level] ?? 'gray';
   const items = (id: string) => ev.roomItems?.[id] ?? 0;
   return (
     <div className="text-right">
-      <Pill tone={EVIDENCE_TONE[ev.level]}>{t('instr.grading.auditLabel')} {meta.label}</Pill>
+      <Pill tone={tone}>{t('instr.grading.auditLabel')} {meta.label}</Pill>
       <p className="mt-1 text-xs text-slate-500">
         {ev.examsTaken}/2 · {items(swap.from.id)} / {items(swap.to.id)}
       </p>
@@ -261,7 +262,7 @@ export default function DoctorSkillsGradingPage() {
                       const saved = swap.skillGrades.find((g) => g.studentId === st.id);
                       const learned = swap.exams?.[st.id];
                       return (
-                        <div key={key} className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200/70">
+                        <div key={key} className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200/70 min-w-0">
                           <div className="mb-3 flex items-center gap-3">
                             <Avatar name={studentName(st)} size="sm" />
                             <div className="min-w-0">

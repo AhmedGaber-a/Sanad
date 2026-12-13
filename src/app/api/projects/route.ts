@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { requireInstructor } from '@/lib/services/instructorAuth';
 import { isStudentAuthorizedForProject } from '@/lib/services/projectAccess';
+import { resolveCourseCode } from '@/lib/services/academicData';
 import { sanitizeUserText } from '@/lib/utils/sanitize';
 import { ProjectType } from '@prisma/client';
 
@@ -169,7 +170,9 @@ export async function GET(req: NextRequest) {
       category: p.category,
       academicOfferingId: p.academicOfferingId,
       courseName: p.academicOffering?.course?.nameAr || null,
-      courseCode: p.academicOffering?.course?.code || null,
+      courseCode: p.academicOffering?.course
+        ? resolveCourseCode(p.academicOffering.course, p.academicOffering.academicYear)
+        : null,
       teams: p.teams.map((t) => ({
         id: t.slug || t.id,
         dbId: t.id,

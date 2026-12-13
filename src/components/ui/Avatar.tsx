@@ -5,10 +5,10 @@ import { cn } from '@/lib/utils/cn'
 export type AvatarType = 'male' | 'female' | 'auto'
 
 interface AvatarProps {
-  src?: string
+  src?: string | null
   name: string
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
-  avatarType?: AvatarType | string
+  avatarType?: AvatarType | string | null
   className?: string
 }
 
@@ -21,7 +21,7 @@ const sizes = {
 }
 
 export function detectAvatarType(name: string): 'male' | 'female' {
-  const normalized = name.toLowerCase().trim()
+  const normalized = (typeof name === 'string' ? name : '').toLowerCase().trim()
   if (
     normalized.includes('mohamed') ||
     normalized.includes('mohammed') ||
@@ -77,12 +77,15 @@ export function MaleSvg({ className = '' }: { className?: string }) {
 }
 
 function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+  const safeName = typeof name === 'string' ? name : ''
+  return safeName.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || '؟'
 }
 
 export function Avatar({ src, name, size = 'md', avatarType = 'auto', className }: AvatarProps) {
+  const safeName = typeof name === 'string' ? name : ''
   const s = sizes[size]
-  const rawType = avatarType === 'auto' ? detectAvatarType(name) : avatarType
+  const normalizedInput = typeof avatarType === 'string' ? avatarType.trim().toLowerCase() : ''
+  const rawType = !normalizedInput || normalizedInput === 'auto' ? detectAvatarType(safeName) : normalizedInput
   const resolvedType = (rawType === 'female' || rawType === 'hijab' || rawType === 'niqab') ? 'female' : 'male'
 
   const isImageSrc = Boolean(src && (src.startsWith('data:') || src.startsWith('/') || src.startsWith('http') || src.includes('.')));
@@ -90,20 +93,20 @@ export function Avatar({ src, name, size = 'md', avatarType = 'auto', className 
     return (
       <div className={cn('relative rounded-full overflow-hidden flex-shrink-0', s.outer, className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={name} className="w-full h-full object-cover" />
+        <img src={src} alt={safeName} className="w-full h-full object-cover" />
       </div>
     )
   }
 
   return (
-    <div className={cn('relative rounded-full overflow-hidden flex-shrink-0 select-none shadow-sm', s.outer, className)} title={name}>
+    <div className={cn('relative rounded-full overflow-hidden flex-shrink-0 select-none shadow-sm', s.outer, className)} title={safeName}>
       {resolvedType === 'female' ? (
         <FemaleSvg className="w-full h-full" />
       ) : resolvedType === 'male' ? (
         <MaleSvg className="w-full h-full" />
       ) : (
         <div className={cn('w-full h-full flex items-center justify-center font-bold text-white bg-brand-orange', s.text)}>
-          {getInitials(name)}
+          {getInitials(safeName)}
         </div>
       )}
     </div>

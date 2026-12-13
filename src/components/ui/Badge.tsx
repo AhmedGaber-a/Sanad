@@ -41,12 +41,12 @@ export function Badge({ children, variant = 'blue', size = 'sm', className }: Ba
     purple: 'bg-sanad-blue-soft text-sanad-blue border border-sanad-silver',
   }
 
-  const sizeClass = size === 'sm' ? 'text-xs px-3 py-1' : 'text-sm px-3.5 py-1.5'
+  const sizeClass = size === 'sm' ? 'text-xs px-2.5 py-1' : 'text-xs sm:text-sm px-3 py-1 sm:px-3.5 sm:py-1.5'
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full font-semibold max-w-full whitespace-normal break-words text-center leading-snug',
         variants[variant],
         sizeClass,
         className

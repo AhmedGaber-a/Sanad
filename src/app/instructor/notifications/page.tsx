@@ -100,10 +100,10 @@ export default function InstructorNotificationsPage() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.notif.title')}</h1>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="heading-page">{t('instr.notif.title')}</h1>
                 {unreadCount > 0 && (
                   <span className="rounded-full bg-sanad-blue px-2.5 py-0.5 text-xs font-black text-white">
                     {unreadCount} {t('instr.notif.unread')}
@@ -115,7 +115,7 @@ export default function InstructorNotificationsPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {unreadCount > 0 && (
                 <button
                   type="button"
@@ -140,7 +140,7 @@ export default function InstructorNotificationsPage() {
           </div>
 
           {/* Category Tabs */}
-          <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-bold max-w-fit">
+          <div className="flex flex-wrap rounded-xl bg-slate-200/80 p-1 text-xs font-bold max-w-full sm:max-w-fit">
             <button
               type="button"
               onClick={() => setActiveTab('all')}
@@ -211,7 +211,7 @@ export default function InstructorNotificationsPage() {
                     item.unread ? 'bg-orange-50/40 ring-sanad-blue/25' : 'bg-white ring-slate-200/80 hover:shadow-sm'
                   }`}
                 >
-                  <div className="flex items-start gap-3.5">
+                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <div
                       className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
                         item.unread ? 'bg-sanad-blue text-white' : 'bg-slate-100 text-slate-500'
@@ -219,15 +219,15 @@ export default function InstructorNotificationsPage() {
                     >
                       <Bell className="h-5 w-5" />
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-extrabold text-sanad-navy text-sm md:text-base">{item.title}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="font-extrabold text-sanad-navy text-sm md:text-base break-words">{item.title}</p>
                         {item.unread && (
-                          <span className="h-2 w-2 rounded-full bg-sanad-blue" />
+                          <span className="h-2 w-2 rounded-full bg-sanad-blue shrink-0" />
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">{item.message}</p>
-                      <div className="mt-2.5 flex items-center gap-3 text-[11px] font-semibold text-slate-400">
+                      <p className="mt-1 text-xs text-slate-600 leading-relaxed break-words">{item.message}</p>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-400">
                         <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {item.timeAgo}

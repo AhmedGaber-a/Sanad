@@ -51,6 +51,7 @@ interface PracticalProjectItem {
 
 interface ProjectMatchResponse {
   studentName: string
+  source?: 'AI' | 'GROUNDED_MATCH'
   recommendations: Array<{
     projectId: string
     projectTitle: string
@@ -96,9 +97,17 @@ function PracticalProjectsContent() {
 
   const [search, setSearch] = useState('')
   const [typeTab, setTypeTab] = useState<'ALL' | 'TEAM' | 'SOLO'>('ALL')
-  // Scope: GENERAL = projects not linked to a subject; COURSES = projects grouped by subject
-  const [scope, setScope] = useState<'GENERAL' | 'COURSES'>('GENERAL')
+  // Scope: ALL = all authorized projects; COURSES = course-linked grouped by subject; GENERAL = general
+  const [scope, setScope] = useState<'ALL' | 'COURSES' | 'GENERAL'>(
+    offeringFilter ? 'COURSES' : 'ALL'
+  )
   const [domainFilter, setDomainFilter] = useState<string>('ALL')
+
+  useEffect(() => {
+    if (offeringFilter) {
+      setScope('COURSES')
+    }
+  }, [offeringFilter])
 
   // AI project suggestion state (suggests PROJECTS matched to skills and enrolled subjects)
   const [matchOpen, setMatchOpen] = useState(false)
@@ -152,20 +161,20 @@ function PracticalProjectsContent() {
       if (typeTab !== 'ALL' && p.type !== typeTab) return false
       if (domainFilter !== 'ALL' && p.domain !== domainFilter) return false
       if (q) {
-        const hay = `${p.title} ${p.description} ${p.domain || ''} ${p.courseName || ''} ${p.doctor || ''}`.toLowerCase()
+        const hay = `${p.title} ${p.description} ${p.domain || ''} ${p.courseName || ''} ${p.courseCode || ''} ${p.doctor || ''}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
     })
   }, [projects, offeringFilter, typeTab, domainFilter, search, scope])
 
-  // Course view: group filtered projects by subject name (each subject once, in its own block)
+  // Course/All view: group filtered projects by subject name (each subject once, in its own block)
   const courseGroups = useMemo(() => {
     const map = new Map<string, PracticalProjectItem[]>()
     filtered.forEach((p) => {
       const key = p.courseName
         ? `${p.courseName}${p.courseCode ? ` (${p.courseCode})` : ''}`
-        : (isAr ? 'بدون مادة' : 'No subject')
+        : (isAr ? 'مشروعات عامة' : 'General Projects')
       if (!map.has(key)) map.set(key, [])
       map.get(key)!.push(p)
     })
@@ -207,7 +216,7 @@ function PracticalProjectsContent() {
                 <Briefcase size={13} />
                 <span>{isAr ? 'المشروعات والتحديات العملية' : 'Practical Projects Hub'}</span>
               </Badge>
-              <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+              <h1 className="heading-page">
                 {isAr ? 'المشروعات العملية المرتبطة بمقرراتك' : 'Course-Aligned Practical Projects'}
               </h1>
               <p className="text-xs sm:text-sm text-text-body mt-2 leading-relaxed">
@@ -247,8 +256,8 @@ function PracticalProjectsContent() {
 
         {/* Search + Filters */}
         <Card padding="md" className="space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex-1 max-w-md">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 min-w-0">
+            <div className="w-full xl:flex-1 xl:max-w-md min-w-0">
               <Input
                 placeholder={
                   isAr
@@ -261,40 +270,47 @@ function PracticalProjectsContent() {
               />
             </div>
 
-            <Tabs
-              value={scope}
-              onChange={(v) => setScope(v as 'GENERAL' | 'COURSES')}
-              options={[
-                {
-                  key: 'GENERAL',
-                  label: isAr ? 'عام' : 'General',
-                  badge: projects.filter((p) => !p.academicOfferingId).length,
-                },
-                {
-                  key: 'COURSES',
-                  label: isAr ? 'مشروعات المواد' : 'Course Projects',
-                  badge: projects.filter((p) => !!p.academicOfferingId).length,
-                },
-              ]}
-            />
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <Tabs
+                value={scope}
+                onChange={(v) => setScope(v as 'ALL' | 'COURSES' | 'GENERAL')}
+                options={[
+                  {
+                    key: 'ALL',
+                    label: isAr ? 'الكل' : 'All',
+                    badge: projects.length,
+                  },
+                  {
+                    key: 'COURSES',
+                    label: isAr ? 'مشروعات المواد' : 'Course Projects',
+                    badge: projects.filter((p) => !!p.academicOfferingId).length,
+                  },
+                  {
+                    key: 'GENERAL',
+                    label: isAr ? 'عام' : 'General',
+                    badge: projects.filter((p) => !p.academicOfferingId).length,
+                  },
+                ]}
+              />
 
-            <Tabs
-              value={typeTab}
-              onChange={setTypeTab}
-              options={[
-                { key: 'ALL', label: isAr ? 'الكل' : 'All', badge: projects.length },
-                {
-                  key: 'TEAM',
-                  label: isAr ? 'مشروعات فرق' : 'Team',
-                  badge: projects.filter((p) => p.type === 'TEAM').length,
-                },
-                {
-                  key: 'SOLO',
-                  label: isAr ? 'مشروعات فردية' : 'Solo',
-                  badge: projects.filter((p) => p.type === 'SOLO').length,
-                },
-              ]}
-            />
+              <Tabs
+                value={typeTab}
+                onChange={setTypeTab}
+                options={[
+                  { key: 'ALL', label: isAr ? 'الكل' : 'All', badge: projects.length },
+                  {
+                    key: 'TEAM',
+                    label: isAr ? 'مشروعات فرق' : 'Team',
+                    badge: projects.filter((p) => p.type === 'TEAM').length,
+                  },
+                  {
+                    key: 'SOLO',
+                    label: isAr ? 'مشروعات فردية' : 'Solo',
+                    badge: projects.filter((p) => p.type === 'SOLO').length,
+                  },
+                ]}
+              />
+            </div>
           </div>
 
           {(domains.length > 1 || offeringFilter) && (
@@ -373,8 +389,8 @@ function PracticalProjectsContent() {
                   {isAr ? 'إعادة ضبط التصفية' : 'Reset Filters'}
                 </Button>
               ) : (
-                <Link href="/courses">
-                  <Button variant="primary">{isAr ? 'عرض مقرراتي' : 'View My Courses'}</Button>
+                <Link href="/dashboard">
+                  <Button variant="primary">{isAr ? 'العودة للوحة التحكم' : 'Back to Dashboard'}</Button>
                 </Link>
               )
             }
@@ -386,7 +402,7 @@ function PracticalProjectsContent() {
             : courseGroups
           ).map(([groupName, items]) => (
           <section key={groupName || 'general'} className="space-y-4">
-            {scope === 'COURSES' && (
+            {scope !== 'GENERAL' && groupName && (
               <h2 className="font-kufi text-lg font-extrabold text-sanad-navy">{groupName}</h2>
             )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -403,10 +419,17 @@ function PracticalProjectsContent() {
                           ? 'مشروع فردي (SOLO)'
                           : 'Solo Project'}
                     </Badge>
-                    <Badge variant="silver">{project.domain || 'Practical'}</Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {project.courseCode && (
+                        <Badge variant="navy">
+                          <span dir="ltr" className="font-mono tracking-wide">{project.courseCode}</span>
+                        </Badge>
+                      )}
+                      <Badge variant="silver">{project.domain || 'Practical'}</Badge>
+                    </div>
                   </div>
 
-                  <h2 className="font-kufi text-lg font-bold text-sanad-navy leading-snug mb-2">
+                  <h2 className="heading-card leading-[1.55] mb-2 break-words">
                     {project.title}
                   </h2>
                   <p className="text-xs sm:text-sm text-text-body line-clamp-3 leading-relaxed">
@@ -483,6 +506,18 @@ function PracticalProjectsContent() {
             </p>
           ) : (
             <div className="space-y-4">
+              <div className="rounded-xl bg-sanad-blue-soft/70 border border-sanad-silver px-3.5 py-2.5 text-xs text-sanad-navy flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {isAr
+                    ? 'اقتراح استرشادي مبني على مهاراتك ومقرراتك المسجلة فعلياً، وليس تقييماً رسمياً.'
+                    : 'Advisory suggestions grounded in your declared skills and enrolled courses only.'}
+                </span>
+                <Badge variant={matchResult.source === 'AI' ? 'blue' : 'silver'} size="sm">
+                  {matchResult.source === 'AI'
+                    ? isAr ? 'ترشيح ذكي' : 'AI Match'
+                    : isAr ? 'تطابق البيانات' : 'Grounded Match'}
+                </Badge>
+              </div>
               {matchResult.overallAdvice && (
                 <p className="text-sm text-text-body leading-relaxed bg-sanad-bg rounded-xl p-3">
                   {matchResult.overallAdvice}

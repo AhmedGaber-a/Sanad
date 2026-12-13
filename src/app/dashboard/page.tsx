@@ -9,6 +9,7 @@ import {
   Sparkles,
   CheckCircle2,
   FolderKanban,
+  BookMarked,
 } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Card } from '@/components/ui/Card'
@@ -40,7 +41,18 @@ interface PracticalProject {
   type: 'TEAM' | 'SOLO' | string
   domain?: string
   courseName?: string | null
+  courseCode?: string | null
   doctor?: string | null
+}
+
+interface LearningSummaryItem {
+  id: string
+  title: string
+  titleEn?: string | null
+  category: string
+  courseCode?: string | null
+  saved?: boolean
+  completed?: boolean
 }
 
 interface SwapSuggestion {
@@ -83,6 +95,9 @@ export default function StudentDashboardPage() {
   const [swaps, setSwaps] = useState<SwapSuggestion[]>([])
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [posts, setPosts] = useState<CommunityPost[]>([])
+  const [learningItems, setLearningItems] = useState<LearningSummaryItem[]>([])
+  const [learningSavedCount, setLearningSavedCount] = useState(0)
+  const [learningCompletedCount, setLearningCompletedCount] = useState(0)
   const [points, setPoints] = useState<number>(0)
 
   useEffect(() => {
@@ -91,12 +106,13 @@ export default function StudentDashboardPage() {
 
     const loadAll = async () => {
       setLoading(true)
-      const [profRes, projRes, swapRes, notifRes, commRes] = await Promise.all([
+      const [profRes, projRes, swapRes, notifRes, commRes, learnRes] = await Promise.all([
         fetch('/api/profile', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/projects', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/learning/swaps', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/notifications', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch('/api/community?limit=3', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/learning-list?limit=3', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ])
 
       if (cancelled) return
@@ -121,6 +137,11 @@ export default function StudentDashboardPage() {
       } else if (commRes && Array.isArray(commRes.posts)) {
         setPosts(commRes.posts.slice(0, 3))
       }
+      if (learnRes && Array.isArray(learnRes.items)) {
+        setLearningItems(learnRes.items.slice(0, 3))
+        setLearningSavedCount(Number(learnRes.savedCount) || 0)
+        setLearningCompletedCount(Number(learnRes.completedCount) || 0)
+      }
       setLoading(false)
     }
 
@@ -139,19 +160,19 @@ export default function StudentDashboardPage() {
           {/* Calm Student Workspace Header Card */}
           <Card variant="outlined" padding="lg">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="flex items-start sm:items-center gap-4">
+              <div className="flex items-start sm:items-center gap-4 min-w-0">
                 <Avatar
                   src={user?.avatar || undefined}
                   name={displayName}
                   avatarType={user?.avatarType || undefined}
                   size="lg"
                 />
-                <div>
+                <div className="min-w-0">
                   <Badge variant="orange" className="mb-2">
                     <Sparkles size={13} />
                     <span>{isAr ? 'لوحة الطالب التطبيقية' : 'Student Workspace'}</span>
                   </Badge>
-                  <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+                  <h1 className="heading-page break-words">
                     {isAr ? `أهلًا بك، ${displayName}` : `Welcome back, ${displayName}`}
                   </h1>
                   <p className="text-xs sm:text-sm text-text-body mt-1">
@@ -294,15 +315,18 @@ export default function StudentDashboardPage() {
                                   </span>
                                 )}
                               </div>
-                              <h3 className="font-kufi text-sm sm:text-base font-bold text-sanad-navy line-clamp-2 mb-1.5">
+                              <h3 className="font-kufi text-sm sm:text-base font-bold text-sanad-navy leading-[1.55] line-clamp-2 mb-1.5">
                                 {p.title}
                               </h3>
                               <p className="text-xs text-text-body line-clamp-2 leading-relaxed">
                                 {p.description}
                               </p>
                             </div>
-                            <div className="mt-4 pt-3 border-t border-sanad-silver/60 flex items-center justify-between text-[11px] text-text-muted">
-                              <span className="truncate">{p.courseName || p.doctor || 'Sanad'}</span>
+                            <div className="mt-4 pt-3 border-t border-sanad-silver/60 flex items-center justify-between gap-2 text-[11px] text-text-muted">
+                              <span className="truncate">
+                                {p.courseCode ? `[${p.courseCode}] ` : ''}
+                                {p.courseName || p.doctor || 'Sanad'}
+                              </span>
                               <span className="font-bold text-sanad-blue inline-flex items-center gap-1 shrink-0">
                                 {isAr ? 'دخول' : 'Open'}
                                 <ArrowIcon size={12} />
@@ -380,8 +404,8 @@ export default function StudentDashboardPage() {
                 </div>
               </div>
 
-              {/* Lower Row: Active Teams + Skill Exchange */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+              {/* Lower Row: Active Teams + Skill Exchange + Learning List */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Active Teams & Skills */}
                 <Card padding="md" className="flex flex-col justify-between">
                   <div>
@@ -464,7 +488,7 @@ export default function StudentDashboardPage() {
                       </p>
                     ) : (
                       <div className="space-y-2.5">
-                        {swaps.map((sw, i) => (
+                        {swaps.filter((sw) => sw?.peer).map((sw, i) => (
                           <div
                             key={`${sw.peer.id}-${i}`}
                             className="rounded-xl bg-sanad-bg border border-sanad-silver/70 p-3"
@@ -485,6 +509,70 @@ export default function StudentDashboardPage() {
                   <Link href="/learning" className="mt-4 block">
                     <Button variant="secondary" size="sm" fullWidth>
                       {isAr ? 'فتح مركز تبادل المهارات' : 'Open Skill Exchange'}
+                    </Button>
+                  </Link>
+                </Card>
+
+                {/* Learning List Summary */}
+                <Card padding="md" className="flex flex-col justify-between md:col-span-2 lg:col-span-1">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <h3 className="font-kufi text-base font-bold text-sanad-navy flex items-center gap-2 min-w-0">
+                        <BookMarked size={16} className="text-sanad-orange shrink-0" />
+                        <span className="truncate">{isAr ? 'قائمة التعلم' : 'Learning List'}</span>
+                      </h3>
+                      <Link
+                        href="/learning-list"
+                        className="text-xs font-semibold text-sanad-blue hover:underline shrink-0"
+                      >
+                        {isAr ? 'عرض الكل' : 'Browse all'}
+                      </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 mb-3">
+                      <div className="rounded-xl bg-sanad-bg border border-sanad-silver/70 px-3 py-2 text-center">
+                        <p className="font-kufi text-base font-extrabold text-sanad-navy tabular-nums">
+                          {learningSavedCount}
+                        </p>
+                        <p className="text-[11px] text-text-muted">{isAr ? 'محفوظة بقائمتك' : 'Saved'}</p>
+                      </div>
+                      <div className="rounded-xl bg-sanad-bg border border-sanad-silver/70 px-3 py-2 text-center">
+                        <p className="font-kufi text-base font-extrabold text-[#3F6C57] tabular-nums">
+                          {learningCompletedCount}
+                        </p>
+                        <p className="text-[11px] text-text-muted">{isAr ? 'موارد مكتملة' : 'Completed'}</p>
+                      </div>
+                    </div>
+
+                    {learningItems.length === 0 ? (
+                      <p className="text-xs text-text-muted rounded-xl bg-sanad-bg p-3.5">
+                        {isAr
+                          ? 'استكشف مصادر التعلم المعتمدة المرتبطة بمقرراتك وابدأ ببناء قائمتك الشخصية.'
+                          : 'Discover approved learning materials linked to your courses and save what you need next.'}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {learningItems.slice(0, 2).map((item) => (
+                          <div
+                            key={item.id}
+                            className="rounded-xl bg-sanad-bg border border-sanad-silver/70 px-3 py-2"
+                          >
+                            <p className="text-xs font-bold text-sanad-navy truncate">
+                              {isAr ? item.title : item.titleEn || item.title}
+                            </p>
+                            {item.courseCode && (
+                              <p className="text-[10px] font-mono text-sanad-blue mt-0.5" dir="ltr">
+                                {item.courseCode}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <Link href="/learning-list" className="mt-4 block">
+                    <Button variant="primary" size="sm" fullWidth>
+                      {isAr ? 'فتح قائمة التعلم' : 'Open Learning List'}
                     </Button>
                   </Link>
                 </Card>

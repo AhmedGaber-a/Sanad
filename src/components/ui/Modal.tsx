@@ -61,33 +61,33 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         {(title || subtitle) && (
-          <div className="px-6 py-4 border-b border-sanad-silver/70 flex items-center justify-between gap-3 shrink-0 bg-white">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="px-4 sm:px-6 py-4 border-b border-sanad-silver/70 flex items-start justify-between gap-3 shrink-0 bg-white">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
               {icon && (
                 <div className="w-10 h-10 rounded-xl bg-sanad-blue-soft text-sanad-blue flex items-center justify-center shrink-0">
                   {icon}
                 </div>
               )}
-              <div className="min-w-0">
-                {title && <h2 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy truncate">{title}</h2>}
-                {subtitle && <p className="text-xs text-text-muted truncate">{subtitle}</p>}
+              <div className="min-w-0 flex-1">
+                {title && <h2 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy leading-snug break-words">{title}</h2>}
+                {subtitle && <p className="text-xs text-text-muted leading-relaxed break-words mt-0.5">{subtitle}</p>}
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="p-2 text-text-muted hover:text-sanad-navy hover:bg-sanad-bg rounded-xl transition-colors"
+              className="p-2 shrink-0 text-text-muted hover:text-sanad-navy hover:bg-sanad-bg rounded-xl transition-colors"
             >
               <X size={18} />
             </button>
           </div>
         )}
 
-        <div className="p-5 sm:p-6 overflow-y-auto flex-1">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-w-0">{children}</div>
 
         {footer && (
-          <div className="px-6 py-4 border-t border-sanad-silver/70 bg-sanad-bg/50 flex items-center justify-end gap-3 shrink-0">
+          <div className="px-4 sm:px-6 py-4 border-t border-sanad-silver/70 bg-sanad-bg/50 flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 shrink-0">
             {footer}
           </div>
         )}

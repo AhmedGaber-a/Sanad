@@ -14,6 +14,7 @@ import {
   User,
   LayoutDashboard,
   Award,
+  BookMarked,
 } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
@@ -64,21 +65,14 @@ export function Navbar() {
     }
   }, [isAuthenticated, pathname])
 
-  const NAV_LINKS = isAuthenticated
-    ? [
-        { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
-        { href: '/dashboard', label: isAr ? 'لوحة الطالب' : 'Dashboard' },
-        { href: '/practical', label: isAr ? 'العملي' : 'Practical' },
-        { href: '/learning', label: isAr ? 'تبادل المهارات' : 'Skill Exchange' },
-        { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Peers' },
-        { href: '/community', label: isAr ? 'المجتمع' : 'Community' },
-      ]
-    : [
-        { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
-        { href: '/practical', label: isAr ? 'العملي' : 'Practical' },
-        { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Peers' },
-        { href: '/community', label: isAr ? 'المجتمع' : 'Community' },
-      ]
+  const NAV_LINKS = [
+    { href: '/', label: isAr ? 'الصفحة الرئيسية' : 'Home', icon: null },
+    { href: '/practical', label: isAr ? 'العملي' : 'Practical', icon: null },
+    { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Collaboration', icon: null },
+    { href: '/learning', label: isAr ? 'تبادل المهارات' : 'Skill Exchange', icon: null },
+    { href: '/community', label: isAr ? 'المجتمع الطلابي' : 'Community', icon: null },
+    { href: '/learning-list', label: isAr ? 'قائمة التعلم' : 'Learning List', icon: BookMarked },
+  ]
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
@@ -99,36 +93,47 @@ export function Navbar() {
       )}
     >
       <nav className="section-container" aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}>
-        <div className="flex items-center justify-between h-16 md:h-[70px] gap-4">
+        <div className="flex items-center justify-between h-16 md:h-[70px] gap-1.5 xl:gap-4 min-w-0">
           {/* Official Brand Logo with generous clear space */}
           <Link
             href="/"
-            className="flex-shrink-0 flex items-center gap-2 rounded-xl px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sanad-navy"
+            className="flex-shrink-0 flex items-center gap-2 rounded-xl px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sanad-navy"
             aria-label="سند | Sanad"
           >
-            <SanadLogo variant="light" size="md" priority />
+            <SanadLogo variant="light" size="sm" className="xl:h-11" priority />
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center gap-1.5">
+          {/* Desktop Navigation Links (6 unified routes) */}
+          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
             {NAV_LINKS.map((link) => {
+              const Icon = link.icon
               const isActive =
-                pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href))
+                pathname === link.href ||
+                (link.href !== '/' &&
+                  (pathname.startsWith(link.href) ||
+                    (link.href === '/learning-list' && pathname.startsWith('/resources'))))
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative px-3.5 py-2 rounded-lg text-sm whitespace-nowrap transition-colors duration-150',
+                    'relative inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 xl:py-2 rounded-lg text-xs xl:text-sm whitespace-nowrap transition-colors duration-150',
                     isActive
                       ? 'text-sanad-navy font-bold bg-sanad-blue-soft/80'
                       : 'text-text-body font-medium hover:text-sanad-navy hover:bg-sanad-bg'
                   )}
                 >
-                  {link.label}
+                  {Icon && (
+                    <Icon
+                      size={15}
+                      className={cn('hidden xl:inline-block shrink-0', isActive ? 'text-sanad-orange' : 'text-sanad-blue')}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{link.label}</span>
                   {isActive && (
-                    <span className="absolute bottom-0.5 inset-x-3.5 h-0.5 rounded-full bg-sanad-orange" />
+                    <span className="absolute bottom-0.5 inset-x-2 xl:inset-x-2.5 h-0.5 rounded-full bg-sanad-orange" />
                   )}
                 </Link>
               )
@@ -137,7 +142,7 @@ export function Navbar() {
               <Link
                 href="/instructor"
                 className={cn(
-                  'ms-1 text-sm font-semibold whitespace-nowrap transition-colors py-2 px-3.5 rounded-lg border border-sanad-silver text-sanad-navy bg-sanad-blue-soft hover:bg-sanad-navy hover:text-white',
+                  'ms-0.5 xl:ms-1 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors py-1.5 px-2 xl:px-3 rounded-lg border border-sanad-silver text-sanad-navy bg-sanad-blue-soft hover:bg-sanad-navy hover:text-white',
                   pathname.startsWith('/instructor') && 'bg-sanad-navy text-white border-sanad-navy'
                 )}
               >
@@ -147,15 +152,15 @@ export function Navbar() {
           </div>
 
           {/* Right/End Utility & Auth Actions (Desktop) */}
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sanad-navy bg-sanad-bg hover:bg-sanad-blue-soft transition-colors border border-sanad-silver"
+              className="inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 rounded-lg text-xs font-semibold text-sanad-navy bg-sanad-bg hover:bg-sanad-blue-soft transition-colors border border-sanad-silver whitespace-nowrap shrink-0"
               title={t('nav.switchLang')}
               aria-label={t('nav.toggleLang')}
             >
-              <Globe size={14} className="text-sanad-blue" />
+              <Globe size={14} className="text-sanad-blue shrink-0" />
               <span>{lang === 'en' ? 'العربية' : 'EN'}</span>
             </button>
 
@@ -164,7 +169,7 @@ export function Navbar() {
                 <Link
                   href="/messages"
                   className={cn(
-                    'relative p-2 rounded-lg transition-colors border border-transparent',
+                    'relative p-1.5 xl:p-2 rounded-lg transition-colors border border-transparent shrink-0',
                     pathname.startsWith('/messages')
                       ? 'bg-sanad-blue-soft text-sanad-navy border-sanad-silver'
                       : 'text-text-body hover:text-sanad-navy hover:bg-sanad-bg'
@@ -183,7 +188,7 @@ export function Navbar() {
                 <Link
                   href="/notification"
                   className={cn(
-                    'relative p-2 rounded-lg transition-colors border border-transparent',
+                    'relative p-1.5 xl:p-2 rounded-lg transition-colors border border-transparent shrink-0',
                     pathname.startsWith('/notification')
                       ? 'bg-sanad-blue-soft text-sanad-navy border-sanad-silver'
                       : 'text-text-body hover:text-sanad-navy hover:bg-sanad-bg'
@@ -200,11 +205,11 @@ export function Navbar() {
                 </Link>
 
                 {/* User Profile Menu */}
-                <div className="relative">
+                <div className="relative shrink-0">
                   <button
                     type="button"
                     onClick={() => setProfileOpen((o) => !o)}
-                    className="flex items-center gap-2 bg-white border border-sanad-silver text-sanad-navy ps-2 pe-3 py-1.5 rounded-lg hover:bg-sanad-bg transition-colors text-xs sm:text-sm font-semibold"
+                    className="flex items-center gap-1.5 xl:gap-2 bg-white border border-sanad-silver text-sanad-navy ps-1.5 pe-2 xl:ps-2 xl:pe-3 py-1.5 rounded-lg hover:bg-sanad-bg transition-colors text-xs xl:text-sm font-semibold whitespace-nowrap"
                     aria-label={t('nav.profileMenu')}
                     aria-expanded={profileOpen}
                   >
@@ -214,8 +219,8 @@ export function Navbar() {
                       name={user?.name || 'Student'}
                       size="xs"
                     />
-                    <span className="max-w-[110px] truncate">{user?.name ?? t('common.profile')}</span>
-                    <ChevronDown size={14} className={cn('text-text-muted transition-transform', profileOpen && 'rotate-180')} />
+                    <span className="max-w-[76px] xl:max-w-[110px] truncate">{user?.name ?? t('common.profile')}</span>
+                    <ChevronDown size={14} className={cn('text-text-muted transition-transform shrink-0', profileOpen && 'rotate-180')} />
                   </button>
 
                   {profileOpen && (
@@ -239,6 +244,13 @@ export function Navbar() {
                           </div>
                         </div>
                         <div className="p-1.5 space-y-0.5">
+                          <Link
+                            href="/dashboard"
+                            className="flex items-center gap-2 px-3 py-2 text-sm text-sanad-navy hover:bg-sanad-blue-soft rounded-lg transition-colors font-semibold"
+                          >
+                            <LayoutDashboard size={15} className="text-sanad-orange" />
+                            {t('nav.dashboard')}
+                          </Link>
                           {user?.userRole === 'INSTRUCTOR' && (
                             <Link
                               href="/instructor"
@@ -278,15 +290,15 @@ export function Navbar() {
                 </div>
               </>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
                 <Link
                   href="/auth/login"
-                  className="text-sm font-semibold text-sanad-navy hover:text-sanad-blue px-3 py-2 rounded-lg transition-colors"
+                  className="text-xs xl:text-sm font-semibold text-sanad-navy hover:text-sanad-blue px-2 xl:px-3 py-1.5 xl:py-2 rounded-lg transition-colors whitespace-nowrap"
                 >
                   {isAr ? 'تسجيل الدخول' : 'Sign In'}
                 </Link>
-                <Link href="/onboarding/register">
-                  <Button variant="accent" size="sm">
+                <Link href="/onboarding/register" className="shrink-0">
+                  <Button variant="accent" size="sm" className="whitespace-nowrap px-2.5 xl:px-3.5">
                     {isAr ? 'انضم إلى سند' : 'Join Sanad'}
                   </Button>
                 </Link>
@@ -353,8 +365,12 @@ export function Navbar() {
         <div className="lg:hidden bg-white border-t border-sanad-silver shadow-sanad-lg animate-in">
           <div className="section-container py-4 flex flex-col gap-1">
             {NAV_LINKS.map((link) => {
+              const Icon = link.icon
               const isActive =
-                pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href))
+                pathname === link.href ||
+                (link.href !== '/' &&
+                  (pathname.startsWith(link.href) ||
+                    (link.href === '/learning-list' && pathname.startsWith('/resources'))))
               return (
                 <Link
                   key={link.href}
@@ -367,7 +383,10 @@ export function Navbar() {
                       : 'text-text-primary hover:bg-sanad-bg'
                   )}
                 >
-                  <span>{link.label}</span>
+                  <span className="inline-flex items-center gap-2">
+                    {Icon && <Icon size={16} className={isActive ? 'text-sanad-orange' : 'text-sanad-blue'} />}
+                    <span>{link.label}</span>
+                  </span>
                   {isActive && <span className="w-1.5 h-1.5 rounded-full bg-sanad-orange" />}
                 </Link>
               )
@@ -390,6 +409,13 @@ export function Navbar() {
                       <p className="text-xs text-text-muted truncate">{user?.college || 'Student'}</p>
                     </div>
                   </div>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-between text-sm font-semibold py-2.5 px-3.5 rounded-lg hover:bg-sanad-blue-soft text-sanad-navy"
+                  >
+                    <span>{t('nav.dashboard')}</span>
+                  </Link>
                   {user?.userRole === 'INSTRUCTOR' && (
                     <Link
                       href="/instructor"

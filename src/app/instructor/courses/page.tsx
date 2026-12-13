@@ -68,19 +68,27 @@ export default function InstructorCoursesPage() {
   }, [isAuthenticated, isDoctor]);
 
   const filteredAssigned = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return courses.filter((c) => {
       const matchSearch =
-        c.courseName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (c.courseNameEn && c.courseNameEn.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        c.groupName.toLowerCase().includes(searchTerm.toLowerCase());
+        !q ||
+        c.courseName.toLowerCase().includes(q) ||
+        (c.courseNameEn && c.courseNameEn.toLowerCase().includes(q)) ||
+        (c.courseCode && c.courseCode.toLowerCase().includes(q)) ||
+        c.groupName.toLowerCase().includes(q);
       const matchYear = selectedYear === 'ALL' || c.academicYear === selectedYear;
       return matchSearch && matchYear;
     });
   }, [courses, searchTerm, selectedYear]);
 
   const filteredCatalog = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return COURSES.filter((c: Course) => {
-      const matchSearch = c.nameAr.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchSearch =
+        !q ||
+        c.nameAr.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        (c.nameEn && c.nameEn.toLowerCase().includes(q));
       const matchYear = selectedYear === 'ALL' || c.year === selectedYear;
       return matchSearch && matchYear;
     });
@@ -91,16 +99,16 @@ export default function InstructorCoursesPage() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.courses.title')}</h1>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="min-w-0">
+              <h1 className="heading-page">{t('instr.courses.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.courses.subtitle')}
               </p>
             </div>
 
             {/* Tab switch */}
-            <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-bold">
+            <div className="flex flex-wrap rounded-xl bg-slate-200/80 p-1 text-xs font-bold max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveTab('assigned')}
@@ -139,7 +147,7 @@ export default function InstructorCoursesPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedYear('ALL')}
@@ -215,7 +223,15 @@ export default function InstructorCoursesPage() {
                             <Layers className="h-3.5 w-3.5 text-sanad-orange" />
                             {lang === 'ar' ? (YEAR_NAMES[course.academicYear] || `الفرقة ${course.academicYear}`) : `${t('instr.courses.yearLabel')} ${course.academicYear}`} · {t('instr.courses.termLabel')} {course.term}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {course.courseCode && (
+                              <span
+                                dir="ltr"
+                                className="rounded-md bg-sanad-navy px-2 py-0.5 font-mono text-xs font-bold text-white"
+                              >
+                                {course.courseCode}
+                              </span>
+                            )}
                             <Pill tone={course.isOfficial ? 'green' : 'amber'}>
                               {course.isOfficial ? t('instr.courses.officialBadge') : t('instr.courses.draftBadge')}
                             </Pill>
@@ -226,8 +242,8 @@ export default function InstructorCoursesPage() {
                         </div>
 
                         {/* Title */}
-                        <div className="mt-4">
-                          <h3 className="text-xl font-extrabold text-sanad-navy group-hover:text-sanad-orange transition">
+                        <div className="mt-4 min-w-0">
+                          <h3 className="font-kufi text-lg sm:text-xl leading-[1.55] font-extrabold text-sanad-navy group-hover:text-sanad-orange transition break-words">
                             {lang === 'ar' ? course.courseName : (course.courseNameEn || course.courseName)}
                           </h3>
                           {course.courseNameEn && lang === 'ar' && (
@@ -264,20 +280,20 @@ export default function InstructorCoursesPage() {
                       </div>
 
                       {/* Actions */}
-                      <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
+                      <div className="mt-6 flex flex-wrap items-center gap-2 pt-4 border-t border-slate-100">
                         <Link
                           href={`/instructor/students?year=${course.academicYear}`}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sanad-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-sanad-navy/90"
+                          className="min-w-[130px] flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sanad-navy px-3 py-2 text-xs font-bold text-white transition hover:bg-sanad-navy/90"
                         >
-                          <Users className="h-3.5 w-3.5" />
-                          {t('instr.courses.studentList')}
+                          <Users className="h-3.5 w-3.5 shrink-0" />
+                          <span>{t('instr.courses.studentList')}</span>
                         </Link>
                         <Link
                           href="/instructor/grading/projects"
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-sanad-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
+                          className="min-w-[130px] flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-sanad-navy ring-1 ring-slate-200 transition hover:bg-slate-50"
                         >
-                          <FileCheck className="h-3.5 w-3.5 text-sanad-orange" />
-                          {t('instr.courses.grades')}
+                          <FileCheck className="h-3.5 w-3.5 text-sanad-orange shrink-0" />
+                          <span>{t('instr.courses.grades')}</span>
                         </Link>
                       </div>
                     </Card>
@@ -300,27 +316,56 @@ export default function InstructorCoursesPage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-sanad-silver bg-white shadow-sm">
-                <table className="w-full text-right text-sm">
+              {/* Mobile catalog cards */}
+              <div className="md:hidden grid grid-cols-1 gap-3">
+                {filteredCatalog.map((c) => (
+                  <Card key={c.code} className="p-4 ring-1 ring-slate-200/80">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span dir="ltr" className="rounded-md bg-sanad-navy px-2 py-0.5 font-mono text-xs font-bold text-white">
+                        {c.code}
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                        {t('instr.courses.approved')}
+                      </span>
+                    </div>
+                    <p className="font-bold text-sanad-navy text-sm break-words">
+                      {lang === 'ar' ? c.nameAr : c.nameEn || c.nameAr}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {c.dept} · {lang === 'ar' ? (YEAR_NAMES[c.year] || `فرقة ${c.year}`) : `${t('instr.courses.yearLabel')} ${c.year}`} · {t('instr.courses.termLabel')} {c.term}
+                    </p>
+                  </Card>
+                ))}
+              </div>
+
+              {/* Desktop / Tablet scrollable catalog table */}
+              <div className="hidden md:block overflow-x-auto rounded-2xl border border-sanad-silver bg-white shadow-sm">
+                <table className="w-full min-w-[680px] text-start text-sm">
                   <thead className="bg-slate-50 text-xs font-bold text-slate-500 border-b border-sanad-silver">
                     <tr>
-                      <th className="px-5 py-3.5">#</th>
-                      <th className="px-5 py-3.5">{t('instr.courses.colName')}</th>
-                      <th className="px-5 py-3.5">{t('instr.courses.colDept')}</th>
-                      <th className="px-5 py-3.5">{t('instr.courses.colYear')}</th>
-                      <th className="px-5 py-3.5">{t('instr.courses.colTerm')}</th>
-                      <th className="px-5 py-3.5">{t('instr.courses.colStatus')}</th>
+                      <th className="px-4 py-3.5">#</th>
+                      <th className="px-4 py-3.5">{lang === 'ar' ? 'المعرف' : 'Code'}</th>
+                      <th className="px-4 py-3.5">{t('instr.courses.colName')}</th>
+                      <th className="px-4 py-3.5">{t('instr.courses.colDept')}</th>
+                      <th className="px-4 py-3.5">{t('instr.courses.colYear')}</th>
+                      <th className="px-4 py-3.5">{t('instr.courses.colTerm')}</th>
+                      <th className="px-4 py-3.5">{t('instr.courses.colStatus')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
                     {filteredCatalog.map((c, idx) => (
-                      <tr key={`${c.dept}-${c.year}-${c.term}-${c.nameAr}`} className="hover:bg-slate-50/80 transition">
-                        <td className="px-5 py-3 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
-                        <td className="px-5 py-3 font-bold text-sanad-navy">{c.nameAr}</td>
-                        <td className="px-5 py-3 text-xs">{c.dept}</td>
-                        <td className="px-5 py-3 text-xs">{lang === 'ar' ? (YEAR_NAMES[c.year] || `فرقة ${c.year}`) : `${t('instr.courses.yearLabel')} ${c.year}`}</td>
-                        <td className="px-5 py-3 text-xs">{t('instr.courses.termLabel')} {c.term}</td>
-                        <td className="px-5 py-3">
+                      <tr key={c.code} className="hover:bg-slate-50/80 transition">
+                        <td className="px-4 py-3 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
+                        <td className="px-4 py-3">
+                          <span dir="ltr" className="rounded-md bg-sanad-navy/10 px-2 py-0.5 font-mono text-xs font-bold text-sanad-navy">
+                            {c.code}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-bold text-sanad-navy">{lang === 'ar' ? c.nameAr : c.nameEn || c.nameAr}</td>
+                        <td className="px-4 py-3 text-xs">{c.dept}</td>
+                        <td className="px-4 py-3 text-xs">{lang === 'ar' ? (YEAR_NAMES[c.year] || `فرقة ${c.year}`) : `${t('instr.courses.yearLabel')} ${c.year}`}</td>
+                        <td className="px-4 py-3 text-xs">{t('instr.courses.termLabel')} {c.term}</td>
+                        <td className="px-4 py-3">
                           <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
                             {t('instr.courses.approved')}
                           </span>

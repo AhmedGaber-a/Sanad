@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
+import { resolveCourseCode } from '@/lib/services/academicData';
 import { sanitizeSafeUrl } from '@/lib/utils/sanitize';
 
 export const dynamic = 'force-dynamic';
@@ -148,7 +149,7 @@ export async function GET(req: NextRequest) {
               offeringId: off.id,
               courseName: course.nameAr,
               courseNameEn: course.nameEn || null,
-              courseCode: course.code || null,
+              courseCode: resolveCourseCode(course, off.academicYear),
               department: off.department || course.department || '',
               facultyName: course.faculty?.nameAr || null,
               instructorName: off.instructor?.fullName || off.instructor?.name || null,

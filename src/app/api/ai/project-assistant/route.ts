@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
           {
             name: authUser.fullName || authUser.name,
             role: 'Team Lead',
-            domain: 'Engineering',
+            domain: authUser.college || 'Cross-Disciplinary',
             skills: authUser.skills,
           },
         ];

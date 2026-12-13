@@ -67,7 +67,12 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/community" className="hover:text-sanad-navy transition-colors">
-                  {isAr ? 'المجتمع' : 'Community'}
+                  {isAr ? 'المجتمع الطلابي' : 'Community'}
+                </Link>
+              </li>
+              <li>
+                <Link href="/learning-list" className="hover:text-sanad-navy transition-colors">
+                  {isAr ? 'قائمة التعلم' : 'Learning List'}
                 </Link>
               </li>
               <li>

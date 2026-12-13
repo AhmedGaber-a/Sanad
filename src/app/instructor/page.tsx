@@ -104,7 +104,7 @@ export default function DoctorDashboardPage() {
                     {t('instr.dash.badgeLabel')}
                   </span>
                 </div>
-                <h1 className="font-kufi mt-2.5 text-2xl font-extrabold md:text-3xl text-sanad-navy">
+                <h1 className="heading-page mt-2.5">
                   {t('instr.dash.welcome')} {user?.name || ''}!
                 </h1>
                 <p className="mt-1.5 max-w-xl text-xs md:text-sm text-text-body leading-relaxed">
@@ -124,12 +124,12 @@ export default function DoctorDashboardPage() {
           </section>
 
           {/* Metric Cards */}
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4">
             {stats.map((s) => {
               const Icon = s.icon;
               return (
-                <Link key={s.label} href={s.href} className="group block focus-visible:outline-none">
-                  <Card className="flex items-center gap-4 p-5 transition group-hover:-translate-y-0.5 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-brand-orange">
+                <Link key={s.label} href={s.href} className="group block focus-visible:outline-none min-w-0">
+                  <Card className="flex items-center gap-3.5 sm:gap-4 p-4 sm:p-5 transition group-hover:-translate-y-0.5 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-brand-orange">
                     <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${ICON_TONE[s.tone]} shadow-sm`}>
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </span>
@@ -146,9 +146,9 @@ export default function DoctorDashboardPage() {
           {error && <NoticeBar notice={{ type: 'err', text: error }} />}
 
           {/* Recent Submissions & Quick Actions */}
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-3 min-w-0">
             {/* Recent Deliverables */}
-            <Card className="lg:col-span-2 p-6">
+            <Card className="lg:col-span-2 p-4 sm:p-6 min-w-0">
               <div className="mb-4 flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
                   <h2 className="font-kufi text-base font-extrabold text-sanad-navy">{t('instr.dash.recentTitle')}</h2>
@@ -202,7 +202,7 @@ export default function DoctorDashboardPage() {
             </Card>
 
             {/* Quick Actions Panel */}
-            <Card className="p-6 flex flex-col justify-between">
+            <Card className="p-4 sm:p-6 flex flex-col justify-between min-w-0">
               <div>
                 <h2 className="font-kufi text-base font-extrabold text-sanad-navy pb-3 border-b border-slate-100">
                   {t('instr.dash.quickActionsTitle')}
@@ -210,57 +210,57 @@ export default function DoctorDashboardPage() {
                 <div className="mt-4 flex flex-col gap-2.5">
                   <Link
                     href="/instructor/grading/projects"
-                    className="flex items-center justify-between rounded-xl bg-sanad-navy p-3 text-xs font-bold text-white transition hover:bg-sanad-navy/90 shadow-sm"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-sanad-navy p-3 text-xs font-bold text-white transition hover:bg-sanad-navy/90 shadow-sm min-w-0"
                   >
-                    <span className="flex items-center gap-2">
-                      <FolderKanban className="h-4 w-4 text-sanad-orange" />
-                      {t('instr.dash.gradeProjects')}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <FolderKanban className="h-4 w-4 text-sanad-orange shrink-0" />
+                      <span className="truncate">{t('instr.dash.gradeProjects')}</span>
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                    <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" />
                   </Link>
 
                   <Link
                     href="/instructor/submissions"
-                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50 min-w-0"
                   >
-                    <span className="flex items-center gap-2">
-                      <FileCheck className="h-4 w-4 text-emerald-600" />
-                      {t('instr.dash.reviewSubmissions')}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <FileCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="truncate">{t('instr.dash.reviewSubmissions')}</span>
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 shrink-0 rtl:rotate-180" />
                   </Link>
 
                   <Link
                     href="/instructor/grading/skills"
-                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50 min-w-0"
                   >
-                    <span className="flex items-center gap-2">
-                      <ArrowLeftRight className="h-4 w-4 text-blue-600" />
-                      {t('instr.dash.gradeSkills')}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <ArrowLeftRight className="h-4 w-4 text-blue-600 shrink-0" />
+                      <span className="truncate">{t('instr.dash.gradeSkills')}</span>
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 shrink-0 rtl:rotate-180" />
                   </Link>
 
                   <Link
                     href="/instructor/courses"
-                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50 min-w-0"
                   >
-                    <span className="flex items-center gap-2">
-                      <BookOpen className="h-4 w-4 text-slate-600" />
-                      {t('instr.dash.myCourses')}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <BookOpen className="h-4 w-4 text-slate-600 shrink-0" />
+                      <span className="truncate">{t('instr.dash.myCourses')}</span>
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 shrink-0 rtl:rotate-180" />
                   </Link>
 
                   <Link
                     href="/instructor/students"
-                    className="flex items-center justify-between rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-sanad-silver bg-white p-3 text-xs font-bold text-sanad-navy transition hover:bg-slate-50 min-w-0"
                   >
-                    <span className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-slate-600" />
-                      {t('instr.dash.studentRoster')}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Users className="h-4 w-4 text-slate-600 shrink-0" />
+                      <span className="truncate">{t('instr.dash.studentRoster')}</span>
                     </span>
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
+                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400 shrink-0 rtl:rotate-180" />
                   </Link>
                 </div>
               </div>

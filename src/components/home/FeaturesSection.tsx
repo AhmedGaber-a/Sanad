@@ -7,6 +7,7 @@ import {
   Users,
   RefreshCw,
   ShieldCheck,
+  BookMarked,
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react'
@@ -15,7 +16,7 @@ import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
 /**
- * Section 3: How Sanad Helps — four quiet minimalist cards using crisp 2D icons.
+ * Section 3: How Sanad Helps — five connected calm minimalist pillars using crisp 2D icons.
  */
 export function FeaturesSection() {
   const { isAuthenticated } = useAuth()
@@ -29,10 +30,11 @@ export function FeaturesSection() {
       iconClass: 'bg-sanad-blue-soft text-sanad-navy border-sanad-silver',
       title: isAr ? 'المشاريع العملية' : 'Practical Projects',
       description: isAr
-        ? 'حالات وتحديات تطبيقية مرتبطة بمقرراتك الدراسية لتنفيذها فردياً أو ضمن فريق.'
-        : 'Course-linked applied projects and real cases designed for solo or team execution.',
+        ? 'حالات وتحديات تطبيقية مرتبطة برقم معرف مقررك الدراسي لتنفيذها فردياً أو ضمن فريق.'
+        : 'Course-linked applied projects and real cases tied by course ID for solo or team execution.',
       href: '/practical',
       action: isAr ? 'استكشاف المشاريع' : 'Explore Projects',
+      publicRoute: true,
     },
     {
       icon: Users,
@@ -43,6 +45,7 @@ export function FeaturesSection() {
         : 'Connect across majors and departments to form balanced collaborative project teams.',
       href: '/peers',
       action: isAr ? 'شبكة التعاون' : 'Peer Network',
+      publicRoute: false,
     },
     {
       icon: RefreshCw,
@@ -53,16 +56,29 @@ export function FeaturesSection() {
         : 'Share your strengths with fellow students and gain practical capabilities together.',
       href: '/learning',
       action: isAr ? 'تبادل المهارات' : 'Skill Exchange',
+      publicRoute: false,
+    },
+    {
+      icon: BookMarked,
+      iconClass: 'bg-sanad-blue-soft text-sanad-blue border-sanad-silver',
+      title: isAr ? 'قائمة التعلم' : 'Learning List',
+      description: isAr
+        ? 'مكتبة منظمة من المصادر والمواد التعليمية المرتبطة بالمقررات لتطوير المهارات العملية.'
+        : 'Structured learning resources linked to courses and projects to build applied capability.',
+      href: '/learning-list',
+      action: isAr ? 'تصفح قائمة التعلم' : 'Browse Learning List',
+      publicRoute: true,
     },
     {
       icon: ShieldCheck,
       iconClass: 'bg-[#EDF5F1] text-[#3F6C57] border-sanad-success/25',
-      title: isAr ? 'تقييم أكاديمي ومهني منفصل' : 'Separate Evaluations',
+      title: isAr ? 'تقييمات مستقلة' : 'Independent Evaluations',
       description: isAr
         ? 'تقييم أكاديمي مستقل من أستاذ المقرر وتقييم مهني منفصل من الشركة دون دمج الدرجات.'
         : 'Independent instructor academic evaluation alongside separate company quality review.',
       href: '/evaluations',
       action: isAr ? 'عرض التقييمات' : 'View Evaluations',
+      publicRoute: false,
     },
   ]
 
@@ -73,26 +89,26 @@ export function FeaturesSection() {
           label={isAr ? 'كيف تساعدك سند؟' : 'How Sanad Helps'}
           title={
             isAr
-              ? 'أربعة مسارات مترابطة للتجربة العملية'
-              : 'Four Connected Pillars of Practical Growth'
+              ? 'خمسة مسارات مترابطة للتجربة العملية'
+              : 'Five Connected Pillars of Practical Growth'
           }
           subtitle={
             isAr
-              ? 'بنية منظمة وواضحة تضع احتياجات الطالب والعمل التطبيقي في المقام الأول.'
-              : 'A calm, well-structured ecosystem organized around hands-on learning and collaboration.'
+              ? 'بنية منظمة وواضحة تضع احتياجات الطالب والعمل التطبيقي وتطوير المهارات في المقام الأول.'
+              : 'A calm, well-structured ecosystem organized around hands-on learning, resources, and collaboration.'
           }
         />
 
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
           {CARDS.map((card) => {
             const Icon = card.icon
-            const targetHref = isAuthenticated ? card.href : '/auth/login'
+            const targetHref = card.publicRoute || isAuthenticated ? card.href : '/auth/login'
 
             return (
               <Link
                 key={card.title}
                 href={targetHref}
-                className="group bg-white rounded-2xl border border-sanad-silver p-6 shadow-sanad hover:border-sanad-blue/40 hover:shadow-sanad-lg transition-all duration-200 flex flex-col justify-between"
+                className="group min-w-0 bg-white rounded-2xl border border-sanad-silver p-5 sm:p-6 shadow-sanad hover:border-sanad-blue/40 hover:shadow-sanad-lg transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div

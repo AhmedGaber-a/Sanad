@@ -16,6 +16,7 @@ interface LiveProjectPreview {
   description: string
   type: string
   domain?: string
+  courseCode?: string | null
   courseName?: string | null
   offeringName?: string | null
 }
@@ -171,10 +172,19 @@ export function PracticalProjectsSection() {
                     <h3 className="font-kufi text-base font-bold text-sanad-navy mb-2 group-hover:text-sanad-blue transition-colors">
                       {p.title}
                     </h3>
-                    {(p.courseName || p.offeringName) && (
-                      <p className="text-xs font-semibold text-sanad-blue mb-2">
-                        {p.courseName || p.offeringName}
-                      </p>
+                    {(p.courseCode || p.courseName || p.offeringName) && (
+                      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                        {p.courseCode && (
+                          <Badge variant="navy" size="sm">
+                            <span dir="ltr" className="font-mono tracking-wide">{p.courseCode}</span>
+                          </Badge>
+                        )}
+                        {(p.courseName || p.offeringName) && (
+                          <span className="text-xs font-semibold text-sanad-blue">
+                            {p.courseName || p.offeringName}
+                          </span>
+                        )}
+                      </div>
                     )}
                     <p className="text-sm text-text-body line-clamp-3 leading-relaxed">
                       {p.description}

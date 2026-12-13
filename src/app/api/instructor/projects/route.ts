@@ -6,6 +6,7 @@ import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
 import { doctorStudentIds } from '@/lib/services/doctorScope';
 import { getInstructorOfferingIds } from '@/lib/services/projectAccess';
+import { resolveCourseCode } from '@/lib/services/academicData';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     getInstructorOfferingIds(guard.viewer.id),
   ]);
 
-  if (scope.size === 0 || instructorOfferingIds.length === 0) {
+  if (instructorOfferingIds.length === 0) {
     return NextResponse.json({ type, rows: [], projects: [], total: 0 });
   }
 
@@ -33,41 +34,102 @@ export async function GET(req: NextRequest) {
 
   // If view is 'projects' or 'summary', return aggregate project management data for /instructor/projects
   if (view === 'projects' || view === 'summary') {
-    // Find all projects strictly within this instructor's assigned offerings
-    const [soloSaved, teamMembers] = await Promise.all([
-      prisma.soloSubmission.findMany({
-        where: {
-          userId: { in: studentIdList },
-          user: STUDENT_WHERE,
-          project: ownedProjectWhere,
-        },
-        include: {
-          project: {
-            select: { id: true, title: true, slug: true, domain: true, type: true, description: true, completionTime: true },
-          },
-        },
-        take: 500,
-      }),
-      prisma.teamMember.findMany({
-        where: {
-          userId: { in: studentIdList },
-          user: STUDENT_WHERE,
-          team: { projectId: { not: null }, project: ownedProjectWhere },
-        },
-        include: {
-          team: {
-            include: {
-              project: {
-                select: { id: true, title: true, slug: true, domain: true, type: true, description: true, completionTime: true },
-              },
-              submissions: {
-                select: { id: true, status: true, grade: true },
+    const [assignedProjects, soloSaved, teamMembers] = await Promise.all([
+      prisma.project.findMany({
+        where: ownedProjectWhere,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          domain: true,
+          type: true,
+          description: true,
+          completionTime: true,
+          academicOffering: {
+            select: {
+              academicYear: true,
+              term: true,
+              course: {
+                select: {
+                  code: true,
+                  nameAr: true,
+                  nameEn: true,
+                  department: true,
+                },
               },
             },
           },
         },
-        take: 1000,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
       }),
+      studentIdList.length > 0
+        ? prisma.soloSubmission.findMany({
+            where: {
+              userId: { in: studentIdList },
+              user: STUDENT_WHERE,
+              project: ownedProjectWhere,
+            },
+            include: {
+              project: {
+                select: {
+                  id: true,
+                  title: true,
+                  slug: true,
+                  domain: true,
+                  type: true,
+                  description: true,
+                  completionTime: true,
+                  academicOffering: {
+                    select: {
+                      academicYear: true,
+                      term: true,
+                      course: { select: { code: true, nameAr: true, department: true } },
+                    },
+                  },
+                },
+              },
+            },
+            take: 500,
+          })
+        : Promise.resolve([]),
+      studentIdList.length > 0
+        ? prisma.teamMember.findMany({
+            where: {
+              userId: { in: studentIdList },
+              user: STUDENT_WHERE,
+              team: { projectId: { not: null }, project: ownedProjectWhere },
+            },
+            include: {
+              team: {
+                include: {
+                  project: {
+                    select: {
+                      id: true,
+                      title: true,
+                      slug: true,
+                      domain: true,
+                      type: true,
+                      description: true,
+                      completionTime: true,
+                      academicOffering: {
+                        select: {
+                          academicYear: true,
+                          term: true,
+                          course: { select: { code: true, nameAr: true, department: true } },
+                        },
+                      },
+                    },
+                  },
+                  submissions: {
+                    select: { id: true, status: true, grade: true },
+                  },
+                },
+              },
+            },
+            take: 1000,
+          })
+        : Promise.resolve([]),
     ]);
 
     const projectMap = new Map<string, {
@@ -78,6 +140,8 @@ export async function GET(req: NextRequest) {
       type: string;
       description: string | null;
       completionTime: string | null;
+      courseCode: string | null;
+      courseName: string | null;
       studentIds: Set<string>;
       teamIds: Set<string>;
       submissionsCount: number;
@@ -85,9 +149,46 @@ export async function GET(req: NextRequest) {
       approvedCount: number;
     }>();
 
+    const extractCourseInfo = (proj: {
+      academicOffering?: {
+        academicYear?: number | null;
+        term?: number | null;
+        course?: { code?: string | null; nameAr?: string | null; department?: string | null } | null;
+      } | null;
+    }) => {
+      const course = proj.academicOffering?.course;
+      const courseName = course?.nameAr ?? null;
+      const courseCode = course
+        ? resolveCourseCode(course, proj.academicOffering?.academicYear ?? null)
+        : null;
+      return { courseCode, courseName };
+    };
+
+    for (const proj of assignedProjects) {
+      if (!proj?.id) continue;
+      const info = extractCourseInfo(proj);
+      projectMap.set(proj.id, {
+        id: proj.id,
+        title: proj.title,
+        slug: proj.slug,
+        domain: proj.domain,
+        type: proj.type,
+        description: proj.description,
+        completionTime: proj.completionTime,
+        courseCode: info.courseCode,
+        courseName: info.courseName,
+        studentIds: new Set(),
+        teamIds: new Set(),
+        submissionsCount: 0,
+        pendingCount: 0,
+        approvedCount: 0,
+      });
+    }
+
     for (const s of soloSaved) {
       if (!s.project) continue;
       if (!projectMap.has(s.project.id)) {
+        const info = extractCourseInfo(s.project);
         projectMap.set(s.project.id, {
           id: s.project.id,
           title: s.project.title,
@@ -96,6 +197,8 @@ export async function GET(req: NextRequest) {
           type: s.project.type,
           description: s.project.description,
           completionTime: s.project.completionTime,
+          courseCode: info.courseCode,
+          courseName: info.courseName,
           studentIds: new Set(),
           teamIds: new Set(),
           submissionsCount: 0,
@@ -114,6 +217,7 @@ export async function GET(req: NextRequest) {
       const proj = tm.team?.project;
       if (!proj) continue;
       if (!projectMap.has(proj.id)) {
+        const info = extractCourseInfo(proj);
         projectMap.set(proj.id, {
           id: proj.id,
           title: proj.title,
@@ -122,6 +226,8 @@ export async function GET(req: NextRequest) {
           type: proj.type,
           description: proj.description,
           completionTime: proj.completionTime,
+          courseCode: info.courseCode,
+          courseName: info.courseName,
           studentIds: new Set(),
           teamIds: new Set(),
           submissionsCount: 0,
@@ -147,6 +253,8 @@ export async function GET(req: NextRequest) {
       type: p.type,
       description: p.description,
       completionTime: p.completionTime,
+      courseCode: p.courseCode,
+      courseName: p.courseName,
       activeStudentsCount: p.studentIds.size,
       activeTeamsCount: p.teamIds.size,
       submissionsCount: p.submissionsCount,
@@ -155,6 +263,10 @@ export async function GET(req: NextRequest) {
     }));
 
     return NextResponse.json({ projects: projectsList, total: projectsList.length });
+  }
+
+  if (scope.size === 0) {
+    return NextResponse.json({ type, rows: [], projects: [], total: 0 });
   }
 
   if (type === 'SOLO') {

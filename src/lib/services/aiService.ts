@@ -1,6 +1,9 @@
 // src/lib/services/aiService.ts
 import { GoogleGenAI } from '@google/genai';
 
+const isTestEnvironment = (): boolean =>
+  (process.env as Record<string, string | undefined>).NODE_ENV === 'test';
+
 // Lazy-initialize the Google Gen AI client with GEMINI_API_KEY
 let _ai: GoogleGenAI | null = null;
 function getAi(): GoogleGenAI | null {
@@ -108,6 +111,7 @@ export interface TeamMatchRecommendation {
 
 export interface MatchTeamResult {
   studentName: string;
+  source?: 'AI' | 'GROUNDED_MATCH';
   topRecommendation: TeamMatchRecommendation | null;
   allMatches: TeamMatchRecommendation[];
   overallAdvice: string;
@@ -127,15 +131,23 @@ export interface ProjectBreakdownInput {
   deadlineWeeks?: number;
 }
 
+export type ProjectTaskTrack =
+  | 'Analysis & Research'
+  | 'Business & Strategy'
+  | 'Systems & Data'
+  | 'Application & UI'
+  | 'Quality & Delivery'
+  | string;
+
 export interface TaskBreakdownItem {
   id: string;
   title: string;
   description: string;
-  track: 'IoT & Embedded' | 'ERP Backend & Database' | 'Mobile & Frontend' | 'Business & QA' | 'Cloud & Security';
+  track: ProjectTaskTrack;
   suggestedAssignee: string;
   priority: 'HIGH' | 'MEDIUM' | 'LOW';
   estimatedHours: number;
-  erpImpact: string;
+  practicalImpact: string;
 }
 
 export interface ProjectPhaseBreakdown {
@@ -183,79 +195,94 @@ export async function matchStudentToTeams(
   student: StudentProfileInput,
   teams: AvailableTeamInput[]
 ): Promise<MatchTeamResult> {
-  if (!process.env.GEMINI_API_KEY) {
-    // Intelligent deterministic fallback when API key is not yet set
-    return generateFallbackTeamMatch(student, teams);
+  if (teams.length === 0) {
+    return {
+      studentName: student.name,
+      source: 'GROUNDED_MATCH',
+      topRecommendation: null,
+      allMatches: [],
+      overallAdvice: 'لا توجد فرق مفتوحة متاحة حالياً لهذا المشروع.',
+    };
+  }
+
+  const client = getAi();
+  if (!client || isTestEnvironment()) {
+    return groundedTeamMatch(student, teams);
   }
 
   const prompt = `
-You are the Chief AI Architect for "Elite Synergy", a university practical project and student collaboration platform.
-Analyze the following student profile and match them to the most suitable available teams for practical projects.
+You are a realistic team-matching assistant for "Sanad", a university practical project platform.
+Match the student ONLY to teams listed in AVAILABLE TEAMS below using their exact teamId.
+NEVER invent teams, courses, skills, or technical domains not present in the provided data.
+If the student's skills are empty or do not match well, state that honestly and keep scores realistic.
 
 STUDENT PROFILE:
 - Name: ${student.name}
 - College: ${student.college}
 - Specialty: ${student.specialty}
-- Skills: ${student.skills.join(', ')}
+- Skills: ${student.skills.join(', ') || 'None specified'}
 - Bio: ${student.bio || 'Not provided'}
-- Points: ${student.points || 0}
 
 AVAILABLE TEAMS:
 ${JSON.stringify(teams, null, 2)}
 
-TASK:
-1. Calculate a strict, realistic compatibility score (0 to 100) for each team based on:
-   - Skill overlap and coverage of missing roles in the team.
-   - Cross-disciplinary synergy (e.g., Computer Science + BIS + Accounting integration).
-   - Availability of open slots (teams with 0 slots cannot be matched).
-2. Recommend the exact role the student should take in each team.
-3. Highlight matched skills and what the student will learn from teammates.
-4. Provide bilingual rationale considerations where applicable.
-
-RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript structure:
+RESPOND ONLY WITH VALID JSON:
 {
   "studentName": "${student.name}",
   "topRecommendation": {
-    "teamId": "string",
-    "teamName": "string",
-    "matchScore": 98,
+    "teamId": "exact id from AVAILABLE TEAMS",
+    "teamName": "exact name",
+    "matchScore": 75,
     "recommendedRole": "string",
-    "synergyAnalysis": "string",
-    "reasons": ["string", "string"],
+    "synergyAnalysis": "string in Arabic",
+    "reasons": ["string"],
     "skillsMatched": ["string"],
     "learningOpportunities": ["string"]
   },
   "allMatches": [
     {
-      "teamId": "string",
-      "teamName": "string",
-      "matchScore": 95,
+      "teamId": "exact id from AVAILABLE TEAMS",
+      "teamName": "exact name",
+      "matchScore": 75,
       "recommendedRole": "string",
-      "synergyAnalysis": "string",
+      "synergyAnalysis": "string in Arabic",
       "reasons": ["string"],
       "skillsMatched": ["string"],
       "learningOpportunities": ["string"]
     }
   ],
-  "overallAdvice": "string advice for the student"
+  "overallAdvice": "string in Arabic"
 }
 `;
 
-  const client = getAi();
-  if (!client || process.env.NODE_ENV === 'test') {
-    return generateFallbackTeamMatch(student, teams);
-  }
-
   try {
-    return await generateJsonWithRetry<MatchTeamResult>(client, prompt);
+    const parsed = await generateJsonWithRetry<MatchTeamResult>(client, prompt);
+    const allowedIds = new Set(teams.map((t) => t.id));
+    const filteredMatches = (parsed.allMatches || []).filter((m) => allowedIds.has(m.teamId));
+    const top =
+      parsed.topRecommendation && allowedIds.has(parsed.topRecommendation.teamId)
+        ? parsed.topRecommendation
+        : filteredMatches[0] || null;
+
+    if (!top && filteredMatches.length === 0) {
+      return groundedTeamMatch(student, teams);
+    }
+
+    return {
+      studentName: student.name,
+      source: 'AI',
+      topRecommendation: top,
+      allMatches: filteredMatches,
+      overallAdvice: parsed.overallAdvice || 'مقترح مساعد مبني على بيانات الفريق والملف الشخصي.',
+    };
   } catch (error) {
     console.error('Gemini API team matching error:', error);
-    return generateFallbackTeamMatch(student, teams);
+    return groundedTeamMatch(student, teams);
   }
 }
 
 /**
- * 2. Break down a team's project goal into actionable ERP and technical milestones.
+ * 2. Break down a team's project goal into actionable academic and practical milestones.
  */
 export async function generateProjectPlan(
   projectData: ProjectBreakdownInput
@@ -265,8 +292,8 @@ export async function generateProjectPlan(
   }
 
   const prompt = `
-You are an expert Technical Project Manager and Systems Architect for "Elite Synergy".
-Generate an actionable, ERP-grade project breakdown for the following team and project.
+You are a practical Academic & Technical Project Advisor for "Sanad" (سند), a university experiential learning platform across Business Information Systems, Accounting, Business Administration, and Computer Science.
+Generate a realistic, discipline-appropriate project breakdown strictly grounded in the team and project details below.
 
 TEAM & PROJECT DETAILS:
 - Team Name: ${projectData.teamName}
@@ -278,15 +305,15 @@ TEAM & PROJECT DETAILS:
 ${projectData.teamMembers.map((m) => `  * ${m.name} | Role: ${m.role} | Domain: ${m.domain} | Skills: ${m.skills?.join(', ') || 'N/A'}`).join('\n')}
 
 INSTRUCTIONS:
-1. Provide an executive summary in both English and Egyptian Arabic (friendly, professional student tone).
-2. Define a clean 3-phase roadmap:
-   - Phase 1: Architecture & Requirements Formulation
-   - Phase 2: Core Engineering, Domain Integration & ERP Backend
-   - Phase 3: Cross-Testing, Security Audit & Deployment
-3. Map every task to a track: 'IoT & Embedded' | 'ERP Backend & Database' | 'Mobile & Frontend' | 'Business & QA' | 'Cloud & Security'.
-4. Assign the most qualified team member to each task.
-5. Highlight the exact ERP business impact for each task.
-6. List top 3 critical risks with concrete technical mitigations.
+1. Provide an executive summary in both English and clear Arabic (friendly, practical academic tone).
+2. Define a clean 3-phase roadmap suited to the project's actual domain (do NOT force IoT, hardware, or unrelated tech stacks if the project is business, accounting, management, or web/data):
+   - Phase 1: Scoping, Research & Requirements Analysis
+   - Phase 2: Core Execution, Domain Modeling & Implementation
+   - Phase 3: Testing, Quality Review & Final Presentation
+3. Map every task to an appropriate track such as: 'Analysis & Research' | 'Business & Strategy' | 'Systems & Data' | 'Application & UI' | 'Quality & Delivery'.
+4. Assign tasks ONLY to members listed above in TEAM MEMBERS & ROLES (never invent member names).
+5. Highlight the practical academic/business deliverable outcome ("practicalImpact") for each task.
+6. List top 3 realistic project risks with concrete mitigations.
 
 RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript structure:
 {
@@ -305,11 +332,11 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
           "id": "task-1",
           "title": "string",
           "description": "string",
-          "track": "ERP Backend & Database",
-          "suggestedAssignee": "string name",
+          "track": "Analysis & Research",
+          "suggestedAssignee": "exact member name from input",
           "priority": "HIGH",
           "estimatedHours": 18,
-          "erpImpact": "string"
+          "practicalImpact": "string"
         }
       ]
     }
@@ -328,7 +355,7 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
 `;
 
   const client = getAi();
-  if (!client) {
+  if (!client || isTestEnvironment()) {
     throw new AiUnavailableError();
   }
 
@@ -340,31 +367,76 @@ RESPOND ONLY WITH A VALID JSON OBJECT conforming to this exact TypeScript struct
   }
 }
 
-// ─── Robust Fallbacks (Deterministic Local Intelligence) ──────────────────────
+// ─── Grounded Deterministic Matching (No fabricated boilerplate) ─────────────
 
-function generateFallbackTeamMatch(
+function groundedTeamMatch(
   student: StudentProfileInput,
   teams: AvailableTeamInput[]
 ): MatchTeamResult {
-  const matches: TeamMatchRecommendation[] = teams.map((team, idx) => {
-    const baseScore = Math.max(70, 98 - idx * 4);
-    const isLeadMatch = student.skills.some((s) =>
-      ['Cloud Architecture', 'AWS', 'PostgreSQL', 'Docker', 'Next.js'].includes(s)
-    );
+  const openTeams = teams.filter((t) => t.slots > 0);
+  if (openTeams.length === 0) {
+    return {
+      studentName: student.name,
+      source: 'GROUNDED_MATCH',
+      topRecommendation: null,
+      allMatches: [],
+      overallAdvice: 'لا توجد فرق بها مقاعد شاغرة متاحة حالياً.',
+    };
+  }
+
+  const normalizedSkills = student.skills.map((s) => s.trim()).filter(Boolean);
+  const studentTerms = [
+    ...normalizedSkills,
+    student.specialty || '',
+    student.college || '',
+  ]
+    .map((v) => v.trim().toLowerCase())
+    .filter((v) => v.length >= 2);
+
+  const matches: TeamMatchRecommendation[] = openTeams.map((team) => {
+    const haystack = `${team.name} ${team.goal || ''} ${team.projectTitle || ''} ${team.domain || ''}`.toLowerCase();
+    const skillsMatched = normalizedSkills.filter((sk) => haystack.includes(sk.toLowerCase()));
+    const memberDomains = new Set((team.existingMembers || []).map((m) => m.domain.toLowerCase()));
+    const complementsDomain =
+      Boolean(student.college) && !memberDomains.has(student.college.toLowerCase());
+
+    const termHits = studentTerms.filter((t) => haystack.includes(t)).length;
+    const rawScore =
+      skillsMatched.length * 25 +
+      (termHits > 0 ? 15 : 0) +
+      (complementsDomain ? 15 : 0) +
+      10; // open slot baseline
+    const matchScore = Math.min(100, Math.max(10, rawScore));
+
+    const memberLearning = Array.from(
+      new Set((team.existingMembers || []).map((m) => m.role).filter(Boolean))
+    ).slice(0, 3);
+
+    const reasons: string[] = [
+      `الفريق يضم ${team.slots} مقاعد شاغرة من أصل ${team.maxSlots}.`,
+    ];
+    if (skillsMatched.length > 0) {
+      reasons.push(`تطابق مهاراتك المعلنة مع وصف/مجال المشروع: ${skillsMatched.join('، ')}.`);
+    }
+    if (complementsDomain && student.college) {
+      reasons.push(`تخصصك (${student.college}) يضيف تنوعاً معرفياً لأعضاء الفريق الحاليين.`);
+    }
 
     return {
       teamId: team.id,
       teamName: team.name,
-      matchScore: isLeadMatch ? 98 : baseScore,
-      recommendedRole: isLeadMatch ? 'Cloud Architect & Backend Lead' : `${student.specialty} Specialist`,
-      synergyAnalysis: `High synergy with ${team.name}. The team has ${team.slots} open slots and needs expertise in ${student.skills.slice(0, 3).join(', ')}.`,
-      reasons: [
-        `Strong alignment with ${team.projectTitle || team.name}`,
-        `Complements existing hardware and business logic team members`,
-        `Fills critical technical capacity in ${student.college}`,
-      ],
-      skillsMatched: student.skills.slice(0, 4),
-      learningOpportunities: ['Cross-functional ERP orchestration', 'Industrial IoT telemetries', 'Automated QA pipelines'],
+      matchScore,
+      recommendedRole: student.specialty?.trim() || 'عضو فريق',
+      synergyAnalysis:
+        skillsMatched.length > 0
+          ? `فريق "${team.name}" يتقاطع مع مهاراتك (${skillsMatched.join('، ')}) ولديه ${team.slots} مقاعد متاحة.`
+          : `فريق "${team.name}" لديه ${team.slots} مقاعد متاحة${team.domain ? ` في مجال ${team.domain}` : ''}. لا توجد مهارات مطابقة نصياً، راجع هدف الفريق قبل الانضمام.`,
+      reasons,
+      skillsMatched,
+      learningOpportunities:
+        memberLearning.length > 0
+          ? memberLearning.map((r) => `التعاون مع ${r}`)
+          : ['التنسيق الجماعي وتنفيذ المخرجات العملية'],
     };
   });
 
@@ -372,113 +444,13 @@ function generateFallbackTeamMatch(
 
   return {
     studentName: student.name,
+    source: 'GROUNDED_MATCH',
     topRecommendation: matches[0] || null,
     allMatches: matches,
-    overallAdvice: `Focus on highlighting your expertise in ${student.skills.slice(0, 2).join(' and ')} during team onboarding meetings.`,
-  };
-}
-
-function generateFallbackProjectBreakdown(
-  projectData: ProjectBreakdownInput
-): ProjectBreakdownResult {
-  const memberNames = projectData.teamMembers.map((m) => m.name);
-  const lead = memberNames[0] || 'Team Lead';
-  const member2 = memberNames[1] || 'Technical Specialist';
-  const member3 = memberNames[2] || 'Domain Specialist';
-
-  return {
-    projectTitle: projectData.projectTitle,
-    teamName: projectData.teamName,
-    executiveSummaryEn: `Structured 3-phase execution plan for ${projectData.teamName} targeting comprehensive ERP, IoT, and Cloud integration.`,
-    executiveSummaryAr: `خطة عمل متكاملة من 3 مراحل لفريق ${projectData.teamName} لتحقيق الربط الشامل بين نظم الـ ERP وسحابة البيانات وتطبيقات المستخدم.`,
-    architectureOverview: `Microservice and event-driven architecture connecting edge IoT telemetry via MQTT bridge to a central PostgreSQL ERP datastore with Next.js & Flutter client interfaces.`,
-    phases: [
-      {
-        phaseNumber: 1,
-        phaseName: 'Architecture Design & Data Modeling',
-        duration: 'Weeks 1-3',
-        tasks: [
-          {
-            id: 't-1',
-            title: 'Define Central ERP Database Schema & DDL',
-            description: 'Design normalized tables, relational constraints, and audit logging in PostgreSQL.',
-            track: 'ERP Backend & Database',
-            suggestedAssignee: lead,
-            priority: 'HIGH',
-            estimatedHours: 20,
-            erpImpact: 'Guarantees transactional consistency across multi-department processes.',
-          },
-          {
-            id: 't-2',
-            title: 'IoT Sensor Protocol & Telemetry Contract Specification',
-            description: 'Standardize MQTT payload JSON formats and sensor calibration thresholds.',
-            track: 'IoT & Embedded',
-            suggestedAssignee: member2,
-            priority: 'HIGH',
-            estimatedHours: 16,
-            erpImpact: 'Enables automated real-time inventory and machinery status ingestion.',
-          },
-        ],
-      },
-      {
-        phaseNumber: 2,
-        phaseName: 'Core Development & Integration Gateway',
-        duration: 'Weeks 4-8',
-        tasks: [
-          {
-            id: 't-3',
-            title: 'Build Authenticated REST & WebSocket Gateway',
-            description: 'Implement JWT session verification, role-based access, and rate limiting.',
-            track: 'Cloud & Security',
-            suggestedAssignee: lead,
-            priority: 'HIGH',
-            estimatedHours: 24,
-            erpImpact: 'Secures enterprise data while exposing responsive endpoints.',
-          },
-          {
-            id: 't-4',
-            title: 'ERP Financial & Operational Reporting Module',
-            description: 'Develop dashboards and automated PDF export for supervisors and stakeholders.',
-            track: 'Business & QA',
-            suggestedAssignee: member3,
-            priority: 'MEDIUM',
-            estimatedHours: 18,
-            erpImpact: 'Provides decision-makers with live KPI visibility.',
-          },
-        ],
-      },
-      {
-        phaseNumber: 3,
-        phaseName: 'System Integration, Security Audit & Final Demo',
-        duration: 'Weeks 9-12',
-        tasks: [
-          {
-            id: 't-5',
-            title: 'End-to-End Latency Testing & Penetration Audit',
-            description: 'Simulate concurrent sensor transmissions and test endpoint vulnerability resistance.',
-            track: 'Cloud & Security',
-            suggestedAssignee: lead,
-            priority: 'HIGH',
-            estimatedHours: 14,
-            erpImpact: 'Ensures zero system downtime and compliance with enterprise security standards.',
-          },
-        ],
-      },
-    ],
-    riskMitigation: [
-      {
-        risk: 'IoT payload serialization bottlenecks under network jitter',
-        mitigation: 'Implement local buffering on microcontroller with retry queue and exponential backoff.',
-      },
-      {
-        risk: 'Schema drift between ERP models and mobile client types',
-        mitigation: 'Utilize automated Prisma code-generation and shared TypeScript interfaces.',
-      },
-    ],
-    synergyBestPractices: [
-      'Conduct bi-weekly bilingual standup reviews across CS and BIS sub-teams',
-      'Maintain an audit log for every schema migration pushed to the shared development database',
-    ],
+    overallAdvice:
+      normalizedSkills.length === 0
+        ? 'أضف مهاراتك في ملفك الشخصي لتحصل على ترشيحات أدق للفرق المناسبة.'
+        : 'هذه الترشيحات استرشادية ومبنية على المهارات المسجلة في ملفك وبيانات الفرق الفعلية.',
   };
 }
 
@@ -507,6 +479,7 @@ export interface ProjectMatchRecommendation {
 
 export interface MatchProjectResult {
   studentName: string;
+  source?: 'AI' | 'GROUNDED_MATCH';
   recommendations: ProjectMatchRecommendation[];
   overallAdvice: string;
 }
@@ -547,11 +520,12 @@ function fallbackProjectMatch(
 
   return {
     studentName: student.name,
+    source: 'GROUNDED_MATCH',
     recommendations,
     overallAdvice:
       recommendations.length === 0
         ? 'لم نجد مشروعات تطابق مهاراتك ومقرراتك حالياً. جرّب تحديث مهاراتك أو تصفح المشروعات العامة.'
-        : 'ابدأ بالمشروعات الأعلى تطابقاً، ولو تنقصك مهارة من المشروع، تعلّمها من زميل أو من مسار التعلم.',
+        : 'ترشيحات استرشادية مبنية على تطابق مهاراتك ومقرراتك المسجلة فعلياً، وتظل قائمة التعلم والتطبيق العملي متاحة لاختيارك.',
   };
 }
 
@@ -560,16 +534,22 @@ export async function matchStudentToProjects(
   projects: ProjectMatchInput[]
 ): Promise<MatchProjectResult> {
   if (projects.length === 0) {
-    return { studentName: student.name, recommendations: [], overallAdvice: 'لا توجد مشروعات متاحة لك حالياً.' };
+    return {
+      studentName: student.name,
+      source: 'GROUNDED_MATCH',
+      recommendations: [],
+      overallAdvice: 'لا توجد مشروعات متاحة لك حالياً.',
+    };
   }
 
   const client = getAi();
-  if (!client || process.env.NODE_ENV === 'test') {
+  if (!client || isTestEnvironment()) {
     return fallbackProjectMatch(student, projects);
   }
 
   const prompt = `
-You match a university student to practical projects for the Elite Synergy platform.
+You match a university student to practical projects for the Sanad (سند) platform.
+Only recommend projects listed in PROJECTS below using their exact projectId. Never invent projects or skills.
 
 STUDENT:
 - Name: ${student.name}
@@ -580,8 +560,8 @@ PROJECTS (only these are allowed; use their exact ids):
 ${JSON.stringify(projects, null, 2)}
 
 TASK:
-1. Score each project 0-100 for this student based on skill overlap and subject match.
-2. Prefer projects that use the student's enrolled subjects. General projects (isGeneral true) are valid for any student.
+1. Score each project 0-100 for this student based on real skill overlap and enrolled subject match.
+2. Prefer projects that match the student's enrolled subjects. General projects (isGeneral true) are valid for any student.
 3. Only include projects with a score above 0.
 
 RESPOND ONLY WITH VALID JSON:
@@ -596,9 +576,26 @@ RESPOND ONLY WITH VALID JSON:
 
   try {
     const parsed = await generateJsonWithRetry<MatchProjectResult>(client, prompt);
-    const allowed = new Set(projects.map((p) => p.id));
-    parsed.recommendations = (parsed.recommendations || []).filter((r) => allowed.has(r.projectId));
-    return parsed;
+    const byId = new Map(projects.map((p) => [p.id, p]));
+    const recommendations = (parsed.recommendations || [])
+      .filter((r) => byId.has(r.projectId))
+      .map((r) => {
+        const real = byId.get(r.projectId)!;
+        const score = Number(r.matchScore);
+        return {
+          ...r,
+          projectTitle: real.title,
+          matchScore: Number.isFinite(score) ? Math.min(100, Math.max(1, Math.round(score))) : 50,
+          reasons: Array.isArray(r.reasons) ? r.reasons.slice(0, 4) : [],
+          skillsMatched: Array.isArray(r.skillsMatched) ? r.skillsMatched : [],
+        };
+      });
+    return {
+      studentName: student.name,
+      source: 'AI',
+      recommendations,
+      overallAdvice: parsed.overallAdvice || 'مقترحات استرشادية مبنية على مقرراتك ومهاراتك المسجلة.',
+    };
   } catch (error) {
     console.error('Gemini API project matching error:', error);
     return fallbackProjectMatch(student, projects);

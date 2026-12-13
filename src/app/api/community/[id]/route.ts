@@ -3,8 +3,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
 import { PUBLIC_USER_SELECT } from '@/lib/services/publicUser';
+import { formatArabicTimeAgo } from '@/lib/utils/timeAgo';
 import { sanitizeSafeUrl, sanitizeUserText, validateTextContent } from '@/lib/utils/sanitize';
 import { classifyCommunityPost } from '@/lib/services/aiModeration';
+
+const AUTHOR_FIELDS = {
+  id: true,
+  name: true,
+  fullName: true,
+  avatar: true,
+  avatarType: true,
+  college: true,
+  specialty: true,
+} as const;
 
 export const dynamic = 'force-dynamic';
 
@@ -98,7 +109,7 @@ export async function PATCH(
 
     const effectiveMediaUrl = mediaUrl !== undefined ? mediaUrl : post.mediaUrl;
     const effectiveFileUrl = fileUrl !== undefined ? fileUrl : post.fileUrl;
-    const hasMedia = Boolean(effectiveMediaUrl || effectiveFileUrl);
+    const hasMedia = Boolean(effectiveMediaUrl || effectiveFileUrl || post.sharedPostId);
 
     let sanitizedContent: string | undefined;
     if (rawContent !== undefined) {
@@ -155,26 +166,93 @@ export async function PATCH(
       where: { id: params.id },
       data: {
         content: sanitizedContent,
-        contentAr: sanitizedContentAr,
+        contentAr:
+          sanitizedContentAr !== undefined
+            ? sanitizedContentAr
+            : sanitizedContent !== undefined && sanitizedContent !== post.content
+              ? null
+              : undefined,
         mediaType: mediaType !== undefined ? mediaType : undefined,
         mediaUrl: mediaUrl !== undefined ? mediaUrl : undefined,
         fileName: fileName !== undefined ? fileName : undefined,
         fileUrl: fileUrl !== undefined ? fileUrl : undefined,
         ...moderationUpdate,
       },
-      include: {
-        author: { select: PUBLIC_USER_SELECT },
+      select: {
+        id: true,
+        authorId: true,
+        academicYear: true,
+        content: true,
+        contentAr: true,
+        mediaType: true,
+        mediaUrl: true,
+        fileName: true,
+        fileUrl: true,
+        sharedPostId: true,
+        createdAt: true,
+        updatedAt: true,
+        author: { select: AUTHOR_FIELDS },
+        sharedPost: {
+          select: {
+            id: true,
+            authorId: true,
+            content: true,
+            mediaType: true,
+            mediaUrl: true,
+            fileName: true,
+            fileUrl: true,
+            createdAt: true,
+            author: { select: AUTHOR_FIELDS },
+          },
+        },
         likes: {
-          include: {
-            user: { select: PUBLIC_USER_SELECT },
+          select: {
+            userId: true,
+            user: { select: { name: true } },
           },
         },
         comments: {
-          include: {
-            author: { select: PUBLIC_USER_SELECT },
+          where: { parentId: null },
+          select: {
+            id: true,
+            authorId: true,
+            text: true,
+            textAr: true,
+            createdAt: true,
+            author: { select: AUTHOR_FIELDS },
+            reactions: {
+              select: {
+                type: true,
+                userId: true,
+                user: { select: { name: true } },
+              },
+            },
+            nestedReplies: {
+              select: {
+                id: true,
+                authorId: true,
+                text: true,
+                textAr: true,
+                createdAt: true,
+                author: { select: AUTHOR_FIELDS },
+                reactions: {
+                  select: {
+                    type: true,
+                    userId: true,
+                    user: { select: { name: true } },
+                  },
+                },
+              },
+              orderBy: { createdAt: 'asc' },
+            },
             replies: {
-              include: {
-                author: { select: PUBLIC_USER_SELECT },
+              select: {
+                id: true,
+                authorId: true,
+                text: true,
+                textAr: true,
+                createdAt: true,
+                author: { select: AUTHOR_FIELDS },
               },
               orderBy: { createdAt: 'asc' },
             },
@@ -184,14 +262,17 @@ export async function PATCH(
       },
     });
 
-    const diffMs = Date.now() - new Date(updated.createdAt).getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const timeAgo = diffHours <= 0 ? 'Just now' : `${diffHours} hours ago`;
-    const timeAgoAr = diffHours <= 0 ? 'دلوقتي حالا' : `من ${diffHours} ساعات`;
+    const times = formatArabicTimeAgo(updated.createdAt);
+    const likeUserIds = updated.likes ? updated.likes.map((l) => l.userId) : [];
+    const likedByMe = likeUserIds.includes(authUser.id);
+    const isEdited =
+      new Date(updated.updatedAt).getTime() - new Date(updated.createdAt).getTime() > 5000 ||
+      sanitizedContent !== undefined;
 
     return NextResponse.json({
       id: updated.id,
       authorId: updated.authorId,
+      academicYear: updated.academicYear,
       author: updated.author.name,
       authorAvatar: updated.author.avatar || '',
       authorAvatarType: updated.author.avatarType,
@@ -211,32 +292,103 @@ export async function PATCH(
       mediaUrl: updated.mediaUrl,
       fileName: updated.fileName,
       fileUrl: updated.fileUrl,
+      sharedPostId: updated.sharedPostId,
+      sharedPost: updated.sharedPost
+        ? {
+            id: updated.sharedPost.id,
+            authorId: updated.sharedPost.authorId,
+            author: updated.sharedPost.author.name,
+            authorAvatar: updated.sharedPost.author.avatar || '',
+            authorAvatarType: updated.sharedPost.author.avatarType,
+            role: `${updated.sharedPost.author.college}`,
+            content: updated.sharedPost.content,
+            mediaType: updated.sharedPost.mediaType as 'image' | 'video' | 'file' | null | undefined,
+            mediaUrl: updated.sharedPost.mediaUrl,
+            fileName: updated.sharedPost.fileName,
+            fileUrl: updated.sharedPost.fileUrl,
+            timeAgo: formatArabicTimeAgo(updated.sharedPost.createdAt).timeAgoEn,
+            timeAgoAr: formatArabicTimeAgo(updated.sharedPost.createdAt).relative,
+            exactDate: formatArabicTimeAgo(updated.sharedPost.createdAt).exact,
+            createdAt: updated.sharedPost.createdAt,
+          }
+        : null,
       likes: updated.likes ? updated.likes.map((like) => like.user?.name || '') : [],
+      likeUserIds,
+      likedByMe,
+      likesCount: likeUserIds.length,
+      isEdited,
       comments: updated.comments
-        ? updated.comments.map((comment) => ({
-            id: comment.id,
-            author: comment.author?.name || '',
-            authorAvatar: comment.author?.avatar || '',
-            authorAvatarType: comment.author?.avatarType,
-            text: comment.text,
-            textAr: comment.textAr,
-            timeAgo: 'Recently',
-            replies: comment.replies
-              ? comment.replies.map((reply) => ({
-                  id: reply.id,
-                  author: reply.author?.name || '',
-                  authorAvatar: reply.author?.avatar || '',
-                  authorAvatarType: reply.author?.avatarType,
-                  text: reply.text,
-                  textAr: reply.textAr,
-                }))
-              : [],
-          }))
+        ? updated.comments.map((comment) => {
+            const cTimes = formatArabicTimeAgo(comment.createdAt);
+            const combinedReplies = [
+              ...(comment.nestedReplies || []).map((nr) => {
+                const rTimes = formatArabicTimeAgo(nr.createdAt);
+                return {
+                  id: nr.id,
+                  authorId: nr.authorId,
+                  isNestedComment: true,
+                  author: nr.author?.name || '',
+                  authorAvatar: nr.author?.avatar || '',
+                  authorAvatarType: nr.author?.avatarType,
+                  text: nr.text,
+                  textAr: nr.textAr,
+                  timeAgo: rTimes.timeAgoEn,
+                  timeAgoAr: rTimes.relative,
+                  exactDate: rTimes.exact,
+                  createdAt: nr.createdAt,
+                  reactions: (nr.reactions || []).map((rx) => ({
+                    type: rx.type,
+                    userId: rx.userId,
+                    userName: rx.user.name,
+                  })),
+                };
+              }),
+              ...(comment.replies || []).map((r) => {
+                const rTimes = formatArabicTimeAgo(r.createdAt);
+                return {
+                  id: r.id,
+                  authorId: r.authorId,
+                  isNestedComment: false,
+                  author: r.author?.name || '',
+                  authorAvatar: r.author?.avatar || '',
+                  authorAvatarType: r.author?.avatarType,
+                  text: r.text,
+                  textAr: r.textAr,
+                  timeAgo: rTimes.timeAgoEn,
+                  timeAgoAr: rTimes.relative,
+                  exactDate: rTimes.exact,
+                  createdAt: r.createdAt,
+                  reactions: [],
+                };
+              }),
+            ];
+
+            return {
+              id: comment.id,
+              authorId: comment.authorId,
+              author: comment.author?.name || '',
+              authorAvatar: comment.author?.avatar || '',
+              authorAvatarType: comment.author?.avatarType,
+              text: comment.text,
+              textAr: comment.textAr,
+              timeAgo: cTimes.timeAgoEn,
+              timeAgoAr: cTimes.relative,
+              exactDate: cTimes.exact,
+              createdAt: comment.createdAt,
+              reactions: (comment.reactions || []).map((rx) => ({
+                type: rx.type,
+                userId: rx.userId,
+                userName: rx.user.name,
+              })),
+              replies: combinedReplies,
+            };
+          })
         : [],
       createdAt: updated.createdAt,
       updatedAt: updated.updatedAt,
-      timeAgo,
-      timeAgoAr,
+      timeAgo: times.timeAgoEn,
+      timeAgoAr: times.relative,
+      exactDate: times.exact,
     });
   } catch (error) {
     console.error('Update community post error:', error);

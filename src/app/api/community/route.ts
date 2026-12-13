@@ -39,6 +39,8 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 20, 1), 50);
     const page = Math.max(Number(searchParams.get('page')) || 1, 1);
     const skip = searchParams.get('skip') ? Math.max(Number(searchParams.get('skip')), 0) : (page - 1) * limit;
+    const paginated = searchParams.get('paginated') === '1';
+    const postIdParam = (searchParams.get('postId') || '').trim();
 
     // Default to the viewer's own department; "GENERAL" is the shared community for all departments.
     const requested = searchParams.get('community') || departmentOf(viewer.college) || GENERAL_COMMUNITY;
@@ -52,21 +54,28 @@ export async function GET(req: NextRequest) {
     const isDeptArea = requested !== GENERAL_COMMUNITY;
     let yearFilter: { academicYear: number } | undefined;
     if (isDeptArea && isStudent) {
-      if (!viewer.academicYear) return NextResponse.json([]); // no year yet: nothing to show in the department area
+      if (!viewer.academicYear) {
+        return NextResponse.json(paginated ? { posts: [], page, limit, hasMore: false } : []);
+      }
       yearFilter = { academicYear: viewer.academicYear };
     } else if (isDeptArea && !isStudent) {
       const yearParam = Number(searchParams.get('year'));
       if (Number.isInteger(yearParam) && yearParam >= 1 && yearParam <= 5) yearFilter = { academicYear: yearParam };
     }
 
-    const posts = await prisma.post.findMany({
+    const rawPosts = await prisma.post.findMany({
       where: {
-        community: requested,
+        ...(postIdParam
+          ? { id: postIdParam }
+          : {
+              community: requested,
+              ...(yearFilter ?? {}),
+            }),
         OR: [{ moderationStatus: 'APPROVED' }, { authorId: viewer.id }],
-        ...(yearFilter ?? {}),
       },
       select: {
         id: true,
+        community: true,
         authorId: true,
         academicYear: true,
         content: true,
@@ -94,6 +103,7 @@ export async function GET(req: NextRequest) {
         },
         likes: {
           select: {
+            userId: true,
             user: { select: { name: true } },
           },
         },
@@ -149,12 +159,33 @@ export async function GET(req: NextRequest) {
         },
       },
       orderBy: { createdAt: 'desc' },
-      take: limit,
+      take: paginated ? limit + 1 : limit,
       skip: skip,
     });
 
+    const filteredRawPosts = postIdParam
+      ? rawPosts.filter((p) => {
+          if (!canUseCommunity(viewer.college, p.community)) return false;
+          if (
+            p.community !== GENERAL_COMMUNITY &&
+            isStudent &&
+            (!viewer.academicYear || p.academicYear !== viewer.academicYear)
+          ) {
+            return false;
+          }
+          return true;
+        })
+      : rawPosts;
+
+    const hasMore = paginated ? filteredRawPosts.length > limit : false;
+    const posts = paginated ? filteredRawPosts.slice(0, limit) : filteredRawPosts;
+
     const formattedPosts = posts.map((post) => {
       const times = formatArabicTimeAgo(post.createdAt);
+      const isEdited =
+        new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 5000;
+      const likeUserIds = post.likes ? post.likes.map((l) => l.userId) : [];
+      const likedByMe = likeUserIds.includes(viewer.id);
 
       return {
         id: post.id,
@@ -200,6 +231,10 @@ export async function GET(req: NextRequest) {
             }
           : null,
         likes: post.likes ? post.likes.map((like) => like.user?.name || '') : [],
+        likeUserIds,
+        likedByMe,
+        likesCount: likeUserIds.length,
+        isEdited,
         comments: post.comments
           ? post.comments.map((comment) => {
               const cTimes = formatArabicTimeAgo(comment.createdAt);
@@ -211,6 +246,7 @@ export async function GET(req: NextRequest) {
                   return {
                     id: nr.id,
                     authorId: nr.authorId,
+                    isNestedComment: true,
                     author: nr.author?.name || '',
                     authorAvatar: nr.author?.avatar || '',
                     authorAvatarType: nr.author?.avatarType,
@@ -232,6 +268,7 @@ export async function GET(req: NextRequest) {
                   return {
                     id: r.id,
                     authorId: r.authorId,
+                    isNestedComment: false,
                     author: r.author?.name || '',
                     authorAvatar: r.author?.avatar || '',
                     authorAvatarType: r.author?.avatarType,
@@ -274,6 +311,15 @@ export async function GET(req: NextRequest) {
         exactDate: times.exact,
       };
     });
+
+    if (paginated) {
+      return NextResponse.json({
+        posts: formattedPosts,
+        page,
+        limit,
+        hasMore,
+      });
+    }
 
     return NextResponse.json(formattedPosts);
   } catch (error) {
@@ -399,9 +445,9 @@ export async function POST(req: NextRequest) {
               senderId: authUser.id,
               category: 'community',
               title: 'مشاركة جديدة لمنشورك',
-              message: `${authUser.name} قام بمشاركة منشورك في مجتمع Elite Synergy.`,
-              messageAr: `${authUser.name} قام بمشاركة منشورك في مجتمع Elite Synergy.`,
-              actionUrl: `/community#post-${origPost.id}`,
+              message: `${authUser.name} قام بمشاركة منشورك في مجتمع سند.`,
+              messageAr: `${authUser.name} قام بمشاركة منشورك في مجتمع سند.`,
+              actionUrl: `/community?post=${origPost.id}`,
             },
           });
         }

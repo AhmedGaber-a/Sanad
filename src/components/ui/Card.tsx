@@ -38,7 +38,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl transition-all duration-200',
+        'rounded-2xl min-w-0 max-w-full transition-all duration-200',
         VARIANTS[variant],
         PADDINGS[padding],
         hover && 'hover:border-sanad-blue/35 hover:shadow-sanad-lg',

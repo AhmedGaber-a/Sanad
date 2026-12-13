@@ -126,7 +126,15 @@ interface AiPlan {
     phaseNumber: number
     phaseName: string
     duration: string
-    tasks: Array<{ id: string; title: string; description: string; priority: string; suggestedAssignee: string }>
+    tasks: Array<{
+      id: string
+      title: string
+      description: string
+      track?: string
+      priority?: string
+      suggestedAssignee?: string
+      practicalImpact?: string
+    }>
   }>
   riskMitigation?: Array<{ risk: string; mitigation: string }>
 }
@@ -533,6 +541,11 @@ export default function PracticalProjectWorkspacePage() {
                             ? 'مشروع فردي'
                             : 'Solo Project'}
                       </Badge>
+                      {project.courseCode && (
+                        <Badge variant="navy">
+                          <span dir="ltr" className="font-mono font-bold">{project.courseCode}</span>
+                        </Badge>
+                      )}
                       {project.courseName && (
                         <Badge variant="silver">
                           <BookOpen size={12} />
@@ -540,7 +553,7 @@ export default function PracticalProjectWorkspacePage() {
                         </Badge>
                       )}
                     </div>
-                    <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy leading-snug">
+                    <h1 className="heading-page break-words">
                       {project.title}
                     </h1>
                     <div className="text-xs sm:text-sm text-text-body mt-2.5 leading-relaxed space-y-1.5">
@@ -681,15 +694,22 @@ export default function PracticalProjectWorkspacePage() {
                       </div>
 
                       {!myTeamSummary && teams.length > 0 && (
-                        <div className="flex flex-col gap-2 rounded-2xl bg-sanad-bg p-3">
-                          <Button variant="accent" size="sm" onClick={searchTeamWithAi} disabled={aiSearching}>
-                            <span>
-                              {aiSearching
-                                ? isAr ? 'جارٍ البحث...' : 'Searching...'
-                                : isAr ? 'ابحث عن فريق مناسب بالذكاء الاصطناعي' : 'Find a suitable team with AI'}
+                        <div className="flex flex-col gap-2 rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Button variant="accent" size="sm" onClick={searchTeamWithAi} disabled={aiSearching}>
+                              <span>
+                                {aiSearching
+                                  ? isAr ? 'جارٍ البحث...' : 'Searching...'
+                                  : isAr ? 'ابحث عن فريق مناسب بالذكاء الاصطناعي' : 'Find a suitable team with AI'}
+                              </span>
+                            </Button>
+                            <span className="text-[11px] text-text-muted">
+                              {isAr
+                                ? 'اقتراح استرشادي مبني على مهاراتك وتكوين الفرق الفعلي'
+                                : 'Advisory suggestion grounded in real team profiles'}
                             </span>
-                          </Button>
-                          {aiNote && <p className="text-xs text-text-body leading-relaxed">{aiNote}</p>}
+                          </div>
+                          {aiNote && <p className="text-xs text-text-body leading-relaxed break-words">{aiNote}</p>}
                         </div>
                       )}
 
@@ -719,13 +739,13 @@ export default function PracticalProjectWorkspacePage() {
                                 padding="md"
                                 className={cn(isMine && 'ring-2 ring-sanad-blue border-sanad-blue')}
                               >
-                                <div className="flex items-start justify-between gap-2 mb-3">
-                                  <div>
-                                    <h3 className="font-kufi text-base font-bold text-sanad-navy">
+                                <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className="font-kufi text-base font-bold text-sanad-navy leading-[1.55] break-words">
                                       {tm.name}
                                     </h3>
                                     {tm.goal && (
-                                      <p className="text-xs text-text-muted mt-1 line-clamp-2">
+                                      <p className="text-xs text-text-muted mt-1 line-clamp-2 break-words">
                                         {tm.goal}
                                       </p>
                                     )}
@@ -824,19 +844,21 @@ export default function PracticalProjectWorkspacePage() {
                                 <p className={cn('text-[11px] font-bold mb-1', m.isMe ? 'text-white/80' : 'text-sanad-blue')}>
                                   {m.author} • {m.time}
                                 </p>
-                                <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                                <p className="leading-relaxed whitespace-pre-wrap break-words">{m.text}</p>
                               </div>
                             ))
                           )}
                         </div>
 
-                        <form onSubmit={sendMessage} className="flex items-center gap-2">
-                          <Input
-                            placeholder={isAr ? 'اكتب رسالة لفريقك...' : 'Message your team...'}
-                            value={chatText}
-                            onChange={(e) => setChatText(e.target.value)}
-                          />
-                          <Button type="submit" variant="primary" isLoading={sendingChat}>
+                        <form onSubmit={sendMessage} className="flex items-center gap-2 min-w-0">
+                          <div className="flex-1 min-w-0">
+                            <Input
+                              placeholder={isAr ? 'اكتب رسالة لفريقك...' : 'Message your team...'}
+                              value={chatText}
+                              onChange={(e) => setChatText(e.target.value)}
+                            />
+                          </div>
+                          <Button type="submit" variant="primary" isLoading={sendingChat} className="shrink-0">
                             <Send size={15} />
                           </Button>
                         </form>
@@ -1025,8 +1047,8 @@ export default function PracticalProjectWorkspacePage() {
                             key={sub.id}
                             className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-4"
                           >
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <p className="font-bold text-sm text-sanad-navy truncate">{sub.fileName}</p>
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                              <p className="font-bold text-sm text-sanad-navy truncate min-w-0 flex-1">{sub.fileName}</p>
                               <Badge variant="emerald">{sub.status || 'SUBMITTED'}</Badge>
                             </div>
                             {sub.notes && (
@@ -1055,7 +1077,7 @@ export default function PracticalProjectWorkspacePage() {
               {tab === 'assistant' && (
                 <Card padding="lg" className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
+                    <div className="min-w-0">
                       <h2 className="font-kufi text-lg font-bold text-sanad-navy">
                         {isAr ? 'مساعد تخطيط المشروع بالذكاء الاصطناعي' : 'AI Project Breakdown Assistant'}
                       </h2>
@@ -1069,6 +1091,15 @@ export default function PracticalProjectWorkspacePage() {
                       <Sparkles size={16} />
                       <span>{aiPlan ? (isAr ? 'تحديث الخطة' : 'Regenerate Plan') : isAr ? 'توليد خطة العمل' : 'Generate Plan'}</span>
                     </Button>
+                  </div>
+
+                  <div className="rounded-xl bg-sanad-blue-soft/70 border border-sanad-silver px-3.5 py-2.5 text-xs text-sanad-navy flex items-start gap-2">
+                    <AlertCircle size={15} className="shrink-0 mt-0.5 text-sanad-blue" />
+                    <span className="leading-relaxed">
+                      {isAr
+                        ? 'ملاحظة: المخرجات المقترحة هنا إرشادية لتنظيم العمل فقط وليست تقييماً أكاديمياً أو مهنياً رسمياً.'
+                        : 'Advisory planning aid only: generated steps are suggestions grounded in your project brief and are not an academic or professional evaluation.'}
+                    </span>
                   </div>
 
                   {aiError && <ErrorState description={aiError} onRetry={generateAiPlan} />}
@@ -1091,8 +1122,8 @@ export default function PracticalProjectWorkspacePage() {
                         <div className="space-y-4">
                           {aiPlan.phases.map((ph) => (
                             <div key={ph.phaseNumber} className="rounded-2xl border border-sanad-silver p-4 bg-white">
-                              <div className="flex items-center justify-between mb-3">
-                                <h3 className="font-kufi text-sm sm:text-base font-bold text-sanad-navy">
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 className="font-kufi text-sm sm:text-base font-bold text-sanad-navy leading-[1.55]">
                                   {ph.phaseName}
                                 </h3>
                                 <Badge variant="blue">{ph.duration}</Badge>
@@ -1101,15 +1132,45 @@ export default function PracticalProjectWorkspacePage() {
                                 {(ph.tasks || []).map((task) => (
                                   <div
                                     key={task.id}
-                                    className="rounded-xl bg-sanad-bg p-3 border border-sanad-silver/70 text-xs"
+                                    className="rounded-xl bg-sanad-bg p-3 border border-sanad-silver/70 text-xs space-y-1.5 min-w-0"
                                   >
-                                    <p className="font-bold text-sanad-navy">{task.title}</p>
-                                    <p className="text-text-body mt-1 leading-relaxed">{task.description}</p>
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                      <p className="font-bold text-sanad-navy break-words">{task.title}</p>
+                                      {task.track && (
+                                        <Badge variant="silver" size="sm">{task.track}</Badge>
+                                      )}
+                                    </div>
+                                    <p className="text-text-body leading-relaxed break-words">{task.description}</p>
+                                    {(task.suggestedAssignee || task.practicalImpact) && (
+                                      <div className="pt-1 flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
+                                        {task.suggestedAssignee && (
+                                          <span>{isAr ? `المقترح: ${task.suggestedAssignee}` : `Suggested: ${task.suggestedAssignee}`}</span>
+                                        )}
+                                        {task.practicalImpact && (
+                                          <span className="text-sanad-blue">• {task.practicalImpact}</span>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
                                 ))}
                               </div>
                             </div>
                           ))}
+                        </div>
+                      )}
+                      {Array.isArray(aiPlan.riskMitigation) && aiPlan.riskMitigation.length > 0 && (
+                        <div className="rounded-2xl border border-sanad-silver p-4 bg-sanad-bg space-y-2">
+                          <h3 className="font-kufi text-sm font-bold text-sanad-navy leading-[1.55]">
+                            {isAr ? 'مخاطر محتملة وخطط معالجتها' : 'Key Risks & Mitigations'}
+                          </h3>
+                          <div className="space-y-2">
+                            {aiPlan.riskMitigation.map((rm, idx) => (
+                              <div key={idx} className="rounded-xl bg-white border border-sanad-silver/80 p-3 text-xs">
+                                <p className="font-bold text-sanad-navy">{rm.risk}</p>
+                                <p className="text-text-body mt-1 leading-relaxed">{rm.mitigation}</p>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>

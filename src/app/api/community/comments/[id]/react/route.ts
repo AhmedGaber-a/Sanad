@@ -92,7 +92,7 @@ export async function POST(
             title: 'تفاعل جديد على تعليقك',
             message: `${authUser.name} تفاعل بـ ${type} على تعليقك: "${comment.text.slice(0, 40)}..."`,
             messageAr: `${authUser.name} تفاعل بـ ${type} على تعليقك: "${comment.text.slice(0, 40)}..."`,
-            actionUrl: `/community#post-${comment.postId}`,
+            actionUrl: `/community?post=${comment.postId}`,
           },
         });
       }

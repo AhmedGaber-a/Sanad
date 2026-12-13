@@ -134,15 +134,15 @@ export default function PeerProfilePage() {
             <>
               <Card variant="outlined" padding="lg">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="flex items-start sm:items-center gap-4">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
                     <Avatar
                       src={peer.avatar || undefined}
                       name={peerName}
                       avatarType={peer.avatarType || undefined}
                       size="lg"
                     />
-                    <div>
-                      <h1 className="font-kufi text-2xl font-extrabold text-sanad-navy">{peerName}</h1>
+                    <div className="min-w-0">
+                      <h1 className="heading-page break-words">{peerName}</h1>
                       <p className="text-xs sm:text-sm text-text-body mt-1">
                         {peer.college}
                         {peer.specialty && peer.specialty !== peer.college ? ` • ${peer.specialty}` : ''}
@@ -222,8 +222,8 @@ export default function PeerProfilePage() {
                     <div className="space-y-3">
                       {peer.projects.map((pr) => (
                         <div key={pr.id} className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-4">
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <h3 className="font-kufi text-sm font-bold text-sanad-navy">{pr.title}</h3>
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <h3 className="font-kufi text-sm font-bold text-sanad-navy leading-[1.55] break-words min-w-0">{pr.title}</h3>
                             <Badge variant="silver">{pr.skill}</Badge>
                           </div>
                           <p className="text-xs text-text-body leading-relaxed">{pr.description}</p>

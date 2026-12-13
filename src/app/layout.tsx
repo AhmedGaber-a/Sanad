@@ -2,6 +2,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Noto_Kufi_Arabic, IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from 'next/font/google'
 
+import { ToastProvider } from '@/components/ui/Toast'
 import './globals.css'
 import { AuthProvider } from '../lib/context/AuthContext'
 import { OnboardingProvider } from '../lib/context/OnboardingContext'
@@ -58,9 +59,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <OnboardingProvider>
             <LanguageProvider>
               <UploadQueueProvider>
-                <YearReminderBanner />
-                {children}
-                <UploadBar />
+                <ToastProvider>
+                  <YearReminderBanner />
+                  {children}
+                  <UploadBar />
+                </ToastProvider>
               </UploadQueueProvider>
             </LanguageProvider>
           </OnboardingProvider>

@@ -138,7 +138,7 @@ export default function MessagesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-kufi text-2xl font-extrabold text-sanad-navy">
+              <h1 className="heading-page">
                 {isAr ? 'الرسائل والمحادثات' : 'Messages & Chats'}
               </h1>
               <p className="text-xs sm:text-sm text-text-muted">
@@ -154,7 +154,7 @@ export default function MessagesPage() {
             <Card
               padding="sm"
               className={cn(
-                'md:col-span-4 lg:col-span-4 flex flex-col h-[72vh]',
+                'md:col-span-4 lg:col-span-4 flex flex-col h-[72vh] min-w-0 overflow-hidden',
                 selectedId ? 'hidden md:flex' : 'flex'
               )}
             >
@@ -245,7 +245,7 @@ export default function MessagesPage() {
             <Card
               padding="md"
               className={cn(
-                'md:col-span-8 lg:col-span-8 flex flex-col h-[72vh]',
+                'md:col-span-8 lg:col-span-8 flex flex-col h-[72vh] min-w-0 overflow-hidden',
                 selectedId ? 'flex' : 'hidden md:flex'
               )}
             >
@@ -320,19 +320,21 @@ export default function MessagesPage() {
                           >
                             {m.senderFullName || m.sender} • {m.time}
                           </p>
-                          <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                          <p className="leading-relaxed whitespace-pre-wrap break-words">{m.text}</p>
                         </div>
                       ))
                     )}
                   </div>
 
-                  <form onSubmit={sendMessage} className="flex items-center gap-2 pt-2 border-t border-sanad-silver/60">
-                    <Input
-                      placeholder={isAr ? 'اكتب رسالتك هنا...' : 'Type your message...'}
-                      value={text}
-                      onChange={(e) => setText(e.target.value)}
-                    />
-                    <Button type="submit" variant="primary" isLoading={sending}>
+                  <form onSubmit={sendMessage} className="flex items-center gap-2 pt-2 border-t border-sanad-silver/60 min-w-0">
+                    <div className="flex-1 min-w-0">
+                      <Input
+                        placeholder={isAr ? 'اكتب رسالتك هنا...' : 'Type your message...'}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                      />
+                    </div>
+                    <Button type="submit" variant="primary" isLoading={sending} className="shrink-0">
                       <Send size={15} />
                     </Button>
                   </form>

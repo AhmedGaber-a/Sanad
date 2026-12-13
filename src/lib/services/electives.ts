@@ -3,6 +3,7 @@
 // Two courses are compulsory and are enrolled automatically for every eligible student.
 // The student must pick exactly ONE elective from the four options.
 import prisma from '@/lib/prisma';
+import { resolveCourseCode } from '@/lib/services/academicData';
 
 export const BIS_COLLEGE = 'Business Information System';
 export const ELECTIVE_YEAR = 4;
@@ -49,7 +50,7 @@ export async function getElectiveState(studentId: string) {
     where: termWhere,
     select: {
       id: true,
-      course: { select: { nameAr: true, nameEn: true } },
+      course: { select: { code: true, nameAr: true, nameEn: true, department: true } },
       instructor: { select: { name: true } },
     },
     orderBy: { course: { nameAr: 'asc' } },
@@ -63,6 +64,7 @@ export async function getElectiveState(studentId: string) {
 
   const shape = (o: (typeof offerings)[number]) => ({
     id: o.id,
+    courseCode: resolveCourseCode(o.course, ELECTIVE_YEAR),
     nameAr: o.course.nameAr,
     nameEn: o.course.nameEn,
     doctorName: o.instructor?.name ?? null,

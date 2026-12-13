@@ -124,6 +124,8 @@ model User {
   uploadedKnowledge  KnowledgeResource[] @relation("UploadedKnowledge")
   examAttempts       ExamAttempt[]       @relation("StudentExamAttempts")
   lessonProgress     LessonProgress[]    @relation("StudentLessonProgress")
+  learningListEntries StudentLearningListEntry[] @relation("StudentLearningEntries")
+  postReports        PostReport[]        @relation("PostReporter")
 }
 
 // Portfolio projects uploaded during registration / prior experience
@@ -347,6 +349,7 @@ model Post {
 
   likes    PostLike[]
   comments PostComment[]
+  reports  PostReport[]
 
   @@index([authorId])
   @@index([createdAt(sort: Desc)])
@@ -1099,4 +1102,86 @@ model LessonProgress {
   updatedAt DateTime       @updatedAt
 
   @@unique([studentId, lessonId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// 8. Learning List (قائمة التعلم) & Community Reports
+// ─────────────────────────────────────────────────────────────
+
+enum LearningResourceStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LearningResourceType {
+  LINK
+  PDF
+  DOCUMENT
+  VIDEO
+  TUTORIAL
+}
+
+model LearningResourceItem {
+  id                 String                 @id @default(cuid())
+  title              String
+  titleEn            String?
+  description        String                 @db.Text
+  category           String                 // Programming, Information Systems, Business Administration, Data Analysis, Systems Analysis, Project Management, Digital Skills, Communication Skills
+  learningObjective  String?                @db.Text
+  level              String                 @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED
+  durationLabel      String?
+  resourceType       LearningResourceType   @default(LINK)
+  resourceUrl        String                 @db.Text
+  isExternal         Boolean                @default(true)
+  courseCode         String?
+  academicOfferingId String?
+  projectId          String?
+  status             LearningResourceStatus @default(DRAFT)
+  ownerType          String                 @default("COMPANY_ERP") // COMPANY_ERP | INSTRUCTOR
+  createdByActor     String
+  reviewedByActor    String?
+  reviewNote         String?                @db.Text
+  publishedAt        DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  studentEntries     StudentLearningListEntry[]
+
+  @@index([status, category])
+  @@index([courseCode])
+  @@index([academicOfferingId])
+  @@index([projectId])
+}
+
+model StudentLearningListEntry {
+  id          String               @id @default(cuid())
+  studentId   String
+  student     User                 @relation("StudentLearningEntries", fields: [studentId], references: [id], onDelete: Cascade)
+  resourceId  String
+  resource    LearningResourceItem @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  completed   Boolean              @default(false)
+  completedAt DateTime?
+  notes       String?              @db.Text
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([studentId, resourceId])
+  @@index([studentId, completed])
+}
+
+model PostReport {
+  id         String   @id @default(cuid())
+  postId     String
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User     @relation("PostReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  details    String?  @db.Text
+  status     String   @default("OPEN") // OPEN | REVIEWED | DISMISSED
+  createdAt  DateTime @default(now())
+
+  @@unique([postId, reporterId])
+  @@index([postId])
+  @@index([status])
 }

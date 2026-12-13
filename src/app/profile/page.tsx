@@ -168,22 +168,22 @@ export default function StudentProfilePage() {
               {/* Calm Editorial Header */}
               <Card variant="outlined" padding="lg">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="flex items-start sm:items-center gap-4">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
                     <Avatar
                       src={profile.avatar || undefined}
                       name={profile.fullName || profile.name}
                       avatarType={profile.avatarType || undefined}
                       size="lg"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <Badge variant="orange" className="mb-2">
                         <User size={12} />
                         <span>{isAr ? 'الملف الشخصي للطالب' : 'Student Profile'}</span>
                       </Badge>
-                      <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+                      <h1 className="heading-page break-words">
                         {profile.fullName || profile.name}
                       </h1>
-                      <p className="text-xs sm:text-sm text-text-body mt-1" dir="ltr">
+                      <p className="text-xs sm:text-sm text-text-body mt-1 break-all" dir="ltr">
                         {profile.email}
                       </p>
                       <p className="text-xs text-text-muted mt-1">
@@ -390,19 +390,21 @@ export default function StudentProfilePage() {
                         <span className="block text-sm font-semibold text-sanad-navy">
                           {isAr ? 'المهارات' : 'Skills'}
                         </span>
-                        <div className="flex gap-2">
-                          <Input
-                            placeholder={isAr ? 'أضف مهارة جديدة...' : 'Add a skill...'}
-                            value={skillInput}
-                            onChange={(e) => setSkillInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault()
-                                addSkill()
-                              }
-                            }}
-                          />
-                          <Button type="button" variant="secondary" onClick={addSkill}>
+                        <div className="flex flex-col sm:flex-row gap-2 min-w-0">
+                          <div className="flex-1 min-w-0">
+                            <Input
+                              placeholder={isAr ? 'أضف مهارة جديدة...' : 'Add a skill...'}
+                              value={skillInput}
+                              onChange={(e) => setSkillInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault()
+                                  addSkill()
+                                }
+                              }}
+                            />
+                          </div>
+                          <Button type="button" variant="secondary" onClick={addSkill} className="shrink-0">
                             <Plus size={15} />
                             <span>{isAr ? 'إضافة' : 'Add'}</span>
                           </Button>

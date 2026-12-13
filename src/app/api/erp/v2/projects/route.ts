@@ -1,12 +1,13 @@
 // src/app/api/erp/v2/projects/route.ts
 // Company ERP (Flutter) project bridge — Part B v2.
 //   GET  /api/erp/v2/projects  -> { items: [project, ...] }
-//   POST /api/erp/v2/projects  -> created project object
+//   POST /api/erp/v2/projects  -> created project object (links by academicOfferingId OR courseCode)
 // Auth: signed HMAC-SHA256 (server-to-server) or an ERP Staff JWT (Authorization: Bearer).
 // Creating a project requires the ADMIN staff role, or a valid HMAC signature.
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyErpRequest } from '@/lib/services/erpAuth';
+import { resolveCourseCode, resolveCourseOfferingFromInput } from '@/lib/services/academicData';
 import { sanitizeUserText } from '@/lib/utils/sanitize';
 import { ProjectType, ProjectVisibility } from '@prisma/client';
 
@@ -25,6 +26,21 @@ const projectSelect = {
   isPublished: true,
   visibility: true,
   academicOfferingId: true,
+  academicOffering: {
+    select: {
+      id: true,
+      academicYear: true,
+      term: true,
+      groupName: true,
+      course: {
+        select: {
+          code: true,
+          nameAr: true,
+          department: true,
+        },
+      },
+    },
+  },
   createdAt: true,
 } as const;
 
@@ -37,11 +53,27 @@ type ProjectRow = {
   isPublished: boolean;
   visibility: ProjectVisibility;
   academicOfferingId: string | null;
+  academicOffering: {
+    id: string;
+    academicYear: number;
+    term: number;
+    groupName: string | null;
+    course: {
+      code: string | null;
+      nameAr: string;
+      department: string | null;
+    };
+  } | null;
   createdAt: Date;
 };
 
 /** Shape the Flutter ERP client parses (PracticalProjectModel.fromJson). */
 function serialize(project: ProjectRow) {
+  const course = project.academicOffering?.course;
+  const courseCode = course
+    ? resolveCourseCode(course, project.academicOffering?.academicYear ?? null)
+    : null;
+
   return {
     id: project.id,
     title: project.title,
@@ -51,6 +83,11 @@ function serialize(project: ProjectRow) {
     isPublished: project.isPublished,
     visibility: project.visibility,
     academicOfferingId: project.academicOfferingId,
+    courseCode,
+    courseName: course?.nameAr ?? null,
+    academicYear: project.academicOffering?.academicYear ?? null,
+    term: project.academicOffering?.term ?? null,
+    groupName: project.academicOffering?.groupName ?? null,
     createdAt: project.createdAt.toISOString(),
   };
 }
@@ -126,33 +163,51 @@ export async function POST(req: NextRequest) {
   }
   const type = rawType === 'TEAM' ? ProjectType.TEAM : ProjectType.SOLO;
 
+  const rawAcademicOfferingId =
+    typeof body.academicOfferingId === 'string' && body.academicOfferingId.trim().length > 0
+      ? body.academicOfferingId.trim()
+      : null;
+
+  const rawCourseCode =
+    typeof body.courseCode === 'string' && body.courseCode.trim().length > 0
+      ? body.courseCode.trim()
+      : null;
+
   const rawVisibility =
-    typeof body.visibility === 'string' ? body.visibility.toUpperCase() : 'COURSE_ENROLLED';
+    typeof body.visibility === 'string'
+      ? body.visibility.toUpperCase()
+      : rawAcademicOfferingId || rawCourseCode
+        ? 'COURSE_ENROLLED'
+        : 'COURSE_ENROLLED';
   if (rawVisibility !== 'PUBLIC' && rawVisibility !== 'COURSE_ENROLLED') {
     return NextResponse.json(
       { error: 'visibility must be PUBLIC or COURSE_ENROLLED' },
       { status: 400 }
     );
   }
-  const visibility =
-    rawVisibility === 'PUBLIC' ? ProjectVisibility.PUBLIC : ProjectVisibility.COURSE_ENROLLED;
 
   const isPublished = body.isPublished === true;
 
-  const academicOfferingId =
-    typeof body.academicOfferingId === 'string' && body.academicOfferingId.trim().length > 0
-      ? body.academicOfferingId.trim()
-      : null;
+  const optionalYear = Number(body.academicYear);
+  const optionalTerm = Number(body.term);
+  const resolved = await resolveCourseOfferingFromInput({
+    academicOfferingId: rawAcademicOfferingId,
+    courseCode: rawCourseCode,
+    academicYear: Number.isInteger(optionalYear) && optionalYear >= 1 && optionalYear <= 5 ? optionalYear : null,
+    term: optionalTerm === 1 || optionalTerm === 2 ? optionalTerm : null,
+    groupName: typeof body.groupName === 'string' ? body.groupName.trim() : null,
+  });
 
-  if (academicOfferingId) {
-    const offering = await prisma.academicOffering.findUnique({
-      where: { id: academicOfferingId },
-      select: { id: true },
-    });
-    if (!offering) {
-      return NextResponse.json({ error: 'academicOfferingId not found' }, { status: 400 });
-    }
+  if (!resolved.ok) {
+    return NextResponse.json({ error: resolved.error }, { status: resolved.status });
   }
+
+  const academicOfferingId = resolved.offering?.id ?? null;
+  const visibility = academicOfferingId
+    ? ProjectVisibility.COURSE_ENROLLED
+    : rawVisibility === 'PUBLIC'
+      ? ProjectVisibility.PUBLIC
+      : ProjectVisibility.COURSE_ENROLLED;
 
   // Slug is unique; retry a couple of times if a generated slug collides.
   let project: ProjectRow | null = null;
@@ -199,6 +254,7 @@ export async function POST(req: NextRequest) {
           visibility,
           isPublished,
           academicOfferingId,
+          courseCode: resolved.offering?.course?.code ?? rawCourseCode,
         },
       },
     });

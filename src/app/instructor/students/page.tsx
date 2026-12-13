@@ -88,9 +88,9 @@ function StudentListContent() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.students.title')}</h1>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="min-w-0">
+              <h1 className="heading-page">{t('instr.students.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.students.subtitle')}
               </p>
@@ -116,7 +116,7 @@ function StudentListContent() {
               />
             </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedYear('ALL')}
@@ -200,7 +200,7 @@ function StudentListContent() {
                       </div>
 
                       {/* Student number (رقم الطالب) */}
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-sanad-navy/15 bg-sanad-navy/5 px-3 py-2">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sanad-navy/15 bg-sanad-navy/5 px-3 py-2">
                         <span className="text-xs font-bold text-slate-500">{t('instr.students.studentId')}</span>
                         {s.universityId ? (
                           <span className="font-mono text-sm font-black tracking-wider text-sanad-navy tabular-nums select-all" dir="ltr">

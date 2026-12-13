@@ -9,6 +9,7 @@ interface CourseItem {
   id: string
   nameAr: string
   nameEn?: string | null
+  courseCode?: string | null
   doctorName?: string | null
   chosen?: boolean
 }
@@ -30,7 +31,7 @@ export function ElectiveChoice({
 }: {
   compact?: boolean
   /** Shown for students who are not eligible for elective selection (their enrolled courses). */
-  fallbackCourses?: Array<{ id: string; courseName: string }>
+  fallbackCourses?: Array<{ id: string; courseName: string; courseCode?: string | null }>
 }) {
   const { lang } = useLanguage()
   const isAr = lang === 'ar'
@@ -66,8 +67,11 @@ export function ElectiveChoice({
         </h3>
         <div className="flex flex-wrap gap-1.5">
           {fallbackCourses.map((c) => (
-            <span key={c.id} className="rounded-full bg-sanad-bg border border-sanad-silver/70 px-2.5 py-1 text-[11px] font-bold text-sanad-navy">
-              {c.courseName}
+            <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-sanad-bg border border-sanad-silver/70 px-2.5 py-1 text-[11px] font-bold text-sanad-navy">
+              {c.courseCode && (
+                <span dir="ltr" className="font-mono text-[10px] text-sanad-blue">{c.courseCode}</span>
+              )}
+              <span>{c.courseName}</span>
             </span>
           ))}
         </div>
@@ -130,8 +134,11 @@ export function ElectiveChoice({
           <p className="text-[11px] font-bold text-text-muted mb-1.5">{isAr ? 'إجبارية' : 'Compulsory'}</p>
           <div className="flex flex-wrap gap-1.5">
             {compulsory.map((c) => (
-              <span key={c.id} className="rounded-full bg-sanad-bg border border-sanad-silver/70 px-2.5 py-1 text-[11px] font-bold text-sanad-navy">
-                {c.nameAr}
+              <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-sanad-bg border border-sanad-silver/70 px-2.5 py-1 text-[11px] font-bold text-sanad-navy">
+                {c.courseCode && (
+                  <span dir="ltr" className="font-mono text-[10px] text-sanad-blue">{c.courseCode}</span>
+                )}
+                <span>{c.nameAr}</span>
               </span>
             ))}
           </div>
@@ -162,6 +169,9 @@ export function ElectiveChoice({
                   )}
                 >
                   {selected && <CheckCircle2 size={12} />}
+                  {el.courseCode && (
+                    <span dir="ltr" className="font-mono text-[10px] opacity-80">{el.courseCode}</span>
+                  )}
                   <span>{loading ? (isAr ? 'جارٍ الحفظ...' : 'Saving...') : el.nameAr}</span>
                 </button>
               )

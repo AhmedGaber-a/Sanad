@@ -9,6 +9,7 @@ import prisma from '@/lib/prisma';
 import { requireInstructor, STUDENT_WHERE } from '@/lib/services/instructorAuth';
 import { doctorStudentIds } from '@/lib/services/doctorScope';
 import { getInstructorOfferingIds } from '@/lib/services/projectAccess';
+import { resolveCourseCode } from '@/lib/services/academicData';
 import { communityFileSrc } from '@/lib/utils/communityUpload';
 import { SubmissionStatus } from '@prisma/client';
 
@@ -71,6 +72,13 @@ export async function GET(req: NextRequest) {
           id: true,
           title: true,
           slug: true,
+          academicOffering: {
+            select: {
+              academicYear: true,
+              term: true,
+              course: { select: { code: true, nameAr: true, department: true } },
+            },
+          },
         },
       },
       user: {
@@ -108,7 +116,18 @@ export async function GET(req: NextRequest) {
           id: true,
           name: true,
           project: {
-            select: { id: true, title: true, slug: true },
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              academicOffering: {
+                select: {
+                  academicYear: true,
+                  term: true,
+                  course: { select: { code: true, nameAr: true, department: true } },
+                },
+              },
+            },
           },
           members: {
             take: 1,
@@ -135,12 +154,19 @@ export async function GET(req: NextRequest) {
   const items = [];
 
   for (const s of soloSubmissions) {
+    const course = s.project?.academicOffering?.course;
+    const courseName = course?.nameAr ?? null;
+    const courseCode = course
+      ? resolveCourseCode(course, s.project?.academicOffering?.academicYear ?? null)
+      : null;
     items.push({
       id: s.id,
       mode: 'SOLO' as const,
       projectName: s.project?.title ?? 'مشروع فردي',
       projectId: s.project?.id,
       projectSlug: s.project?.slug,
+      courseCode,
+      courseName,
       teamName: null,
       teamId: null,
       studentName: s.user.fullName || s.user.name,
@@ -162,12 +188,19 @@ export async function GET(req: NextRequest) {
 
   for (const ts of teamSubmissions) {
     const leader = ts.team.members[0]?.user;
+    const course = ts.team.project?.academicOffering?.course;
+    const courseName = course?.nameAr ?? null;
+    const courseCode = course
+      ? resolveCourseCode(course, ts.team.project?.academicOffering?.academicYear ?? null)
+      : null;
     items.push({
       id: ts.id,
       mode: 'TEAM' as const,
       projectName: ts.team.project?.title ?? 'مشروع جماعي',
       projectId: ts.team.project?.id,
       projectSlug: ts.team.project?.slug,
+      courseCode,
+      courseName,
       teamName: ts.team.name,
       teamId: ts.team.id,
       studentName: leader ? (leader.fullName || leader.name) : ts.team.name,

@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstructor } from '@/lib/services/instructorAuth';
-import { getInstructorOfferings } from '@/lib/services/academicData';
+import { getInstructorOfferings, resolveCourseCode } from '@/lib/services/academicData';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
         courseId: off.course.id,
         courseName: off.course.nameAr,
         courseNameEn: off.course.nameEn,
-        courseCode: off.course.code,
+        courseCode: resolveCourseCode(off.course, off.academicYear),
         faculty: off.course.faculty?.nameAr ?? off.course.department ?? 'Business Information Systems',
         department: off.course.department ?? 'BIS',
         academicYear: off.academicYear,
@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
         courseId: sec.id,
         courseName: sec.courseName,
         courseNameEn: null,
-        courseCode: null,
+        courseCode: resolveCourseCode({ nameAr: sec.courseName, department: sec.dept }, sec.academicYear),
         faculty: sec.dept === 'BIS' ? 'نظم معلومات الأعمال' : sec.dept,
         department: sec.dept,
         academicYear: sec.academicYear,

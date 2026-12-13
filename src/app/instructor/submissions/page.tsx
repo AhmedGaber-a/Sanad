@@ -29,6 +29,8 @@ type SubmissionItem = {
   projectName: string;
   projectId: string;
   projectSlug: string;
+  courseCode?: string | null;
+  courseName?: string | null;
   teamName: string | null;
   teamId: string | null;
   studentName: string;
@@ -97,15 +99,15 @@ export default function InstructorSubmissionsPage() {
       {gate ?? (
         <div className="flex flex-col gap-6">
           {/* Header & Stats */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="font-kufi text-2xl font-black text-sanad-navy md:text-3xl">{t('instr.submissions.title')}</h1>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div className="min-w-0">
+              <h1 className="heading-page">{t('instr.submissions.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 {t('instr.submissions.subtitle')}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-xl bg-sanad-blue-soft px-3.5 py-1.5 text-xs font-bold text-sanad-orange">
                 {stats.pending} {t('instr.submissions.pendingCount')}
               </span>
@@ -130,7 +132,7 @@ export default function InstructorSubmissionsPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Status filter */}
-              <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-bold">
+              <div className="flex flex-wrap rounded-xl bg-slate-200/80 p-1 text-xs font-bold max-w-full">
                 <button
                   type="button"
                   onClick={() => setStatusFilter('ALL')}
@@ -155,7 +157,7 @@ export default function InstructorSubmissionsPage() {
               </div>
 
               {/* Mode filter */}
-              <div className="flex rounded-xl bg-slate-200/80 p-1 text-xs font-bold">
+              <div className="flex flex-wrap rounded-xl bg-slate-200/80 p-1 text-xs font-bold max-w-full">
                 <button
                   type="button"
                   onClick={() => setModeFilter('ALL')}
@@ -205,8 +207,60 @@ export default function InstructorSubmissionsPage() {
               description={t('instr.submissions.noSubs')}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-sanad-silver bg-white shadow-sm">
-              <table className="w-full text-right text-sm">
+            <>
+            {/* Mobile & Tablet Cards View (also prevents table overflow at 1024px alongside sidebar) */}
+            <div className="xl:hidden grid gap-3 md:grid-cols-2">
+              {filtered.map((item) => (
+                <Card key={`mob-${item.id}`} className="p-4 ring-1 ring-slate-200/80 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-sanad-navy text-sm truncate">{item.studentName}</p>
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
+                        {item.courseCode ? `[${item.courseCode}] ` : ''}{item.projectName}
+                      </p>
+                    </div>
+                    {item.status === 'APPROVED' ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                        {t('instr.submissions.approvedStatus')}
+                      </span>
+                    ) : item.status === 'REJECTED' ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700 border border-rose-200">
+                        {t('instr.submissions.rejectedStatus')}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 border border-amber-200">
+                        {t('instr.submissions.pendingStatus')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span className="truncate min-w-0 flex-1">{item.fileName}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {item.fileUrl && (
+                        <a
+                          href={item.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-sanad-navy"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      )}
+                      <Link
+                        href="/instructor/grading/projects"
+                        className="inline-flex items-center gap-1 rounded-lg bg-sanad-navy px-2.5 py-1 text-xs font-bold text-white"
+                      >
+                        {t('instr.projects.gradeLink')}
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {/* Desktop Wide Table */}
+            <div className="hidden xl:block overflow-x-auto rounded-2xl border border-sanad-silver bg-white shadow-sm">
+              <table className="w-full min-w-[720px] text-start text-sm">
                 <thead className="bg-slate-50 text-xs font-bold text-slate-500 border-b border-sanad-silver">
                   <tr>
                     <th className="px-5 py-3.5">{t('instr.submissions.colStudent')}</th>
@@ -239,9 +293,16 @@ export default function InstructorSubmissionsPage() {
                       {/* Project */}
                       <td className="px-5 py-4">
                         <p className="font-bold text-sanad-navy">{item.projectName}</p>
-                        <span className="inline-block mt-0.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
-                          {item.mode === 'TEAM' ? t('instr.submissions.teamProjectBadge') : t('instr.submissions.soloCaseBadge')}
-                        </span>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          {item.courseCode && (
+                            <span dir="ltr" className="rounded bg-sanad-navy/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sanad-navy">
+                              {item.courseCode}
+                            </span>
+                          )}
+                          <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
+                            {item.mode === 'TEAM' ? t('instr.submissions.teamProjectBadge') : t('instr.submissions.soloCaseBadge')}
+                          </span>
+                        </div>
                       </td>
 
                       {/* File */}
@@ -313,6 +374,7 @@ export default function InstructorSubmissionsPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}

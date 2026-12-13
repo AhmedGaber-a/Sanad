@@ -223,12 +223,12 @@ export default function SkillExchangePage() {
           {/* Calm Editorial Header */}
           <Card variant="softBeige" padding="lg">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div>
+              <div className="min-w-0">
                 <Badge variant="orange" className="mb-3">
                   <RefreshCw size={13} />
                   <span>{isAr ? 'منظومة التبادل المعرفي بين الطلاب' : 'Peer-to-Peer Skill Exchange'}</span>
                 </Badge>
-                <h1 className="font-kufi text-2xl sm:text-3xl font-extrabold text-sanad-navy">
+                <h1 className="heading-page">
                   {isAr ? 'تبادل المهارات بين الطلاب' : 'Student Skill Exchange'}
                 </h1>
                 <p className="text-xs sm:text-sm text-text-body mt-1.5 max-w-2xl">
@@ -305,11 +305,11 @@ export default function SkillExchangePage() {
                             </div>
 
                             <div className="rounded-2xl bg-sanad-bg border border-sanad-silver/80 p-3.5 space-y-2 text-xs">
-                              <div className="flex items-center justify-between">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-text-muted">{isAr ? 'تعلّم منه:' : 'Learn:'}</span>
                                 <Badge variant="blue">{s.takeSkill}</Badge>
                               </div>
-                              <div className="flex items-center justify-between">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-text-muted">{isAr ? 'تشاركه:' : 'Teach:'}</span>
                                 <Badge variant="orange">{s.giveSkill}</Badge>
                               </div>
@@ -356,21 +356,21 @@ export default function SkillExchangePage() {
                       <div className="space-y-3">
                         {inbox.swapsIn.map((sw) => (
                           <div key={sw.id} className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4 space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-sm font-bold text-sanad-navy">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-bold text-sanad-navy truncate min-w-0">
                                 {sw.from?.fullName || sw.from?.name || (isAr ? 'زميل' : 'Peer')}
                               </p>
                               <Badge variant={sw.status === 'ACCEPTED' ? 'emerald' : 'silver'}>
                                 {sw.status}
                               </Badge>
                             </div>
-                            <p className="text-xs text-text-body">
+                            <p className="text-xs text-text-body break-words">
                               {isAr
                                 ? `يقترح تعليمك ${sw.giveSkill} مقابل تعلمه ${sw.takeSkill}`
                                 : `Offers ${sw.giveSkill} in exchange for ${sw.takeSkill}`}
                             </p>
                             {sw.status === 'PENDING' && (
-                              <div className="flex gap-2 pt-1">
+                              <div className="flex flex-wrap gap-2 pt-1">
                                 <Button
                                   variant="primary"
                                   size="sm"
@@ -400,8 +400,8 @@ export default function SkillExchangePage() {
                           const hour = req.group?.hour ?? req.hour
                           return (
                             <div key={req.id} className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4 space-y-2">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-sm font-bold text-sanad-navy">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-sm font-bold text-sanad-navy truncate min-w-0">
                                   {req.learner?.fullName || req.learner?.name || (isAr ? 'طالب' : 'Learner')}
                                 </p>
                                 <Badge variant={req.status === 'ACCEPTED' ? 'emerald' : 'silver'}>
@@ -409,8 +409,8 @@ export default function SkillExchangePage() {
                                 </Badge>
                               </div>
                               <p className="text-xs text-text-body flex items-center gap-1.5">
-                                <Clock size={13} className="text-sanad-blue" />
-                                <span>
+                                <Clock size={13} className="text-sanad-blue shrink-0" />
+                                <span className="break-words">
                                   {sk}
                                   {day !== undefined && hour !== undefined
                                     ? ` • ${days[day]} ${hour}:00`
@@ -418,7 +418,7 @@ export default function SkillExchangePage() {
                                 </span>
                               </p>
                               {req.status === 'PENDING' && (
-                                <div className="flex gap-2 pt-1">
+                                <div className="flex flex-wrap gap-2 pt-1">
                                   <Button
                                     variant="primary"
                                     size="sm"
@@ -460,15 +460,15 @@ export default function SkillExchangePage() {
                       <div className="space-y-3">
                         {inbox.swapsOut.map((sw) => (
                           <div key={sw.id} className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4">
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <p className="text-sm font-bold text-sanad-navy">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                              <p className="text-sm font-bold text-sanad-navy truncate min-w-0">
                                 {sw.to?.fullName || sw.to?.name || (isAr ? 'زميل' : 'Peer')}
                               </p>
                               <Badge variant={sw.status === 'ACCEPTED' ? 'emerald' : 'silver'}>
                                 {sw.status}
                               </Badge>
                             </div>
-                            <p className="text-xs text-text-muted">
+                            <p className="text-xs text-text-muted break-words">
                               {sw.giveSkill} ⇄ {sw.takeSkill}
                             </p>
                           </div>
@@ -479,8 +479,8 @@ export default function SkillExchangePage() {
                           const tName = ml.group?.teacher?.fullName || ml.group?.teacher?.name || ml.teacher?.name || ''
                           return (
                             <div key={ml.id} className="rounded-2xl bg-sanad-bg border border-sanad-silver p-4">
-                              <div className="flex items-center justify-between gap-2 mb-1">
-                                <p className="text-sm font-bold text-sanad-navy">{sk}</p>
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <p className="text-sm font-bold text-sanad-navy truncate min-w-0">{sk}</p>
                                 <Badge variant={ml.status === 'ACCEPTED' ? 'emerald' : 'silver'}>
                                   {ml.status}
                                 </Badge>
@@ -512,13 +512,15 @@ export default function SkillExchangePage() {
                     </p>
                   </div>
 
-                  <form onSubmit={addWant} className="flex items-center gap-2.5">
-                    <Input
-                      placeholder={isAr ? 'مثال: Figma، React، Power BI...' : 'e.g. Figma, Python, Power BI...'}
-                      value={newWant}
-                      onChange={(e) => setNewWant(e.target.value)}
-                    />
-                    <Button type="submit" variant="primary" isLoading={busyKey === 'add-want'}>
+                  <form onSubmit={addWant} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <div className="flex-1 min-w-0">
+                      <Input
+                        placeholder={isAr ? 'مثال: Figma، React، Power BI...' : 'e.g. Figma, Python, Power BI...'}
+                        value={newWant}
+                        onChange={(e) => setNewWant(e.target.value)}
+                      />
+                    </div>
+                    <Button type="submit" variant="primary" isLoading={busyKey === 'add-want'} className="shrink-0">
                       <Plus size={16} />
                       <span>{isAr ? 'إضافة' : 'Add'}</span>
                     </Button>

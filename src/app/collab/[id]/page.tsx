@@ -164,18 +164,18 @@ export default function CollabRoomPage() {
             <>
               <Card variant="outlined" padding="lg">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <Avatar
                       src={room.peer.avatar || undefined}
                       name={peerName}
                       avatarType={room.peer.avatarType || undefined}
                       size="md"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <Badge variant="blue" className="mb-1.5">
                         {isAr ? 'غرفة التعاون المشتركة' : 'Shared Collab Room'}
                       </Badge>
-                      <h1 className="font-kufi text-xl sm:text-2xl font-extrabold text-sanad-navy">
+                      <h1 className="heading-page break-words">
                         {isAr ? `جلسة العمل مع ${peerName}` : `Session with ${peerName}`}
                       </h1>
                     </div>
@@ -201,7 +201,7 @@ export default function CollabRoomPage() {
                     src={`https://meet.jit.si/${encodeURIComponent(room.callToken)}`}
                     allow="camera; microphone; fullscreen; display-capture"
                     title="Sanad Video Session"
-                    className="w-full h-[460px] border-0"
+                    className="w-full h-[320px] sm:h-[460px] border-0"
                   />
                 </Card>
               )}
@@ -285,22 +285,22 @@ export default function CollabRoomPage() {
                         <Card key={item.id} padding="md">
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 mb-1.5">
+                              <div className="flex flex-wrap items-center gap-2 mb-1.5">
                                 <Badge variant={item.kind === 'FILE' ? 'orange' : 'blue'}>
                                   <StickyNote size={12} />
                                   <span>{item.kind}</span>
                                 </Badge>
-                                <span className="text-xs text-text-muted">
+                                <span className="text-xs text-text-muted truncate">
                                   {item.author?.fullName || item.author?.name || ''}
                                 </span>
                               </div>
                               {item.title && (
-                                <h3 className="font-kufi text-sm font-bold text-sanad-navy">
+                                <h3 className="font-kufi text-sm font-bold text-sanad-navy leading-[1.55] break-words">
                                   {item.title}
                                 </h3>
                               )}
                               {item.body && (
-                                <p className="text-xs sm:text-sm text-text-body mt-1 whitespace-pre-wrap leading-relaxed">
+                                <p className="text-xs sm:text-sm text-text-body mt-1 whitespace-pre-wrap break-words leading-relaxed">
                                   {item.body}
                                 </p>
                               )}

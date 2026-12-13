@@ -77,9 +77,44 @@ export async function importYouTubeLessons(url: string): Promise<{
 }> {
   const playlistId = extractYouTubePlaylistId(url);
   if (playlistId) {
+    // 1. Try YouTube's public XML RSS feed (never blocked by consent walls on cloud servers)
+    try {
+      const rssRes = await fetch(
+        `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`,
+        { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SanadBot/1.0)' } }
+      );
+      if (rssRes.ok) {
+        const xml = await rssRes.text();
+        const entries = xml.split('<entry>').slice(1);
+        const rssLessons: ImportedYouTubeLesson[] = [];
+        for (const entry of entries) {
+          const idMatch = entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+          const titleMatch = entry.match(/<title>([^<]+)<\/title>/);
+          if (idMatch?.[1]) {
+            const videoId = idMatch[1].trim();
+            rssLessons.push({
+              order: rssLessons.length,
+              title: (titleMatch?.[1] || `الدرس ${rssLessons.length + 1}`).trim().slice(0, 200),
+              videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+              youtubeVideoId: videoId,
+            });
+          }
+        }
+        if (rssLessons.length > 0) {
+          return { isPlaylist: true, lessons: rssLessons.slice(0, 50) };
+        }
+      }
+    } catch {
+      // fall through to HTML parser
+    }
+
+    // 2. Fallback: playlist HTML with CONSENT cookie
     try {
       const res = await fetch(`https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SanadBot/1.0)' },
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          Cookie: 'CONSENT=YES+cb.20210328-17-p0.en+FX+999',
+        },
       });
       if (res.ok) {
         const html = await res.text();

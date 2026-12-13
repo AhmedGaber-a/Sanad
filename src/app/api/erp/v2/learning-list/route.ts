@@ -111,6 +111,37 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Optional multi-lesson payload from ERP local video playlist upload
+    const rawLessons = Array.isArray(body.lessons) ? body.lessons : [];
+    if (rawLessons.length > 0) {
+      const lessonRows = rawLessons
+        .map((l, idx) => {
+          if (!l || typeof l !== 'object') return null;
+          const rec = l as Record<string, unknown>;
+          const lTitle = typeof rec.title === 'string' && rec.title.trim() ? rec.title.trim() : `${item.title} - درس ${idx + 1}`;
+          const lVideoUrl = typeof rec.videoUrl === 'string' ? rec.videoUrl.trim() : '';
+          if (!lVideoUrl) return null;
+          const lDesc = typeof rec.description === 'string' && rec.description.trim() ? rec.description.trim() : null;
+          const lAttUrl = typeof rec.attachmentUrl === 'string' && rec.attachmentUrl.trim() ? rec.attachmentUrl.trim() : null;
+          const lAttName = typeof rec.attachmentName === 'string' && rec.attachmentName.trim() ? rec.attachmentName.trim() : null;
+          return {
+            resourceId: item.id,
+            order: idx,
+            title: lTitle,
+            videoUrl: lVideoUrl,
+            isExternal: rec.isExternal === true,
+            description: lDesc,
+            attachmentUrl: lAttUrl,
+            attachmentName: lAttName,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      if (lessonRows.length > 0) {
+        await prisma.learningResourceLesson.createMany({ data: lessonRows });
+      }
+    }
+
     await prisma.erpAuditLog.create({
       data: {
         actor: erp.actor,

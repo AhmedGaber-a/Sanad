@@ -29,6 +29,9 @@ interface LessonItem {
   youtubeVideoId: string | null
   isExternal: boolean
   durationLabel: string | null
+  description?: string | null
+  attachmentUrl?: string | null
+  attachmentName?: string | null
   unlocked: boolean
   passed: boolean
   bestScore: number | null
@@ -80,6 +83,10 @@ export default function LearningResourcePlayerPage() {
   const [cheatWarning, setCheatWarning] = useState('')
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [lessonsPerDay, setLessonsPerDay] = useState(1)
+  const [suggestions, setSuggestions] = useState<Array<{ id: string; content: string; studentName: string; createdAt: string }>>([])
+  const [suggestionInput, setSuggestionInput] = useState('')
+  const [suggestionSending, setSuggestionSending] = useState(false)
+  const [suggestionError, setSuggestionError] = useState('')
   const examActiveRef = useRef(false)
   const activeLessonRef = useRef<string | null>(null)
 
@@ -104,6 +111,20 @@ export default function LearningResourcePlayerPage() {
       setLoading(false)
     }
   }, [params.id])
+
+  useEffect(() => {
+    if (!activeLessonId) {
+      setSuggestions([])
+      return
+    }
+    fetch(`/api/learning-list/lessons/${activeLessonId}/suggestions`, {
+      credentials: 'include',
+      cache: 'no-store',
+    })
+      .then((r) => r.json())
+      .then((d) => setSuggestions(Array.isArray(d.items) ? d.items : []))
+      .catch(() => setSuggestions([]))
+  }, [activeLessonId])
 
   useEffect(() => {
     void loadData()
@@ -312,8 +333,88 @@ export default function LearningResourcePlayerPage() {
                     </div>
                   )}
 
-                  <p className="text-sm text-text-body leading-relaxed">{resource.description}</p>
+                  <p className="text-sm text-text-body leading-relaxed">
+                    {activeLesson?.description || resource.description}
+                  </p>
+                  {activeLesson?.attachmentUrl && (
+                    <a
+                      href={activeLesson.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sanad-bg border border-sanad-silver text-xs font-semibold text-sanad-navy hover:border-sanad-orange transition-colors"
+                    >
+                      <span>📎</span>
+                      <span>{activeLesson.attachmentName || 'تحميل الملف المرفق'}</span>
+                    </a>
+                  )}
                 </Card>
+
+                {/* Student Suggestions under the lesson */}
+                {activeLesson && (
+                  <Card padding="lg" className="space-y-4">
+                    <h2 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy">
+                      اقتراحات الطلاب على هذا الدرس
+                    </h2>
+                    {isAuthenticated ? (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={suggestionInput}
+                          onChange={(e) => setSuggestionInput(e.target.value)}
+                          placeholder="اكتب اقتراحك أو ملاحظتك على هذا الدرس..."
+                          className="flex-1 px-3.5 py-2.5 rounded-xl border border-sanad-silver bg-sanad-bg text-sm text-sanad-navy focus:outline-none focus:border-sanad-orange"
+                        />
+                        <Button
+                          variant="primary"
+                          isLoading={suggestionSending}
+                          onClick={async () => {
+                            if (!suggestionInput.trim() || !activeLesson) return
+                            setSuggestionSending(true)
+                            setSuggestionError('')
+                            try {
+                              const res = await fetch(`/api/learning-list/lessons/${activeLesson.id}/suggestions`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include',
+                                body: JSON.stringify({ content: suggestionInput.trim() }),
+                              })
+                              const data = await res.json().catch(() => ({}))
+                              if (!res.ok) throw new Error(data.error || 'تعذر إرسال الاقتراح')
+                              if (data.item) setSuggestions((prev) => [data.item, ...prev])
+                              setSuggestionInput('')
+                            } catch (err) {
+                              setSuggestionError(err instanceof Error ? err.message : 'تعذر إرسال الاقتراح')
+                            } finally {
+                              setSuggestionSending(false)
+                            }
+                          }}
+                        >
+                          إرسال الاقتراح
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-text-muted">سجل الدخول لإضافة اقتراح على هذا الدرس.</p>
+                    )}
+                    {suggestionError && <p className="text-xs text-rose-600">{suggestionError}</p>}
+                    {suggestions.length === 0 ? (
+                      <p className="text-xs text-text-muted">لا توجد اقتراحات على هذا الدرس حتى الآن.</p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {suggestions.map((s) => (
+                          <div key={s.id} className="rounded-xl bg-sanad-bg border border-sanad-silver p-3 text-sm">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="font-semibold text-sanad-navy text-xs">{s.studentName}</span>
+                              <span className="text-[11px] text-text-muted">
+                                {new Date(s.createdAt).toLocaleDateString('ar-EG')}
+                              </span>
+                            </div>
+                            <p className="text-text-body text-xs sm:text-sm leading-relaxed">{s.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
+                )}
 
                 {/* AI Study Roadmap with Start & Expected Finish Date */}
                 {lessons.length > 0 && (

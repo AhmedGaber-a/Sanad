@@ -125,7 +125,8 @@ model User {
   examAttempts       ExamAttempt[]       @relation("StudentExamAttempts")
   lessonProgress     LessonProgress[]    @relation("StudentLessonProgress")
   learningListEntries StudentLearningListEntry[] @relation("StudentLearningEntries")
-  learningLessonProgress LearningLessonProgress[] @relation("StudentLearningLessonProgress")
+  learningLessonProgress    LearningLessonProgress[]    @relation("StudentLearningLessonProgress")
+  learningLessonSuggestions LearningLessonSuggestion[]  @relation("StudentLearningLessonSuggestions")
   postReports        PostReport[]        @relation("PostReporter")
 }
 
@@ -1198,12 +1199,28 @@ model LearningResourceLesson {
   youtubeVideoId String?
   isExternal     Boolean              @default(true)
   transcript     String?              @db.Text
+  description    String?              @db.Text
+  attachmentUrl  String?              @db.Text
+  attachmentName String?
   durationLabel  String?
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   progress       LearningLessonProgress[]
+  suggestions    LearningLessonSuggestion[]
 
   @@index([resourceId, order])
+}
+
+model LearningLessonSuggestion {
+  id        String                 @id @default(cuid())
+  lessonId  String
+  lesson    LearningResourceLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User                   @relation("StudentLearningLessonSuggestions", fields: [studentId], references: [id], onDelete: Cascade)
+  content   String                 @db.Text
+  createdAt DateTime               @default(now())
+
+  @@index([lessonId, createdAt])
 }
 
 model LearningLessonProgress {

@@ -27,11 +27,11 @@ export function HeroSection() {
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
   return (
-    <section className="relative bg-sanad-bg border-b border-sanad-silver overflow-hidden">
+    <section className="relative bg-gradient-to-b from-[#EEF3F8] via-[#F7F8FA] to-white border-b border-sanad-silver overflow-hidden">
       {/* Subtle minimalist editorial background tint */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 end-0 w-full lg:w-[46%] bg-sanad-blue-soft/60"
+        className="pointer-events-none absolute inset-y-0 end-0 w-full lg:w-[46%] bg-[#E6F4F1]/55"
       />
 
       <div className="section-container relative z-10 py-12 sm:py-16 lg:py-20">
@@ -61,8 +61,9 @@ export function HeroSection() {
               {isAr ? (
                 <>
                   من المعرفة إلى{' '}
-                  <span className="text-sanad-orange">التطبيق،</span>{' '}
-                  ومن الدراسة إلى المستقبل.
+                  <span className="text-sanad-orange bg-[#F5E5DA]/70 px-2 py-0.5 rounded-xl">التطبيق،</span>{' '}
+                  ومن الدراسة إلى{' '}
+                  <span className="text-[#0F766E] underline decoration-[#0F766E]/40 decoration-4 underline-offset-8">المستقبل.</span>
                 </>
               ) : (
                 <>

@@ -15,9 +15,9 @@ export function CTABanner() {
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
   return (
-    <section className="py-16 md:py-20 bg-sanad-beige border-t border-[#EAE2D8]">
+    <section className="py-16 md:py-20 bg-gradient-to-br from-[#EEF3F8] via-[#F8F5F1] to-[#E6F4F1] border-t border-sanad-silver">
       <div className="section-container text-center max-w-3xl mx-auto">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white border border-sanad-silver px-4 py-1.5 text-xs font-semibold text-sanad-navy mb-5 shadow-sanad">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#0F766E]/30 px-4 py-1.5 text-xs font-semibold text-[#0F766E] mb-5 shadow-sanad">
           {isAr ? 'منصة التعلّم التطبيقي' : 'Applied Learning Workspace'}
         </span>
         <h2 className="font-kufi text-[1.55rem] leading-[1.6] sm:text-[1.85rem] sm:leading-[1.58] font-bold text-sanad-navy mb-3.5 text-balance">

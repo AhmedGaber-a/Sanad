@@ -77,7 +77,29 @@ export async function importYouTubeLessons(url: string): Promise<{
 }> {
   const playlistId = extractYouTubePlaylistId(url);
   if (playlistId) {
-    // 1. Try YouTube's public XML RSS feed (never blocked by consent walls on cloud servers)
+    // 1. Try YouTube Innertube browse API (reliable JSON with all playlist videos & titles)
+    try {
+      const itRes = await fetch('https://www.youtube.com/youtubei/v1/browse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          context: { client: { clientName: 'WEB', clientVersion: '2.20240101.00.00', hl: 'ar' } },
+          browseId: `VL${playlistId}`,
+        }),
+      });
+      if (itRes.ok) {
+        const json = await itRes.json();
+        const lessons: ImportedYouTubeLesson[] = [];
+        collectPlaylistVideos(json, lessons, new Set());
+        if (lessons.length > 0) {
+          return { isPlaylist: true, lessons: lessons.slice(0, 50) };
+        }
+      }
+    } catch {
+      // fall through to RSS
+    }
+
+    // 2. Try YouTube's public XML RSS feed
     try {
       const rssRes = await fetch(
         `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`,
@@ -118,19 +140,29 @@ export async function importYouTubeLessons(url: string): Promise<{
       });
       if (res.ok) {
         const html = await res.text();
-        const marker = 'var ytInitialData = ';
-        const idx = html.indexOf(marker);
-        if (idx !== -1) {
-          const rest = html.slice(idx + marker.length);
-          const endIdx = rest.indexOf(';</script>');
-          if (endIdx !== -1) {
-            const parsed = JSON.parse(rest.slice(0, endIdx));
-            const lessons: ImportedYouTubeLesson[] = [];
-            collectPlaylistVideos(parsed, lessons, new Set());
-            if (lessons.length > 0) {
-              return { isPlaylist: true, lessons: lessons.slice(0, 50) };
-            }
-          }
+        const lessons: ImportedYouTubeLesson[] = [];
+        const seen = new Set<string>();
+        const rx = /"playlistVideoRenderer":\{"videoId":"([a-zA-Z0-9_-]{11})"/g;
+        let m: RegExpExecArray | null;
+        while ((m = rx.exec(html)) !== null && lessons.length < 50) {
+          const videoId = m[1];
+          if (seen.has(videoId)) continue;
+          seen.add(videoId);
+          const window = html.slice(m.index, m.index + 1500);
+          const tm = window.match(/"title":\{"runs":\[\{"text":"((?:\\.|[^"\\])+)"/);
+          let title = tm ? tm[1] : `الدرس ${lessons.length + 1}`;
+          try {
+            title = JSON.parse(`"${title}"`);
+          } catch {}
+          lessons.push({
+            order: lessons.length,
+            title: title.slice(0, 200),
+            videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+            youtubeVideoId: videoId,
+          });
+        }
+        if (lessons.length > 0) {
+          return { isPlaylist: true, lessons };
         }
       }
     } catch {

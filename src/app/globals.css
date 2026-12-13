@@ -37,6 +37,45 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  html.dark body {
+    background-color: #0F172A;
+    color: #E2E8F0;
+  }
+
+  html.dark header,
+  html.dark footer,
+  html.dark .bg-white {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+  }
+
+  html.dark .bg-sanad-bg {
+    background-color: #0F172A !important;
+  }
+
+  html.dark .bg-sanad-blue-soft,
+  html.dark .bg-sanad-beige {
+    background-color: #162235 !important;
+  }
+
+  html.dark .text-sanad-navy,
+  html.dark .text-text-primary,
+  html.dark h1,
+  html.dark h2,
+  html.dark h3,
+  html.dark h4 {
+    color: #F1F5F9 !important;
+  }
+
+  html.dark .text-text-body,
+  html.dark .text-text-muted {
+    color: #94A3B8 !important;
+  }
+
+  html.dark .border-sanad-silver {
+    border-color: #334155 !important;
+  }
+
   html[lang="ar"] h1,
   html[lang="ar"] h2,
   html[lang="ar"] h3,

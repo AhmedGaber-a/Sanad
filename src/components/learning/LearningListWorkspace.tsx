@@ -80,7 +80,7 @@ export function LearningListWorkspace() {
   const [mutatingId, setMutatingId] = useState<string | null>(null)
 
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('ALL')
+  const [scopeFilter, setScopeFilter] = useState<'ALL' | 'COLLEGE' | 'GENERAL'>('ALL')
   const [resourceType, setResourceType] = useState('ALL')
   const [courseFilter, setCourseFilter] = useState('')
 
@@ -89,7 +89,6 @@ export function LearningListWorkspace() {
     setError('')
     try {
       const params = new URLSearchParams()
-      if (category !== 'ALL') params.set('category', category)
       if (resourceType !== 'ALL') params.set('resourceType', resourceType)
       if (courseFilter.trim()) params.set('courseCode', courseFilter.trim())
       if (search.trim()) params.set('search', search.trim())
@@ -111,7 +110,7 @@ export function LearningListWorkspace() {
     } finally {
       setLoading(false)
     }
-  }, [category, resourceType, courseFilter, search, isAr])
+  }, [resourceType, courseFilter, search, isAr])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -211,9 +210,14 @@ export function LearningListWorkspace() {
   }
 
   const visibleItems = useMemo(() => {
-    if (tab === 'my') return items.filter((item) => item.saved)
-    return items
-  }, [items, tab])
+    let list = tab === 'my' ? items.filter((item) => item.saved) : items
+    if (scopeFilter === 'COLLEGE') {
+      list = list.filter((item) => Boolean(item.courseCode || item.academicOfferingId))
+    } else if (scopeFilter === 'GENERAL') {
+      list = list.filter((item) => !item.courseCode && !item.academicOfferingId)
+    }
+    return list
+  }, [items, tab, scopeFilter])
 
   const nextToStudy = useMemo(
     () => items.filter((item) => item.saved && !item.completed).slice(0, 3),
@@ -429,37 +433,29 @@ export function LearningListWorkspace() {
               </div>
             </div>
 
-            {/* Category filter chips */}
+            {/* Scope filter: College Courses vs General Skills */}
             <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-sanad-silver/70">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-muted me-1">
                 <Filter size={13} />
-                <span>{isAr ? 'التصنيف:' : 'Category:'}</span>
+                <span>{isAr ? 'التصنيف:' : 'Track:'}</span>
               </span>
-              <button
-                type="button"
-                onClick={() => setCategory('ALL')}
-                className={cn(
-                  'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors',
-                  category === 'ALL'
-                    ? 'bg-sanad-navy text-white'
-                    : 'bg-sanad-bg text-text-body border border-sanad-silver hover:bg-sanad-blue-soft'
-                )}
-              >
-                {isAr ? 'الكل' : 'All'}
-              </button>
-              {categories.map((cat) => (
+              {[
+                { key: 'ALL' as const, label: isAr ? 'الكل' : 'All' },
+                { key: 'COLLEGE' as const, label: isAr ? 'الكلية (مقرراتي الحالية والسابقة)' : 'College Courses' },
+                { key: 'GENERAL' as const, label: isAr ? 'مهارات عامة (برمجة، مهارات ناعمة...)' : 'General Skills' },
+              ].map((opt) => (
                 <button
-                  key={cat.key}
+                  key={opt.key}
                   type="button"
-                  onClick={() => setCategory(cat.key)}
+                  onClick={() => setScopeFilter(opt.key)}
                   className={cn(
-                    'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors',
-                    category === cat.key
+                    'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors',
+                    scopeFilter === opt.key
                       ? 'bg-sanad-navy text-white'
                       : 'bg-sanad-bg text-text-body border border-sanad-silver hover:bg-sanad-blue-soft'
                   )}
                 >
-                  {isAr ? cat.labelAr : cat.labelEn}
+                  {opt.label}
                 </button>
               ))}
             </div>

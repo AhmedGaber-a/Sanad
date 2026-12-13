@@ -15,6 +15,8 @@ import {
   LayoutDashboard,
   Award,
   BookMarked,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import { useAuth } from '@/lib/context/AuthContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
@@ -30,6 +32,25 @@ export function Navbar() {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [darkMode, setDarkMode] = useState(false)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('sanad-theme')
+      const isDark = saved === 'dark'
+      setDarkMode(isDark)
+      document.documentElement.classList.toggle('dark', isDark)
+    } catch {}
+  }, [])
+
+  const toggleTheme = () => {
+    const next = !darkMode
+    setDarkMode(next)
+    document.documentElement.classList.toggle('dark', next)
+    try {
+      localStorage.setItem('sanad-theme', next ? 'dark' : 'light')
+    } catch {}
+  }
   const [profileOpen, setProfileOpen] = useState(false)
   const [unread, setUnread] = useState({ messages: 0, notifications: 0 })
 
@@ -113,7 +134,8 @@ export function Navbar() {
               const isActive =
                 pathname === link.href ||
                 (link.href !== '/' &&
-                  (pathname.startsWith(link.href) ||
+                  (pathname === link.href ||
+                    pathname.startsWith(`${link.href}/`) ||
                     (link.href === '/learning-list' && pathname.startsWith('/resources'))))
               return (
                 <Link
@@ -156,6 +178,15 @@ export function Navbar() {
 
           {/* Right/End Utility & Auth Actions (Desktop) */}
           <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-lg text-sanad-navy bg-sanad-bg hover:bg-sanad-blue-soft transition-colors border border-sanad-silver shrink-0"
+              title={darkMode ? (isAr ? 'الوضع الفاتح' : 'Light Mode') : (isAr ? 'الوضع الداكن' : 'Dark Mode')}
+              aria-label={darkMode ? (isAr ? 'الوضع الفاتح' : 'Light Mode') : (isAr ? 'الوضع الداكن' : 'Dark Mode')}
+            >
+              {darkMode ? <Sun size={15} className="text-sanad-orange" /> : <Moon size={15} className="text-sanad-blue" />}
+            </button>
             <button
               type="button"
               onClick={toggleLang}
@@ -372,7 +403,8 @@ export function Navbar() {
               const isActive =
                 pathname === link.href ||
                 (link.href !== '/' &&
-                  (pathname.startsWith(link.href) ||
+                  (pathname === link.href ||
+                    pathname.startsWith(`${link.href}/`) ||
                     (link.href === '/learning-list' && pathname.startsWith('/resources'))))
               return (
                 <Link

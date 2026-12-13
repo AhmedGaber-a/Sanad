@@ -40,6 +40,19 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           where: { resourceId: resource.id },
           orderBy: { order: 'asc' },
         });
+      } else if (ytList) {
+        lessons = [
+          await prisma.learningResourceLesson.create({
+            data: {
+              resourceId: resource.id,
+              order: 0,
+              title: resource.title,
+              videoUrl: resource.resourceUrl,
+              youtubeVideoId: `playlist:${ytList}`,
+              isExternal: true,
+            },
+          }),
+        ];
       }
     } else {
       lessons = [

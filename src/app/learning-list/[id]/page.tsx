@@ -234,7 +234,11 @@ export default function LearningResourcePlayerPage() {
                     <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-sanad-silver">
                       {activeLesson.youtubeVideoId ? (
                         <iframe
-                          src={`https://www.youtube-nocookie.com/embed/${activeLesson.youtubeVideoId}?rel=0&modestbranding=1`}
+                          src={
+                            activeLesson.youtubeVideoId.startsWith('playlist:')
+                              ? `https://www.youtube-nocookie.com/embed/videoseries?list=${activeLesson.youtubeVideoId.replace('playlist:', '')}&rel=0&modestbranding=1`
+                              : `https://www.youtube-nocookie.com/embed/${activeLesson.youtubeVideoId}?rel=0&modestbranding=1`
+                          }
                           title={activeLesson.title}
                           className="w-full h-full"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

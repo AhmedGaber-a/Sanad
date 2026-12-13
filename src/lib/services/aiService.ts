@@ -129,6 +129,7 @@ export interface ProjectBreakdownInput {
     skills?: string[];
   }[];
   deadlineWeeks?: number;
+  lang?: 'ar' | 'en';
 }
 
 export type ProjectTaskTrack =
@@ -291,9 +292,12 @@ export async function generateProjectPlan(
     throw new AiUnavailableError();
   }
 
+  const isAr = projectData.lang !== 'en';
+
   const prompt = `
 You are a practical Academic & Technical Project Advisor for "Sanad" (سند), a university experiential learning platform across Business Information Systems, Accounting, Business Administration, and Computer Science.
 Generate a realistic, discipline-appropriate project breakdown strictly grounded in the team and project details below.
+${isAr ? 'IMPORTANT LANGUAGE RULE: The student is using the Arabic interface. Write ALL human-readable fields (phaseName, duration, track, task title, task description, practicalImpact, risk, mitigation, synergyBestPractices, executiveSummaryAr) in clear, natural Arabic. You may keep standard technical/business terms bilingual in parentheses when helpful, e.g. "تحليل نقاط القوة والضعف (SWOT)" or "تحليل البيانات (Data Analysis)".' : 'Write all fields in clear English.'}
 
 TEAM & PROJECT DETAILS:
 - Team Name: ${projectData.teamName}
@@ -307,10 +311,10 @@ ${projectData.teamMembers.map((m) => `  * ${m.name} | Role: ${m.role} | Domain: 
 INSTRUCTIONS:
 1. Provide an executive summary in both English and clear Arabic (friendly, practical academic tone).
 2. Define a clean 3-phase roadmap suited to the project's actual domain (do NOT force IoT, hardware, or unrelated tech stacks if the project is business, accounting, management, or web/data):
-   - Phase 1: Scoping, Research & Requirements Analysis
-   - Phase 2: Core Execution, Domain Modeling & Implementation
-   - Phase 3: Testing, Quality Review & Final Presentation
-3. Map every task to an appropriate track such as: 'Analysis & Research' | 'Business & Strategy' | 'Systems & Data' | 'Application & UI' | 'Quality & Delivery'.
+   - Phase 1: ${isAr ? 'الاستكشاف والبحث وتحليل المتطلبات' : 'Scoping, Research & Requirements Analysis'}
+   - Phase 2: ${isAr ? 'التنفيذ الأساسي والنمذجة وبناء الحل' : 'Core Execution, Domain Modeling & Implementation'}
+   - Phase 3: ${isAr ? 'الاختبار ومراجعة الجودة والعرض النهائي' : 'Testing, Quality Review & Final Presentation'}
+3. Map every task to an appropriate track ${isAr ? 'in Arabic (e.g. "التحليل والبحث"، "الأعمال والاستراتيجية"، "النظم والبيانات"، "التطبيق والواجهة"، "الجودة والتسليم")' : "such as: 'Analysis & Research' | 'Business & Strategy' | 'Systems & Data' | 'Application & UI' | 'Quality & Delivery'"}.
 4. Assign tasks ONLY to members listed above in TEAM MEMBERS & ROLES (never invent member names).
 5. Highlight the practical academic/business deliverable outcome ("practicalImpact") for each task.
 6. List top 3 realistic project risks with concrete mitigations.

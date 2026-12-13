@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
     const domain = typeof body.domain === 'string' ? body.domain.trim() : 'Cross-Disciplinary';
     const goal = typeof body.goal === 'string' ? body.goal.trim() : 'Complete practical project deliverables';
     const deadlineWeeks = Number(body.deadlineWeeks) || 12;
+    const lang = body.lang === 'en' ? 'en' : 'ar';
 
     const teamMembers = Array.isArray(body.teamMembers) && body.teamMembers.length > 0
       ? body.teamMembers
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
       goal,
       teamMembers,
       deadlineWeeks,
+      lang,
     };
 
     try {

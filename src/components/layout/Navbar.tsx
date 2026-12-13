@@ -67,6 +67,9 @@ export function Navbar() {
 
   const NAV_LINKS = [
     { href: '/', label: isAr ? 'الصفحة الرئيسية' : 'Home', icon: null },
+    ...(isAuthenticated
+      ? [{ href: '/dashboard', label: isAr ? 'لوحة الطالب' : 'Dashboard', icon: null }]
+      : []),
     { href: '/practical', label: isAr ? 'العملي' : 'Practical', icon: null },
     { href: '/peers', label: isAr ? 'التعاون الطلابي' : 'Collaboration', icon: null },
     { href: '/learning', label: isAr ? 'تبادل المهارات' : 'Skill Exchange', icon: null },

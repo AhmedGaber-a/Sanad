@@ -556,17 +556,6 @@ export default function PracticalProjectWorkspacePage() {
                     <h1 className="heading-page break-words">
                       {project.title}
                     </h1>
-                    <div className="text-xs sm:text-sm text-text-body mt-2.5 leading-relaxed space-y-1.5">
-                      {/* Strip stray markdown bold markers and put each numbered item on its own line */}
-                      {(project.description || '')
-                        .replace(/\*\*/g, '')
-                        .split(/\s(?=\d{1,2}\.\s)/)
-                        .map((line, i) => (
-                          <p key={i} className="m-0">
-                            {line.trim()}
-                          </p>
-                        ))}
-                    </div>
                   </div>
 
                   {project.type === 'TEAM' && (
@@ -649,6 +638,24 @@ export default function PracticalProjectWorkspacePage() {
               {/* TAB 1: Overview & Teams */}
               {tab === 'overview' && (
                 <div className="space-y-6">
+                  {project.description && (
+                    <Card padding="lg">
+                      <h2 className="font-kufi text-lg font-bold text-sanad-navy mb-3">
+                        {isAr ? 'تفاصيل الحالة العملية ومتطلباتها' : 'Practical Case Details & Requirements'}
+                      </h2>
+                      <div className="text-xs sm:text-sm text-text-body leading-relaxed space-y-2">
+                        {(project.description || '')
+                          .replace(/\*\*/g, '')
+                          .split(/\s(?=\d{1,2}\.\s)/)
+                          .map((line, i) => (
+                            <p key={i} className="m-0">
+                              {line.trim()}
+                            </p>
+                          ))}
+                      </div>
+                    </Card>
+                  )}
+
                   {Array.isArray(project.phases) && project.phases.length > 0 && (
                     <Card padding="lg">
                       <h2 className="font-kufi text-lg font-bold text-sanad-navy mb-4">

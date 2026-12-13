@@ -18,7 +18,7 @@ const ContentSecurityPolicy = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' https: wss:",
   "media-src 'self' blob: data: https:",
-  "frame-src 'self' https://meet.jit.si",
+  "frame-src 'self' https://meet.jit.si https://www.youtube-nocookie.com https://www.youtube.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

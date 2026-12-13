@@ -264,7 +264,7 @@ export default function LearningResourcePlayerPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h2 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy flex items-center gap-2">
                         <Calendar size={18} className="text-[#0F766E]" />
-                        <span>خطة الدراسة الزمنية (AI Roadmap)</span>
+                        <span>خطة الدراسة الزمنية</span>
                       </h2>
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <label className="flex items-center gap-1.5">

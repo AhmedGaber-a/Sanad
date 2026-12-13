@@ -1,0 +1,137 @@
+// src/lib/services/youtubeService.ts
+// Extracts YouTube video IDs and playlist lessons without external API keys.
+
+export interface ImportedYouTubeLesson {
+  order: number;
+  title: string;
+  videoUrl: string;
+  youtubeVideoId: string;
+}
+
+export function extractYouTubeVideoId(url: string): string | null {
+  try {
+    const u = new URL(url.trim());
+    const host = u.hostname.toLowerCase();
+    if (host.includes('youtu.be')) {
+      const id = u.pathname.replace(/^\//, '').split('/')[0];
+      return id && /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? id : null;
+    }
+    if (host.includes('youtube.com')) {
+      const v = u.searchParams.get('v');
+      if (v && /^[a-zA-Z0-9_-]{6,20}$/.test(v)) return v;
+      const parts = u.pathname.split('/').filter(Boolean);
+      if ((parts[0] === 'embed' || parts[0] === 'shorts') && parts[1]) {
+        return /^[a-zA-Z0-9_-]{6,20}$/.test(parts[1]) ? parts[1] : null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function extractYouTubePlaylistId(url: string): string | null {
+  try {
+    const u = new URL(url.trim());
+    if (!u.hostname.toLowerCase().includes('youtube.com')) return null;
+    const list = u.searchParams.get('list');
+    return list && /^[a-zA-Z0-9_-]{8,64}$/.test(list) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+function collectPlaylistVideos(node: unknown, out: ImportedYouTubeLesson[], seen: Set<string>) {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectPlaylistVideos(item, out, seen);
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  const renderer = obj.playlistVideoRenderer as Record<string, unknown> | undefined;
+  if (renderer && typeof renderer.videoId === 'string') {
+    const videoId = renderer.videoId;
+    if (!seen.has(videoId)) {
+      seen.add(videoId);
+      let title = `الدرس ${out.length + 1}`;
+      const titleObj = renderer.title as { runs?: Array<{ text?: string }>; simpleText?: string } | undefined;
+      if (titleObj?.runs?.[0]?.text) title = titleObj.runs[0].text;
+      else if (titleObj?.simpleText) title = titleObj.simpleText;
+      out.push({
+        order: out.length,
+        title: title.slice(0, 200),
+        videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        youtubeVideoId: videoId,
+      });
+    }
+    return;
+  }
+  for (const val of Object.values(obj)) {
+    collectPlaylistVideos(val, out, seen);
+  }
+}
+
+export async function importYouTubeLessons(url: string): Promise<{
+  isPlaylist: boolean;
+  lessons: ImportedYouTubeLesson[];
+}> {
+  const playlistId = extractYouTubePlaylistId(url);
+  if (playlistId) {
+    try {
+      const res = await fetch(`https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SanadBot/1.0)' },
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const marker = 'var ytInitialData = ';
+        const idx = html.indexOf(marker);
+        if (idx !== -1) {
+          const rest = html.slice(idx + marker.length);
+          const endIdx = rest.indexOf(';</script>');
+          if (endIdx !== -1) {
+            const parsed = JSON.parse(rest.slice(0, endIdx));
+            const lessons: ImportedYouTubeLesson[] = [];
+            collectPlaylistVideos(parsed, lessons, new Set());
+            if (lessons.length > 0) {
+              return { isPlaylist: true, lessons: lessons.slice(0, 50) };
+            }
+          }
+        }
+      }
+    } catch {
+      // Fall back to single video if playlist HTML parsing fails
+    }
+  }
+
+  const videoId = extractYouTubeVideoId(url);
+  if (!videoId) {
+    return { isPlaylist: false, lessons: [] };
+  }
+
+  let title = 'الدرس الأول';
+  try {
+    const oembed = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`
+    );
+    if (oembed.ok) {
+      const data = await oembed.json();
+      if (typeof data.title === 'string' && data.title.trim()) {
+        title = data.title.trim().slice(0, 200);
+      }
+    }
+  } catch {
+    // keep default title
+  }
+
+  return {
+    isPlaylist: false,
+    lessons: [
+      {
+        order: 0,
+        title,
+        videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        youtubeVideoId: videoId,
+      },
+    ],
+  };
+}

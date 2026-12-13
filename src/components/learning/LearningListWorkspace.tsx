@@ -627,15 +627,25 @@ export function LearningListWorkspace() {
                       )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <a
-                          href={item.resourceUrl}
-                          target={item.isExternal ? '_blank' : undefined}
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sanad-navy text-white text-xs font-semibold hover:bg-sanad-blue transition-colors"
-                        >
-                          <span>{isAr ? 'فتح المورد' : 'Open Resource'}</span>
-                          <ExternalLink size={13} />
-                        </a>
+                        {item.resourceType === 'VIDEO' ? (
+                          <Link
+                            href={`/learning-list/${item.id}`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sanad-navy text-white text-xs font-semibold hover:bg-sanad-blue transition-colors"
+                          >
+                            <PlayCircle size={14} />
+                            <span>{isAr ? 'مشاهدة الدروس والامتحان' : 'Watch & Exam'}</span>
+                          </Link>
+                        ) : (
+                          <a
+                            href={item.resourceUrl}
+                            target={item.isExternal ? '_blank' : undefined}
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sanad-navy text-white text-xs font-semibold hover:bg-sanad-blue transition-colors"
+                          >
+                            <span>{isAr ? 'فتح المورد' : 'Open Resource'}</span>
+                            <ExternalLink size={13} />
+                          </a>
+                        )}
 
                         {isStudent && (
                           <div className="flex items-center gap-1.5">

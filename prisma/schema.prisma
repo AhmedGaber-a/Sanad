@@ -125,6 +125,7 @@ model User {
   examAttempts       ExamAttempt[]       @relation("StudentExamAttempts")
   lessonProgress     LessonProgress[]    @relation("StudentLessonProgress")
   learningListEntries StudentLearningListEntry[] @relation("StudentLearningEntries")
+  learningLessonProgress LearningLessonProgress[] @relation("StudentLearningLessonProgress")
   postReports        PostReport[]        @relation("PostReporter")
 }
 
@@ -1147,6 +1148,7 @@ model LearningResourceItem {
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   studentEntries     StudentLearningListEntry[]
+  lessons            LearningResourceLesson[]
 
   @@index([status, category])
   @@index([courseCode])
@@ -1184,4 +1186,39 @@ model PostReport {
   @@unique([postId, reporterId])
   @@index([postId])
   @@index([status])
+}
+
+model LearningResourceLesson {
+  id             String               @id @default(cuid())
+  resourceId     String
+  resource       LearningResourceItem @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  order          Int                  @default(0)
+  title          String
+  videoUrl       String               @db.Text
+  youtubeVideoId String?
+  isExternal     Boolean              @default(true)
+  transcript     String?              @db.Text
+  durationLabel  String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  progress       LearningLessonProgress[]
+
+  @@index([resourceId, order])
+}
+
+model LearningLessonProgress {
+  id                String                 @id @default(cuid())
+  studentId         String
+  student           User                   @relation("StudentLearningLessonProgress", fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId          String
+  lesson            LearningResourceLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  bestScore         Int?
+  passed            Boolean                @default(false)
+  attemptsCount     Int                    @default(0)
+  cheatingLockCount Int                    @default(0)
+  isLocked          Boolean                @default(false)
+  updatedAt         DateTime               @updatedAt
+
+  @@unique([studentId, lessonId])
+  @@index([studentId, lessonId])
 }

@@ -42,6 +42,12 @@
     color: #E2E8F0;
   }
 
+  html.dark main,
+  html.dark section {
+    background-color: #0F172A !important;
+    background-image: none !important;
+  }
+
   html.dark header,
   html.dark footer,
   html.dark .bg-white {
@@ -54,8 +60,17 @@
   }
 
   html.dark .bg-sanad-blue-soft,
-  html.dark .bg-sanad-beige {
-    background-color: #162235 !important;
+  html.dark .bg-sanad-beige,
+  html.dark .bg-sanad-orange-soft {
+    background-color: #1E293B !important;
+  }
+
+  html[dir="ltr"] h1,
+  html[dir="ltr"] h2,
+  html[dir="ltr"] h3,
+  html[dir="ltr"] p,
+  html[dir="ltr"] span {
+    unicode-bidi: plaintext;
   }
 
   html.dark .text-sanad-navy,

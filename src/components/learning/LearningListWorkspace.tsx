@@ -627,7 +627,8 @@ export function LearningListWorkspace() {
                       )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        {item.resourceType === 'VIDEO' ? (
+                        {item.resourceType === 'VIDEO' ||
+                        /youtube\.com|youtu\.be|\.(mp4|webm|mov)(\?|$)/i.test(item.resourceUrl) ? (
                           <Link
                             href={`/learning-list/${item.id}`}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sanad-navy text-white text-xs font-semibold hover:bg-sanad-blue transition-colors"

@@ -11,6 +11,7 @@ import {
   Sparkles,
   RotateCcw,
   ShieldAlert,
+  Calendar,
 } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Card } from '@/components/ui/Card'
@@ -73,6 +74,8 @@ export default function LearningResourcePlayerPage() {
     message: string
   } | null>(null)
   const [cheatWarning, setCheatWarning] = useState('')
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [lessonsPerDay, setLessonsPerDay] = useState(1)
   const examActiveRef = useRef(false)
   const activeLessonRef = useRef<string | null>(null)
 
@@ -250,6 +253,56 @@ export default function LearningResourcePlayerPage() {
 
                   <p className="text-sm text-text-body leading-relaxed">{resource.description}</p>
                 </Card>
+
+                {/* AI Study Roadmap with Start & Expected Finish Date */}
+                {lessons.length > 0 && (
+                  <Card padding="lg" className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="font-kufi text-base sm:text-lg font-bold text-sanad-navy flex items-center gap-2">
+                        <Calendar size={18} className="text-[#0F766E]" />
+                        <span>خطة الدراسة الزمنية (AI Roadmap)</span>
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <label className="flex items-center gap-1.5">
+                          <span className="text-text-muted">تاريخ البدء:</span>
+                          <input
+                            type="date"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                            className="px-2.5 py-1 rounded-lg border border-sanad-silver bg-sanad-bg text-sanad-navy"
+                          />
+                        </label>
+                        <label className="flex items-center gap-1.5">
+                          <span className="text-text-muted">دروس/يوم:</span>
+                          <select
+                            value={lessonsPerDay}
+                            onChange={(e) => setLessonsPerDay(Number(e.target.value) || 1)}
+                            className="px-2 py-1 rounded-lg border border-sanad-silver bg-sanad-bg text-sanad-navy"
+                          >
+                            <option value={1}>1 درس</option>
+                            <option value={2}>2 درس</option>
+                            <option value={3}>3 دروس</option>
+                          </select>
+                        </label>
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const totalDays = Math.max(1, Math.ceil(lessons.length / lessonsPerDay))
+                      const start = new Date(`${startDate}T00:00:00`)
+                      const end = new Date(start)
+                      end.setDate(start.getDate() + totalDays - 1)
+                      const fmt = (d: Date) =>
+                        d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })
+                      return (
+                        <div className="rounded-xl bg-[#EFF7F5] border border-[#BFE3DC] p-3.5 text-xs sm:text-sm text-[#0F766E] font-semibold">
+                          إذا بدأت يوم <span className="underline">{fmt(start)}</span> بمعدل {lessonsPerDay} درس يومياً، ستنهي القائمة كاملة ({lessons.length} دروس) يوم{' '}
+                          <span className="underline">{fmt(end)}</span>.
+                        </div>
+                      )
+                    })()}
+                  </Card>
+                )}
 
                 {/* Lesson AI / RAG Exam Card */}
                 {activeLesson && (

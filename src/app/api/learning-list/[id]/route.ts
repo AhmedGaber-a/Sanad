@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getAuthUser } from '@/lib/services/authService';
-import { extractYouTubeVideoId, importYouTubeLessons } from '@/lib/services/youtubeService';
+import { extractYouTubePlaylistId, extractYouTubeVideoId, importYouTubeLessons } from '@/lib/services/youtubeService';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +20,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 
   let lessons = resource.lessons;
-  if (lessons.length === 0 && resource.resourceType === 'VIDEO') {
-    const yt = extractYouTubeVideoId(resource.resourceUrl);
-    if (yt) {
+  const ytVideo = extractYouTubeVideoId(resource.resourceUrl);
+  const ytList = extractYouTubePlaylistId(resource.resourceUrl);
+  if (lessons.length === 0 && (resource.resourceType === 'VIDEO' || ytVideo || ytList)) {
+    if (ytVideo || ytList) {
       const imported = await importYouTubeLessons(resource.resourceUrl);
       if (imported.lessons.length > 0) {
         await prisma.learningResourceLesson.createMany({

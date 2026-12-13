@@ -397,7 +397,7 @@ function PracticalProjectsContent() {
           />
         ) : (
           <div className="space-y-10">
-          {(scope === 'GENERAL'
+          {(scope !== 'COURSES'
             ? [['', filtered] as [string, PracticalProjectItem[]]]
             : courseGroups
           ).map(([groupName, items]) => (

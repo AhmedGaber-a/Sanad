@@ -308,6 +308,13 @@ export function Navbar() {
                             <User size={15} className="text-sanad-blue" />
                             {t('nav.myProfile')}
                           </Link>
+                          <Link
+                            href="/support"
+                            className="flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-sanad-bg rounded-lg transition-colors font-medium"
+                          >
+                            <MessageSquare size={15} className="text-sanad-orange" />
+                            {isAr ? 'الدعم والتذاكر' : 'Support Tickets'}
+                          </Link>
                           <div className="my-1 border-t border-sanad-silver" />
                           <button
                             type="button"

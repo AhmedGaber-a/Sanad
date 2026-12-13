@@ -60,6 +60,8 @@ export default function LearningResourcePlayerPage() {
 
   const [resource, setResource] = useState<ResourceMeta | null>(null)
   const [lessons, setLessons] = useState<LessonItem[]>([])
+  const [enrolled, setEnrolled] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -92,6 +94,7 @@ export default function LearningResourcePlayerPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'تعذر تحميل المورد التعليمي')
       setResource(data.resource)
+      setEnrolled(Boolean(data.enrolled))
       const list: LessonItem[] = Array.isArray(data.lessons) ? data.lessons : []
       setLessons(list)
       setActiveLessonId((prev) => prev || list[0]?.id || null)
@@ -230,6 +233,46 @@ export default function LearningResourcePlayerPage() {
             <LoadingState label="جارٍ تحميل الدروس والمشغّل..." />
           ) : error || !resource ? (
             <ErrorState title={error || 'المورد غير متاح'} onRetry={loadData} />
+          ) : !enrolled ? (
+            <Card padding="lg" className="max-w-3xl mx-auto space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="font-kufi text-xl sm:text-2xl font-bold text-sanad-navy">
+                  {resource.title}
+                </h1>
+                {resource.courseCode && <Badge variant="navy">{resource.courseCode}</Badge>}
+              </div>
+              <p className="text-sm text-text-body leading-relaxed">{resource.description}</p>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Button
+                  variant="accent"
+                  isLoading={starting}
+                  onClick={async () => {
+                    if (!isAuthenticated) {
+                      window.location.href = '/auth/login'
+                      return
+                    }
+                    setStarting(true)
+                    try {
+                      await fetch('/api/learning-list/my', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({ resourceId: resource.id }),
+                      })
+                      setEnrolled(true)
+                    } finally {
+                      setStarting(false)
+                    }
+                  }}
+                >
+                  <PlayCircle size={17} />
+                  <span>ابدأ التعلم الآن</span>
+                </Button>
+                <span className="text-xs text-text-muted">
+                  عدد الدروس: {lessons.length} • يمكنك الاطلاع هنا أو البدء في المسار والامتحانات
+                </span>
+              </div>
+            </Card>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Video Player & Exam Column */}

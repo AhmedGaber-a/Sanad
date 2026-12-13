@@ -102,7 +102,17 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     };
   });
 
+  const enrolled = authUser
+    ? Boolean(
+        await prisma.studentLearningListEntry.findUnique({
+          where: { studentId_resourceId: { studentId: authUser.id, resourceId: resource.id } },
+          select: { id: true },
+        })
+      )
+    : false;
+
   return NextResponse.json({
+    enrolled,
     resource: {
       id: resource.id,
       title: resource.title,

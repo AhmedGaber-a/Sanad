@@ -48,6 +48,7 @@ interface ResourceMeta {
 
 interface QuizQuestion {
   id: string
+  type?: 'MCQ' | 'ESSAY'
   question: string
   options: string[]
   correctIndex: number
@@ -67,6 +68,7 @@ export default function LearningResourcePlayerPage() {
   const [quizLoading, setQuizLoading] = useState(false)
   const [questions, setQuestions] = useState<QuizQuestion[]>([])
   const [answers, setAnswers] = useState<Record<string, number>>({})
+  const [essayAnswers, setEssayAnswers] = useState<Record<string, string>>({})
   const [examActive, setExamActive] = useState(false)
   const [examResult, setExamResult] = useState<{
     scorePercent: number
@@ -156,6 +158,7 @@ export default function LearningResourcePlayerPage() {
     setExamResult(null)
     setCheatWarning('')
     setAnswers({})
+    setEssayAnswers({})
     try {
       const res = await fetch(`/api/learning-list/lessons/${activeLesson.id}/quiz`, {
         method: 'POST',
@@ -165,6 +168,9 @@ export default function LearningResourcePlayerPage() {
       if (!res.ok) throw new Error(data.error || 'تعذر بدء الامتحان')
       setQuestions(Array.isArray(data.questions) ? data.questions : [])
       setExamActive(true)
+      try {
+        await document.documentElement.requestFullscreen?.()
+      } catch {}
     } catch (e) {
       setCheatWarning(e instanceof Error ? e.message : 'تعذر بدء الامتحان')
     } finally {
@@ -174,13 +180,21 @@ export default function LearningResourcePlayerPage() {
 
   const submitExam = async () => {
     if (!activeLesson || questions.length === 0) return
-    let correct = 0
+    let earned = 0
     for (const q of questions) {
-      if (answers[q.id] === q.correctIndex) correct += 1
+      if (q.type === 'ESSAY') {
+        const txt = (essayAnswers[q.id] || '').trim()
+        if (txt.length >= 25) earned += 1
+      } else if (answers[q.id] === q.correctIndex) {
+        earned += 1
+      }
     }
-    const scorePercent = Math.round((correct / questions.length) * 100)
+    const scorePercent = Math.round((earned / questions.length) * 100)
     setExamActive(false)
     examActiveRef.current = false
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen?.()
+    } catch {}
     try {
       const res = await fetch(`/api/learning-list/lessons/${activeLesson.id}/quiz`, {
         method: 'PUT',
@@ -369,40 +383,56 @@ export default function LearningResourcePlayerPage() {
                     )}
 
                     {examActive && questions.length > 0 && (
-                      <div className="space-y-4 pt-2 border-t border-sanad-silver">
+                      <div
+                        onCopy={(e) => e.preventDefault()}
+                        onCut={(e) => e.preventDefault()}
+                        onContextMenu={(e) => e.preventDefault()}
+                        className="space-y-4 pt-2 border-t border-sanad-silver select-none"
+                      >
                         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 flex items-center gap-2">
                           <AlertTriangle size={15} />
-                          <span>أنت الآن داخل وضع الامتحان — لا تغادر الصفحة أو تفتح تبويباً آخر.</span>
+                          <span>أنت الآن داخل وضع الامتحان (ملء الشاشة) — النسخ ومغادرة الصفحة ممنوعان.</span>
                         </div>
                         {questions.map((q, idx) => (
                           <div key={q.id} className="rounded-xl bg-sanad-bg border border-sanad-silver p-4 space-y-2.5">
                             <p className="text-sm font-bold text-sanad-navy">
                               {idx + 1}. {q.question}
                             </p>
-                            <div className="space-y-2">
-                              {q.options.map((opt, optIdx) => (
-                                <label
-                                  key={optIdx}
-                                  className="flex items-center gap-2.5 text-sm cursor-pointer p-2 rounded-lg hover:bg-white"
-                                >
-                                  <input
-                                    type="radio"
-                                    name={q.id}
-                                    checked={answers[q.id] === optIdx}
-                                    onChange={() =>
-                                      setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                                    }
-                                  />
-                                  <span>{opt}</span>
-                                </label>
-                              ))}
-                            </div>
+                            {q.type === 'ESSAY' ? (
+                              <textarea
+                                rows={4}
+                                value={essayAnswers[q.id] || ''}
+                                onChange={(e) =>
+                                  setEssayAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                                }
+                                placeholder="اكتب إجابتك المقالية وشرحك هنا..."
+                                className="w-full rounded-xl border border-sanad-silver bg-white p-3 text-sm select-text focus:border-sanad-navy focus:outline-none"
+                              />
+                            ) : (
+                              <div className="space-y-2">
+                                {q.options.map((opt, optIdx) => (
+                                  <label
+                                    key={optIdx}
+                                    className="flex items-center gap-2.5 text-sm cursor-pointer p-2 rounded-lg hover:bg-white"
+                                  >
+                                    <input
+                                      type="radio"
+                                      name={q.id}
+                                      checked={answers[q.id] === optIdx}
+                                      onChange={() =>
+                                        setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                                      }
+                                    />
+                                    <span>{opt}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ))}
                         <Button
                           variant="primary"
                           onClick={submitExam}
-                          disabled={Object.keys(answers).length < questions.length}
                         >
                           <span>إرسال الإجابات</span>
                         </Button>

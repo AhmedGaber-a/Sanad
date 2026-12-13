@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 interface QuizQuestion {
   id: string;
+  type: 'MCQ' | 'ESSAY';
   question: string;
   options: string[];
   correctIndex: number;
@@ -29,7 +30,7 @@ async function generateRagQuiz(params: {
   const ai = new GoogleGenAI({ apiKey });
   const prompt = `
 You are an academic assessment engine for "Sanad" (سند).
-Generate 5 multiple-choice questions in clear Arabic (keeping key technical terms bilingual in parentheses when helpful) strictly grounded in the lesson & RAG context below.
+Generate 4 multiple-choice questions AND 1 short essay question in clear Arabic (keeping key technical terms bilingual in parentheses when helpful) strictly grounded in the lesson & RAG context below.
 
 LESSON: ${params.lessonTitle}
 COURSE/RESOURCE: ${params.resourceTitle}
@@ -38,12 +39,20 @@ OBJECTIVE: ${params.learningObjective || 'N/A'}
 TRANSCRIPT/NOTES: ${params.transcript || 'N/A'}
 RAG KNOWLEDGE CONTEXT: ${params.ragContext || 'N/A'}
 
-Return ONLY valid JSON array of 5 items:
+Return ONLY valid JSON array of 5 items (first 4 with "type": "MCQ", 5th with "type": "ESSAY" and empty options):
 [
   {
     "id": "q1",
+    "type": "MCQ",
     "question": "Arabic question text",
     "options": ["opt1", "opt2", "opt3", "opt4"],
+    "correctIndex": 0
+  },
+  {
+    "id": "q5",
+    "type": "ESSAY",
+    "question": "Arabic essay question asking the student to explain a concept or practical application",
+    "options": [],
     "correctIndex": 0
   }
 ]
@@ -60,6 +69,7 @@ Return ONLY valid JSON array of 5 items:
   }
   return parsed.slice(0, 5).map((q, i) => ({
     id: String(q.id || `q${i + 1}`),
+    type: q.type === 'ESSAY' ? 'ESSAY' : 'MCQ',
     question: String(q.question || ''),
     options: Array.isArray(q.options) ? q.options.map(String).slice(0, 4) : [],
     correctIndex: Number(q.correctIndex) || 0,
